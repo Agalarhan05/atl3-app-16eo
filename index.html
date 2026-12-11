@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru" data-side="men">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="color-scheme" content="light">
+<title>Atletica</title>
+<!-- PWA:BEGIN -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F1F1EE">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Atletica 3">
+<meta name="application-name" content="Atletica 3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="pwa/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="pwa/apple-touch-icon.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-17promax-16promax-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-air-1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-17-17pro-16pro-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-16plus-15promax-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-16-15-15pro-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-16e-14-13-12-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-14plus-13promax-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-mini-x-11pro-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-11promax-xsmax-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="pwa/splash-iphone-11-xr-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="pwa/splash-iphone-se-8-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="pwa/splash-iphone-8plus-1242x2208.png">
+<script src="js/pwa-register.js" defer></script>
+<!-- PWA:END -->
+<link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/kit.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/pass.css">
+<link rel="stylesheet" href="css/buy.css">
+<link rel="stylesheet" href="css/clubs.css">
+<link rel="stylesheet" href="css/book.css">
+<link rel="stylesheet" href="css/form.css">
+<link rel="stylesheet" href="css/profile.css">
+<link rel="stylesheet" href="css/ask.css">
+<link rel="stylesheet" href="css/welcome.css">
+<link rel="stylesheet" href="css/day.css">
+<script>
+  // сторона и платформа ставятся до первой отрисовки, чтобы не мигнула чужая тема
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search), ns = q.get('ns') || '', k = 'atletica3.app' + (/^[a-z0-9]{1,8}$/.test(ns) ? '.' + ns : '');
+      var s = JSON.parse(localStorage.getItem(k) || 'null'), side = q.get('side') || (s && s.user && s.user.side) || 'men';
+      document.documentElement.dataset.side = side === 'women' ? 'women' : 'men';
+      // в рамке телефона на странице сравнения поля под «чёлку» и полоску жеста задаются адресом
+      var sat = parseInt(q.get('sat'), 10), sab = parseInt(q.get('sab'), 10);
+      if (sat >= 0 && sat < 80) document.documentElement.style.setProperty('--sat', sat + 'px');
+      if (sab >= 0 && sab < 60) document.documentElement.style.setProperty('--sab', sab + 'px');
+    } catch (e) { }
+  })();
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="root">
+      <div id="tabs"></div>
+      <nav id="dock" class="is-off" aria-label="Разделы"></nav>
+      <div id="stack"></div>
+    </div>
+  </div>
+  <div id="overlays"></div>
+  <div class="offline" id="offline" role="status"></div>
+</div>
+<noscript>Приложению нужен JavaScript.</noscript>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

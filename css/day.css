@@ -1,0 +1,54 @@
+/* Вариант 3 «День»: чем он отличается от второго по характеру. Подключается последним, поверх файлов разделов.
+   Светлая основа и жёлтая карта заданы в base.css и kit.css; здесь — выбранная вкладка, тени предметов, вес заголовков. */
+
+/* выбранная вкладка дока — чёрная плашка с белым значком (тот же язык, что у выбранных чипов и главной кнопки) */
+html[data-side] .dock-thumb{background:var(--act);opacity:1}
+.dock-tab.is-on{color:var(--on-act)}
+
+/* предметы лежат на светлом и дают мягкую тень; внутри листов тени нет */
+.group,.nextb,.weekb{box-shadow:var(--shadow-obj)}
+.sheet .group{box-shadow:none}
+.act i{box-shadow:var(--shadow-obj)}
+.act.is-off i{box-shadow:none}
+
+/* заголовки плотнее: чёрный на светлом держит больший вес */
+.t-title,.t-title2{font-weight:680}
+.t-head{font-weight:640}
+
+/* знакомство, слайд «пропуск»: та же жёлтая карта, что на главном экране */
+.wl-pass{background:var(--y);color:#141310;box-shadow:var(--shadow-card)}
+.wl-pass-logo{color:#141310}
+.wl-pass-qr{background:#fff}
+.wl-pass-bar{background:rgba(20,19,16,.14)}
+.wl-pass-bar i{background:#141310}
+
+/* карта города: тень выбранной метки мягче, чем на тёмном */
+.cl-mk.is-sel .cl-mk-c{box-shadow:0 10px 22px rgba(40,40,34,.3)}
+.cl-mk.is-sel.is-shut .cl-mk-c,html[data-side] .cl-mk.is-sel.is-shut .cl-mk-c{box-shadow:0 10px 22px rgba(40,40,34,.22)}
+
+/* запись к тренеру: выбранный день в листе выбора времени (правило стороны перебивало выбранное состояние) */
+html[data-side] .bk-days-s .bk-day.is-on{background:var(--t1)}
+/* «Вы записаны» — жёлтое: это ваше, как карта и пропуск; чёрного на экране становится меньше */
+.bk-cta.is-booked,html[data-side] .bk-cta.is-booked{background:var(--y);color:var(--on-y)}
+/* помощник: реплика человека серая, чёрное остаётся кнопкам действий */
+html[data-side] .ai-me{background:var(--s3);color:var(--t1)}
+/* оплата удержанием: жёлтая кнопка получает край и тень карты, чтобы не теряться на светлом */
+.hold{box-shadow:inset 0 0 0 1px rgba(20,19,16,.08),var(--shadow-card)}
+/* блоки: тонкий край в помощь тени */
+.group,.nextb,.weekb{box-shadow:0 0 0 1px rgba(20,19,16,.035),var(--shadow-obj)}
+.sheet .group{box-shadow:none}
+/* подпись на карте не оставляет одно слово на строке */
+.ccard-who span{text-wrap:balance}
+
+/* помощник: отправка — действие, значит чёрная */
+.ai-send{background:var(--act);color:var(--on-act)}
+.ai-send:disabled{background:var(--s2);color:var(--t3)}
+/* неактивная главная кнопка: ровный серый с читаемой подписью вместо полупрозрачного чёрного */
+.btn-y[disabled],.btn-y[aria-disabled="true"]{opacity:1;background:var(--s4);color:var(--t3)}
+/* белое на светлом получает тонкий край: обычная кнопка, поле ввода, ячейки кода */
+.btn:not(.btn-y):not(.btn-quiet):not(.btn-line):not(.btn-ink){box-shadow:inset 0 0 0 1.5px var(--line)}
+.field{box-shadow:inset 0 0 0 1.5px var(--line)}
+.field:focus-within{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.field.is-bad{box-shadow:inset 0 0 0 1.5px var(--alert)}
+.wl-cell{box-shadow:inset 0 0 0 1.5px var(--line)}
+.wl-cell.is-cur{box-shadow:inset 0 0 0 1.5px var(--acc)}
