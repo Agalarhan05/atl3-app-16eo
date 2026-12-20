@@ -40,7 +40,7 @@ function announce(clubId, kindId, on, info) {
 
 /* ───────── уведомление поверх приложения ───────── */
 let bn = null, bnT = 0;
-function banner(m, kindId) {
+function banner(m, kindId, to = 'outage') {
   const host = document.getElementById('overlays'); if (!host) return;
   if (bn) bn.remove();
   const n = document.createElement('button'); n.type = 'button'; n.className = 'pushb';
@@ -48,7 +48,7 @@ function banner(m, kindId) {
   host.appendChild(n); bn = n;
   requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('is-on')));
   const hide = () => { n.classList.remove('is-on'); setTimeout(() => n.remove(), 420); if (bn === n) bn = null; };
-  n.addEventListener('click', () => { clearTimeout(bnT); hide(); go('outage'); });
+  n.addEventListener('click', () => { clearTimeout(bnT); hide(); go(to); });
   clearTimeout(bnT); bnT = setTimeout(hide, 8000);
 }
 
@@ -61,6 +61,9 @@ export function outageLine(clubId = myClub().id, act = 'outage') {
 }
 
 /* ───────── подробности ───────── */
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? 'только что' : m < 60 ? `идёт ${m} мин` : `идёт ${Math.floor(m / 60)} ч${m % 60 ? ' ' + (m % 60) + ' мин' : ''}`; };
+/** Шкала перебоя: когда началось → сколько идёт → когда ждём */
+const timeline = k => `<div class="og-tl"><span class="og-tl-a"><b>${k.since ? esc(hhmm(new Date(k.since))) : '—'}</b><em>началось</em></span><span class="og-tl-l"><i></i><u>${k.since ? esc(ago(k.since)) : ''}</u></span><span class="og-tl-b"><b>${esc(!k.until ? 'уточняем' : /^\d{1,2}:\d{2}$/.test(k.until) ? 'до ' + k.until : k.until)}</b><em>${k.until ? 'ждём' : 'срок'}</em></span></div>`;
 export function openOutage(clubId) {
   const id = CLUB_IDS.includes(clubId) ? clubId : myClub().id, list = issuesOf(state, id), at = CLUB_AT[id];
   const others = CLUB_IDS.filter(c => c !== id).map(c => ({ c, l: issuesOf(state, c) }));
@@ -71,7 +74,7 @@ export function openOutage(clubId) {
         <div class="sheet-head og-head">${appIcon(list[0].id, 60)}<div><h3 class="t-title2">Временные перебои ${esc(at)}</h3><p class="t-foot c-2">${esc(typo('Мы пришлём уведомление, как только всё заработает.'))}</p></div></div>
         <div class="sheet-body">
           <div class="og-list">${list.map(k => `<div class="og-item"><i class="ogl-ic">${glyph(k.id)}</i><div><b>${esc(k.label)}</b><p>${esc(typo(k.text))}</p>
-            <span class="og-meta">${[k.since ? `с ${hhmm(new Date(k.since))}` : '', untilText(k.until)].filter(Boolean).map(esc).join(' · ')}</span>${k.note ? `<p class="og-note">${esc(typo(k.note))}</p>` : ''}</div></div>`).join('')}</div>
+            ${timeline(k)}${k.note ? `<p class="og-note">${esc(typo(k.note))}</p>` : ''}</div></div>`).join('')}</div>
           <div class="og-others">${others.map(o => `<button class="og-o tap" data-club="${o.c}"><b>${esc(CLUB_NAME[o.c])}</b><span>${esc(o.l.length ? 'временно ' + o.l.map(x => x.what).join(', ') : 'работает как обычно')}</span></button>`).join('')}</div>
           ${pushAsk() ? `<button class="btn btn-line" data-push>Сообщить мне, когда всё заработает</button>` : ''}
           <button class="btn btn-y" data-ok>Понятно</button>
@@ -96,7 +99,7 @@ const canPush = () => typeof Notification !== 'undefined' && 'serviceWorker' in 
 export const pushAsk = () => canPush() && Notification.permission === 'default';
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function subscribe() {
-  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('нет сервис-воркера')), 5000))]);
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('нет сервис-воркера')), 45000))]);
   let s = await reg.pushManager.getSubscription();
   if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
   const dev = devId();
@@ -124,6 +127,16 @@ function syncIcon() {
 }
 
 sub('state', onState);
+// объявление управляющего посетителям клуба («сегодня работаем до 18:00»): запись в ленте и уведомление, один раз
+sub('ann/+', a => {
+  if (!a?.id || !a.title || !me()) return;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('atletica3.ann') || '[]'); } catch { }
+  if (seen.includes(a.id)) return;
+  try { localStorage.setItem('atletica3.ann', JSON.stringify([a.id, ...seen].slice(0, 60))); } catch { }
+  if ((a.club && a.club !== myClub().id) || Date.now() - new Date(a.t).getTime() > 48 * 3600e3) return;
+  store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: 'news', title: a.title, text: a.text || '', go: null, read: false }); });
+  haptic('light'); banner({ title: a.title, body: a.text || '' }, '', 'notes');
+});
 store.sub(badge); badge(); syncIcon();
 if (canPush() && Notification.permission === 'granted') subscribe().catch(() => { });
 try {

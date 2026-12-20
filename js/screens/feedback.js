@@ -25,6 +25,17 @@ export const CATS = [
 ];
 const STATUS = { wait: 'Ждёт сети', sent: 'Отправлено', seen: 'Принято', work: 'В работе', done: 'Исправлено' };
 const STEPS = ['sent', 'seen', 'work', 'done'];
+const TRACK = [['sent', 'Отправлено'], ['seen', 'Управляющий увидел'], ['work', 'Взяли в работу'], ['done', 'Исправлено']];
+const hm = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fbk-chk" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/** Шкала обращения: где оно сейчас. Строки не пересоздаются при смене статуса, поэтому линия «доезжает» */
+const trackLi = (it, i) => {
+  const k = STEPS.indexOf(it.status);
+  const sub = i === 0 ? (k < 0 ? 'уйдёт, как появится сеть' : `в ${hm(it.t)}${it.photo ? ', вместе с фото' : ''}`)
+    : k >= i ? (k === i && it.st ? `в ${hm(it.st)}` : '') : i === 1 ? 'Замечание уже у него в кабинете' : i === 3 ? 'Придёт уведомление' : '';
+  return { cls: `${k >= i ? 'is-on' : ''} ${k === i ? 'is-now' : ''} ${k > i ? 'is-past' : ''}`, sub };
+};
+const trackHTML = it => `<ol class="fbk-track">${TRACK.map(([s, t], i) => { const x = trackLi(it, i); return `<li class="${x.cls}"><b>${t}</b><span>${esc(x.sub)}</span></li>`; }).join('')}</ol>`;
 const zoneT = id => ZONES.find(z => z.id === id)?.t || id || '';
 const catT = id => CATS.find(c => c.id === id)?.t || id || '';
 const CAMERA = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.2c0-.9.7-1.6 1.6-1.6h2.4l1.5-2.2h6l1.5 2.2h2.4c.9 0 1.6.7 1.6 1.6v9.7c0 .9-.7 1.6-1.6 1.6H5.1c-.9 0-1.6-.7-1.6-1.6z"/><circle cx="12" cy="12.9" r="3.7"/></svg>';
@@ -55,7 +66,8 @@ function watch(id) {
     const title = m.status === 'done' ? 'Клуб исправил замечание' : m.status === 'work' ? 'Замечание взяли в работу' : 'Клуб принял замечание';
     const text = m.reply ? m.reply : `${catT(it.cat)}, ${it.clubName}`;
     try { store.set(s => { s.notes.unshift({ id: 'nfb' + id + m.status + (m.reply ? 'r' : ''), t: now().toISOString(), kind: 'support', title, text, go: 'feedbacks', read: false }); }); } catch { }
-    if (first || m.reply) { haptic('success'); toast(esc(title), { icon: icon('check-circle'), action: { label: 'Открыть', fn: () => go('feedbacks') } }); }
+    // на экране со шкалой этого обращения перемену и так видно — подсказка поверх кнопки не нужна
+    if (first || m.reply) { haptic('success'); if (!document.querySelector('.fbk-live, .fbk-list')) toast(esc(title), { icon: icon('check-circle'), action: { label: 'Открыть', fn: () => go('feedbacks') } }); }
   });
 }
 const wire = x => ({ id: x.id, t: x.t, club: x.club, clubName: x.clubName, zone: x.zone, cat: x.cat, text: x.text, photo: x.photo || '', photo2: x.photo2 || '', from: x.from, src: 'app', side: x.side, dev: (() => { try { return localStorage.getItem('atletica3.dev') || ''; } catch { return ''; } })() });
@@ -143,17 +155,25 @@ screen('feedback', ctx => {
     ctx.el.innerHTML = page({
       title: '', large: false, back: false, cls: 'fbk',
       body: `<div class="fbk-done">
-          <span class="fbk-done-ic">${icon('check')}</span>
-          <h1 class="t-title">${esc(typo(it.status === 'wait' ? 'Отправим, как появится сеть' : 'Передали управляющему клуба'))}</h1>
+          <span class="fbk-done-ic">${CHECK}</span>
+          <h1 class="t-title" data-dh>${esc(typo(it.status === 'wait' ? 'Отправим, как появится сеть' : 'Передали управляющему клуба'))}</h1>
           <p class="t-call c-2">${esc(typo(it.status === 'wait' ? 'Замечание сохранено на телефоне и уйдёт само. Ничего повторять не нужно.' : `${club(it.club).short}: ${[zoneT(it.zone), catT(it.cat)].filter(Boolean).join(', ').toLowerCase() || 'замечание'}. Спасибо, что сказали.`))}</p>
-          <ol class="fbk-next">
-            <li><b>Управляющий увидит сразу</b><span>Замечание уже у него в кабинете${it.photo ? ', вместе с фото' : ''}.</span></li>
-            <li><b>Возьмёт в работу</b><span>Статус поменяется здесь же, придёт уведомление.</span></li>
-            <li><b>${it.from ? 'Ответит вам' : 'Исправит'}</b><span>${it.from ? 'Ответ клуба появится в «Моих обращениях».' : 'Вы написали анонимно, ответ появится в «Моих обращениях».'}</span></li>
-          </ol></div>`,
+          <div class="fbk-live" data-live>${trackHTML(it)}<div data-rp></div></div>
+          <p class="t-foot c-3 fbk-live-n">${esc(typo('Экран можно закрыть: статус и ответ клуба придут уведомлением и останутся в «Моих обращениях».'))}</p></div>`,
       foot: `<button class="btn btn-y" data-act="close">Готово</button><button class="btn btn-quiet" data-act="mine">Мои обращения</button>`,
     });
+    // живое обновление: статус меняется в кабинете — шкала доезжает на глазах
+    live = () => {
+      const cur = items.find(x => x.id === it.id), host = $('[data-live]', ctx.el); if (!cur || !host) return;
+      $$('.fbk-track li', host).forEach((li, i) => { const x = trackLi(cur, i); li.className = x.cls; li.lastElementChild.textContent = x.sub; });
+      const rp = $('[data-rp]', host);
+      if (cur.reply && rp.dataset.t !== cur.reply) { rp.dataset.t = cur.reply; rp.innerHTML = `<div class="fbk-reply"><small>Ответ клуба</small><p>${esc(cur.reply)}</p></div>`; }
+      const h = $('[data-dh]', ctx.el);
+      if (h) h.textContent = typo(cur.status === 'done' ? 'Клуб исправил. Спасибо, что сказали' : cur.status === 'work' ? 'Клуб взял замечание в работу' : cur.status === 'seen' ? 'Управляющий увидел замечание' : cur.status === 'wait' ? 'Отправим, как появится сеть' : 'Передали управляющему клуба');
+    };
+    listeners.add(live);
   };
+  let live = null;
   form();
   ctx.acts({
     club: async () => {
@@ -182,6 +202,7 @@ screen('feedback', ctx => {
       done(it);
     },
   });
+  return { destroy() { if (live) listeners.delete(live); } };
 });
 
 /* ───────── «Мои обращения» ───────── */
@@ -197,7 +218,7 @@ screen('feedbacks', ctx => {
           <header><b>${esc([it.cat, it.zone].filter(Boolean).join(' · ') || 'Замечание')}</b><span class="fbk-st fbk-st-${it.status}">${esc(STATUS[it.status] || '')}</span></header>
           <p class="fbk-meta">${esc(`${it.clubName}, ${when(it.t)}${it.from ? '' : ', анонимно'}`)}</p>
           ${it.text || it.photo ? `<div class="fbk-body">${it.photo ? `<img src="${it.photo}" alt="">` : ''}${it.text ? `<p>${esc(it.text)}</p>` : ''}</div>` : ''}
-          <div class="fbk-steps" aria-hidden="true">${STEPS.map((s, i) => `<i class="${k >= i ? 'is-on' : ''}"></i>`).join('')}</div>
+          <div class="fbk-steps" aria-hidden="true">${STEPS.map((s, i) => `<i class="${k >= i ? 'is-on' : ''} ${k === i && k < 3 ? 'is-now' : ''}"></i>`).join('')}</div>
           <div class="fbk-steps-l" aria-hidden="true">${STEPS.map((s, i) => `<span class="${k === i ? 'is-now' : ''}">${STATUS[s]}</span>`).join('')}</div>
           ${it.reply ? `<div class="fbk-reply"><small>Ответ клуба</small><p>${esc(it.reply)}</p></div>` : ''}
           ${it.status === 'wait' ? `<button class="btn btn-s btn-line" data-act="retry" data-id="${it.id}">Отправить сейчас</button>` : ''}

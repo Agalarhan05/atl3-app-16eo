@@ -39,7 +39,35 @@
 
 /* отправлено */
 .fbk-done{padding:calc(var(--bar) * .2) var(--pad) 24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-.fbk-done-ic{width:64px;height:64px;border-radius:50%;background:var(--y);color:var(--on-y);display:grid;place-items:center;margin-bottom:8px}
+.fbk-done-ic{position:relative;width:64px;height:64px;border-radius:50%;background:var(--y);color:var(--on-y);display:grid;place-items:center;margin-bottom:8px;animation:fbkRing .6s cubic-bezier(.3,1.5,.5,1) both}
+.fbk-done-ic::after{content:"";position:absolute;inset:0;border-radius:50%;animation:fbkHalo 1.2s ease-out .3s both}
+.fbk-chk{stroke-dasharray:24;stroke-dashoffset:24;animation:fbkDraw .45s ease-out .38s forwards}
+@keyframes fbkRing{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes fbkHalo{from{box-shadow:0 0 0 0 rgba(253,223,64,.8)}to{box-shadow:0 0 0 28px rgba(253,223,64,0)}}
+@keyframes fbkDraw{to{stroke-dashoffset:0}}
+@keyframes fbkRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fbkPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:none}}
+@keyframes fbkSeg{from{transform:scaleX(0)}to{transform:none}}
+@keyframes fbkPulse{0%,100%{box-shadow:inset 0 0 0 2px var(--t1),0 0 0 4px var(--y)}50%{box-shadow:inset 0 0 0 2px var(--t1),0 0 0 9px rgba(253,223,64,.3)}}
+.fbk-done>h1{animation:fbkRise .5s cubic-bezier(.2,.8,.2,1) .18s both}
+.fbk-done>p{animation:fbkRise .5s cubic-bezier(.2,.8,.2,1) .26s both}
+.fbk-live{width:100%;animation:fbkRise .55s cubic-bezier(.2,.8,.2,1) .36s both}
+.fbk-live-n{line-height:1.4;margin-top:2px}
+/* шкала обращения: точка-статус, между точками линия, которая заполняется, когда клуб двигает замечание */
+.fbk-track{list-style:none;margin:14px 0 0;padding:8px 0;width:100%;background:var(--s2);border-radius:var(--r-l);box-shadow:0 0 0 1px rgba(20,19,16,.035),var(--shadow-obj)}
+.fbk-track li{position:relative;padding:11px 16px 11px 54px;display:flex;flex-direction:column;gap:1px;min-height:52px;justify-content:center}
+.fbk-track li::before{content:"";position:absolute;left:21px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--s2);box-shadow:inset 0 0 0 2px var(--s4);z-index:1;transition:background .35s,box-shadow .35s,transform .5s cubic-bezier(.3,1.7,.5,1)}
+.fbk-track li::after{content:"";position:absolute;left:27px;top:30px;bottom:-16px;width:2px;border-radius:1px;background:linear-gradient(var(--t1),var(--t1)) no-repeat var(--s3);background-size:100% 0;transition:background-size .7s cubic-bezier(.3,.8,.2,1)}
+.fbk-track li:last-child::after{display:none}
+.fbk-track li.is-past::after{background-size:100% 100%}
+.fbk-track li.is-on::before{background:var(--t1);box-shadow:inset 0 0 0 2px var(--t1)}
+.fbk-track li.is-now::before{transform:scale(1.12);box-shadow:inset 0 0 0 2px var(--t1),0 0 0 4px var(--y)}
+.fbk-track li.is-now:not(:last-child)::before{animation:fbkPulse 2.2s ease-in-out infinite}
+.fbk-track b{font-weight:540;font-size:16px;letter-spacing:-.012em;color:var(--t3);transition:color .35s}
+.fbk-track li.is-on b{color:var(--t1);font-weight:600}
+.fbk-track span{font-weight:480;font-size:13.5px;color:var(--t3);line-height:1.35}
+.fbk-track span:empty{display:none}
+.fbk-live .fbk-reply{background:var(--s2);box-shadow:0 0 0 1px rgba(20,19,16,.035),var(--shadow-obj)}
 .fbk-done-ic svg{width:32px;height:32px}
 .fbk-next{list-style:none;margin:18px 0 0;padding:0;width:100%;counter-reset:n;display:flex;flex-direction:column;gap:0;background:var(--s2);border-radius:var(--r-l);box-shadow:0 0 0 1px rgba(20,19,16,.035),var(--shadow-obj)}
 .fbk-next li{counter-increment:n;position:relative;padding:14px 16px 14px 56px;display:flex;flex-direction:column;gap:2px}
@@ -61,12 +89,22 @@
 .fbk-body img{flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover}
 .fbk-body p{font-weight:480;font-size:15px;line-height:1.4;color:var(--t1);overflow-wrap:anywhere}
 .fbk-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:16px}
-.fbk-steps i{height:4px;border-radius:2px;background:var(--s3);transition:background .4s}
-.fbk-steps i.is-on{background:var(--t1)}
+.fbk-steps i{position:relative;height:5px;border-radius:3px;background:var(--s3);overflow:hidden}
+.fbk-steps i.is-on::after{content:"";position:absolute;inset:0;border-radius:3px;background:var(--t1);transform-origin:0 50%;animation:fbkSeg .5s cubic-bezier(.2,.8,.2,1) both}
+.fbk-steps i.is-on:nth-child(2)::after{animation-delay:.12s}.fbk-steps i.is-on:nth-child(3)::after{animation-delay:.24s}.fbk-steps i.is-on:nth-child(4)::after{animation-delay:.36s}
+.fbk-steps i.is-now::after{background:linear-gradient(90deg,var(--t1) 60%,var(--y))}
 .fbk-steps-l{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
 .fbk-steps-l span{font-weight:500;font-size:11.5px;color:var(--t4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fbk-steps-l span.is-now{color:var(--t1);font-weight:600}
-.fbk-reply{margin-top:14px;padding:12px 14px;border-radius:14px 14px 14px 4px;background:var(--bg)}
+.fbk-reply{position:relative;margin-top:14px;margin-left:38px;padding:12px 14px;border-radius:16px 16px 16px 5px;background:var(--bg);animation:fbkRise .45s cubic-bezier(.3,1.3,.5,1) both}
+.fbk-reply::before{content:"A";position:absolute;left:-38px;bottom:0;width:30px;height:30px;border-radius:50%;background:var(--y);color:var(--on-y);font-weight:760;font-size:14px;display:grid;place-items:center}
 .fbk-reply small{display:block;font-weight:560;font-size:12px;color:var(--t3);margin-bottom:3px}
 .fbk-reply p{font-weight:500;font-size:15px;line-height:1.4}
 .fbk-it .btn-s{margin-top:12px}
+/* отклик на касание и состояние отправки */
+.fbk-chips .chip{transition:background .18s,color .18s,box-shadow .18s}
+.fbk-chips .chip.is-on{animation:fbkPop .34s cubic-bezier(.3,1.5,.5,1)}
+.fbk .btn.is-busy{color:transparent;position:relative;pointer-events:none}
+.fbk .btn.is-busy::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2.5px solid #fff;border-top-color:transparent;animation:fbkSpin .7s linear infinite}
+@keyframes fbkSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fbk-done-ic,.fbk-done-ic::after,.fbk-done>h1,.fbk-done>p,.fbk-live,.fbk-reply,.fbk-chips .chip.is-on,.fbk-steps i.is-on::after,.fbk-track li.is-now::before{animation:none}.fbk-chk{animation:none;stroke-dashoffset:0}}

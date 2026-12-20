@@ -214,3 +214,5 @@ html[data-side] .pay-row-ic{background:var(--s3)}
 .rcpt-rows .kv+.kv::before{left:20px}
 .rcpt .btn svg{width:20px;height:20px}
 @media (max-width:370px){.bnet-f{flex-wrap:wrap;gap:8px}.bnet-f em{width:100%}.issue .ccard-num b{font-size:40px}.bclub-ph{height:66px}.tile b{font-size:23px}.tile{padding-left:10px}.tile em{font-size:11.5px}.bprice-sum{font-size:48px}.pay-amt{font-size:40px}.rcpt-sum{font-size:46px}.btotal-sum{font-size:27px}}
+.pay-confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.sheet-in:has(>.pay-confetti){position:relative}

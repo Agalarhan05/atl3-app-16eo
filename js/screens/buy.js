@@ -466,6 +466,27 @@ function openPay({ mode, t, clubId, period, from, onPaid }) {
     c.refresh();
   }
 
+  // праздничный момент выдачи карты: частицы вылетают из-за карты и опадают; холст живёт полторы секунды и не мешает нажатиям
+  function confetti(root, from) {
+    try {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const box = root.getBoundingClientRect(), fr = from.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      const cv = document.createElement('canvas'); cv.className = 'pay-confetti'; cv.width = box.width * dpr; cv.height = box.height * dpr;
+      root.appendChild(cv);
+      const g = cv.getContext('2d'); g.scale(dpr, dpr);
+      const cx = fr.left - box.left + fr.width / 2, cy = fr.top - box.top + fr.height * .55, COL = ['#FDDF40', '#FDDF40', '#F6C915', '#141310', '#FFFFFF'];
+      const ps = Array.from({ length: 70 }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - .5) * 2.5, v = 5 + Math.random() * 9; return { x: cx + (Math.random() - .5) * fr.width * .7, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, w: 5 + Math.random() * 6, h: 3 + Math.random() * 5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, c: COL[i % COL.length] }; });
+      const t0 = performance.now(), LIFE = 1700;
+      const step = t => {
+        const k = (t - t0) / LIFE; if (k >= 1 || !cv.isConnected) { cv.remove(); return; }
+        g.clearRect(0, 0, box.width, box.height); g.globalAlpha = k < .7 ? 1 : 1 - (k - .7) / .3;
+        for (const p of ps) { p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    } catch { }
+  }
+
   function paintDone(c, fromRect) {
     phase = 'done';
     const m = membership(), u = me(), p = payment, planned = mode === 'buy' && period.start !== today();
@@ -499,6 +520,7 @@ function openPay({ mode, t, clubId, period, from, onPaid }) {
       if (stopped) return; stopped = true;
       host.style.transform = ''; host.style.opacity = '';
       if (cc) { cc.classList.remove('is-lit'); void cc.offsetWidth; cc.classList.add('is-lit'); }
+      confetti(c.el, host);
       if (numEl) tween(800, k => { if (!skip?.done) numEl.textContent = num(to * k); }).then(() => { numEl.textContent = num(to); });
     };
     haptic('success');

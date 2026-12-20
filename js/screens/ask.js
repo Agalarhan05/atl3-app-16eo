@@ -14,6 +14,7 @@ import {
 } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
 import { route, go } from './routes.js';
+import { issues as outageIssues } from './status.js';
 
 /* ───────── слова ───────── */
 const IDS = ['beybulatova', 'etazhi', 'mirkato'];
@@ -166,7 +167,18 @@ function askedDay(m) {
   const n = (i + 1 - wdOf(t) + 7) % 7;
   return addDays(t, n);
 }
+// Перебои в клубе (нет воды, света): помощник знает о них в ту же секунду, что и кабинет управляющего
+function outageAnswer(q) {
+  const s = String(q || '').toLowerCase(), direct = /(вод[аыуео]|душ|свет|электрич|перебо|отключ)/.test(s);
+  if (!direct && !/(работает|открыт|закрыт)/.test(s)) return null;
+  const clubId = /этаж/.test(s) ? 'etazhi' : /миркат/.test(s) ? 'mirkato' : /бейбулат|редук/.test(s) ? 'beybulatova' : (membership()?.clubId || store.get().clubId || 'beybulatova');
+  const list = outageIssues(clubId), at = AT[clubId];
+  if (!list.length) return direct ? { text: `Сейчас ${at} всё в порядке: вода и свет есть, клуб работает как обычно. Если что-то изменится, сразу пришлю уведомление.`, intent: 'outage', clubId, alts: null } : null;
+  const u = list[0].until ? ` По срокам: ${list[0].until}.` : '';
+  return { text: list.map(k => k.agent(at)).join(' ') + u, acts: [{ label: 'Подробнее', go: 'outage:' + clubId }], intent: 'outage', clubId, alts: null };
+}
 function answer(q, prev) {
+  const og = outageAnswer(q); if (og) return og;
   const d = detect(q, prev), f = ANS[d.intent] || ANS.unknown;
   let a;
   try { a = f(d, q); } catch (e) { console.warn(e); a = ANS.unknown(d, q); }

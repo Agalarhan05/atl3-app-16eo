@@ -241,3 +241,4 @@ html[data-side] .sh-seg button.is-on{background:var(--s2)}
 .dl-btn.is-busy::after{border-color:#fff;border-top-color:transparent}
 
 .ds-d:first-child{width:78px}
+html[data-side] .pf-ava{background:var(--y);color:var(--on-y);box-shadow:var(--shadow-card)}

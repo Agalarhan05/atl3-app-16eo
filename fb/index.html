@@ -58,15 +58,44 @@ h2 span{font-weight:480;font-size:13px;color:var(--t3)}
 @keyframes sp{to{transform:rotate(360deg)}}
 .err{color:var(--alert);font-size:14px;text-align:center;margin-bottom:10px;min-height:0}
 .done{display:none;padding-top:10vh}
-.done .ok{width:68px;height:68px;border-radius:50%;background:var(--y);display:grid;place-items:center}
+.done .ok{position:relative;width:68px;height:68px;border-radius:50%;background:var(--y);display:grid;place-items:center}
 .done .ok svg{width:34px;height:34px}
 .done h1{margin-top:24px}
-.steps{list-style:none;padding:0;margin-top:26px;background:var(--s2);border-radius:22px;box-shadow:var(--shadow);counter-reset:n}
-.steps li{counter-increment:n;position:relative;padding:14px 16px 14px 56px}
-.steps li+li{border-top:1px solid var(--line)}
-.steps li::before{content:counter(n);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--s3);font-weight:620;font-size:14px;display:grid;place-items:center}
-.steps b{display:block;font-weight:580}
-.steps span{display:block;font-size:13.5px;color:var(--t2);font-weight:480}
+/* «Спасибо»: круг появляется, галочка рисуется, дальше по очереди текст и шкала */
+.is-done .ok{animation:ring .6s cubic-bezier(.3,1.5,.5,1) both}
+.is-done .ok::after{content:"";position:absolute;inset:0;border-radius:50%;animation:halo 1.2s ease-out .3s both}
+.chk{stroke-dasharray:24;stroke-dashoffset:24}
+.is-done .chk{animation:draw .45s ease-out .38s forwards}
+.is-done .done h1{animation:rise .5s cubic-bezier(.2,.8,.2,1) .18s both}
+.is-done .done .lede{animation:rise .5s cubic-bezier(.2,.8,.2,1) .26s both}
+.is-done .track{animation:rise .55s cubic-bezier(.2,.8,.2,1) .36s both}
+.is-done .app,.is-done .again,.is-done .done .note{animation:rise .5s cubic-bezier(.2,.8,.2,1) .5s both}
+@keyframes ring{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes halo{from{box-shadow:0 0 0 0 rgba(253,223,64,.8)}to{box-shadow:0 0 0 30px rgba(253,223,64,0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--ink),0 0 0 4px var(--y)}50%{box-shadow:inset 0 0 0 2px var(--ink),0 0 0 9px rgba(253,223,64,.3)}}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:none}}
+.chip[aria-checked="true"]{animation:pop .34s cubic-bezier(.3,1.5,.5,1)}
+/* шкала обращения: где оно сейчас; линия заполняется, когда управляющий двигает замечание */
+.track{list-style:none;padding:8px 0;margin-top:24px;background:var(--s2);border-radius:22px;box-shadow:var(--shadow)}
+.track li{position:relative;padding:11px 16px 11px 54px;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.track li::before{content:"";position:absolute;left:21px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--s2);box-shadow:inset 0 0 0 2px #D5D5CF;z-index:1;transition:background .35s,box-shadow .35s,transform .5s cubic-bezier(.3,1.7,.5,1)}
+.track li::after{content:"";position:absolute;left:27px;top:30px;bottom:-16px;width:2px;border-radius:1px;background:linear-gradient(var(--ink),var(--ink)) no-repeat var(--s3);background-size:100% 0;transition:background-size .7s cubic-bezier(.3,.8,.2,1)}
+.track li:last-child::after{display:none}
+.track li.is-past::after{background-size:100% 100%}
+.track li.is-on::before{background:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.track li.is-now::before{transform:scale(1.12);box-shadow:inset 0 0 0 2px var(--ink),0 0 0 4px var(--y)}
+.track li.is-now:not(:last-child)::before{animation:pulse 2.2s ease-in-out infinite}
+.track b{font-weight:540;color:var(--t3);transition:color .35s}
+.track li.is-on b{color:var(--t1);font-weight:600}
+.track span{font-size:13.5px;color:var(--t3);font-weight:480}
+.track span:empty{display:none}
+.reply{position:relative;margin:14px 0 0 40px;padding:13px 15px;border-radius:18px 18px 18px 5px;background:var(--s2);box-shadow:var(--shadow);animation:rise .45s cubic-bezier(.3,1.3,.5,1) both}
+.reply::before{content:"A";position:absolute;left:-40px;bottom:0;width:32px;height:32px;border-radius:50%;background:var(--y);font-weight:760;font-size:15px;display:grid;place-items:center}
+.reply small{display:block;font-weight:560;font-size:12px;color:var(--t3);margin-bottom:3px}
+.reply p{font-weight:520;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.is-done .ok,.is-done .ok::after,.is-done .done h1,.is-done .done .lede,.is-done .track,.is-done .app,.is-done .again,.is-done .done .note,.reply,.chip[aria-checked="true"],.track li.is-now::before{animation:none}.chk,.is-done .chk{animation:none;stroke-dashoffset:0}}
 .app{display:flex;align-items:center;gap:12px;margin-top:22px;padding:14px 16px;border-radius:22px;background:var(--s2);box-shadow:var(--shadow);text-decoration:none;color:inherit}
 .app img{width:44px;height:44px;border-radius:11px;flex:none}
 .app b{display:block;font-weight:600}
@@ -114,13 +143,12 @@ body.is-done .done{display:block}
   </div>
 
   <div class="done" id="done">
-    <span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#141310" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>
-    <h1>Спасибо. Передали управляющему</h1>
+    <span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#141310" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="chk" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <h1 id="doneH">Спасибо. Передали управляющему</h1>
     <p class="lede" id="doneT"></p>
-    <ol class="steps">
-      <li><b>Управляющий уже видит замечание</b><span>Оно пришло ему в кабинет в ту же секунду.</span></li>
-      <li><b>Возьмёт в работу</b><span id="doneA">Если оставили телефон, вам ответят.</span></li>
-    </ol>
+    <ol class="track" id="track" aria-live="polite"></ol>
+    <div id="reply"></div>
+    <p class="note" id="doneA"></p>
     <a class="app" href="../"><img src="../pwa/icon-192.png" alt="" onerror="this.remove()"><span><b>Открыть приложение Atletica</b><span>Пропуск, запись, пауза абонемента и ответы клуба</span></span></a>
     <button class="again" id="again">Написать ещё одно</button>
   </div>
@@ -129,7 +157,7 @@ body.is-done .done{display:block}
 
 <script type="module">
 import { CLUBS } from '../data/club.js';
-import { pub } from '../js/data/relay.js';
+import { pub, sub } from '../js/data/relay.js';
 import { logo } from '../js/core/brand.js';
 document.getElementById('logo').innerHTML = logo('word');
 
@@ -218,12 +246,42 @@ $('send').addEventListener('click', async () => {
   }, { retain: true });
   st.busy = false; $('send').classList.remove('is-busy');
   if (!ok) { $('err').textContent = 'Нет связи. Проверьте интернет и нажмите ещё раз — текст сохранён.'; return; }
-  $('doneT').textContent = `${c.short}${st.zone ? ', ' + st.zone.toLowerCase() : ''}${st.cat ? ': ' + st.cat.toLowerCase() : ''}.`;
-  $('doneA').textContent = phone ? 'Управляющий ответит вам по телефону, который вы оставили.' : 'Вы написали анонимно. Чтобы видеть ответ клуба, пишите из приложения.';
-  document.body.classList.add('is-done'); scrollTo(0, 0);
+  last = { id, t: new Date().toISOString(), sum: `${c.short}${st.zone ? ', ' + st.zone.toLowerCase() : ''}${st.cat ? ': ' + st.cat.toLowerCase() : ''}.`, phone: !!phone, status: 'sent', reply: '', ts: {} };
+  keep(); showDone(); watch(); scrollTo(0, 0);
 });
-$('again').addEventListener('click', () => { st.cat = ''; st.photos = []; $('text').value = ''; document.body.classList.remove('is-done'); paint(); });
+$('again').addEventListener('click', () => { last = null; keep(); if (off) off(); st.cat = ''; st.photos = []; $('text').value = ''; $('track').innerHTML = ''; $('reply').innerHTML = ''; document.body.classList.remove('is-done'); paint(); });
+
+/* ───────── после отправки: человек видит, что его услышали ───────── */
+const TRACK = [['sent', 'Отправлено'], ['seen', 'Управляющий увидел'], ['work', 'Взяли в работу'], ['done', 'Исправлено']];
+const LAST = 'atl3.fb.last', hm = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+let last = null, off = null;
+try { last = JSON.parse(localStorage.getItem(LAST) || 'null'); if (last && Date.now() - new Date(last.t) > 864e5) last = null; } catch { }
+function keep() { try { last ? localStorage.setItem(LAST, JSON.stringify(last)) : localStorage.removeItem(LAST); } catch { } }
+function showDone() {
+  const k = TRACK.findIndex(x => x[0] === (last.status || 'sent')), tr = $('track');
+  if (!tr.children.length) tr.innerHTML = TRACK.map(x => `<li><b>${x[1]}</b><span></span></li>`).join('');
+  [...tr.children].forEach((li, i) => {
+    li.className = `${k >= i ? 'is-on' : ''} ${k === i ? 'is-now' : ''} ${k > i ? 'is-past' : ''}`;
+    li.lastElementChild.textContent = i === 0 ? `в ${hm(last.t)}` : k >= i ? (last.ts?.[i] ? `в ${hm(last.ts[i])}` : '') : i === 1 ? 'Замечание уже у него в кабинете' : '';
+  });
+  $('doneH').textContent = k === 3 ? 'Исправили. Спасибо, что сказали' : k === 2 ? 'Клуб взял замечание в работу' : k === 1 ? 'Управляющий увидел замечание' : 'Спасибо. Передали управляющему';
+  $('doneT').textContent = last.sum;
+  const rp = $('reply');
+  if (last.reply && rp.dataset.t !== last.reply) { rp.dataset.t = last.reply; rp.innerHTML = `<div class="reply"><small>Ответ клуба</small><p>${esc(last.reply)}</p></div>`; }
+  $('doneA').textContent = k === 3 ? '' : 'Страницу можно не закрывать: статус обновится сам.' + (last.phone ? ' Управляющий может ответить и по телефону, который вы оставили.' : '');
+  document.body.classList.add('is-done');
+}
+function watch() {
+  if (off) off();
+  off = sub('fbs/' + last.id, m => {
+    if (!last || !m || !TRACK.some(x => x[0] === m.status)) return;
+    const k = TRACK.findIndex(x => x[0] === m.status);
+    if (last.status !== m.status) { last.ts = last.ts || {}; last.ts[k] = m.t || new Date().toISOString(); try { navigator.vibrate?.(30); } catch { } }
+    last.status = m.status; last.reply = m.reply || last.reply || ''; keep(); showDone();
+  });
+}
 paint();
+if (last) { showDone(); watch(); }
 </script>
 </body>
 </html>

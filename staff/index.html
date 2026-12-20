@@ -61,6 +61,14 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 .fx-row+.fx-row{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .fx-row>b{flex:none;width:92px;color:var(--t1);font-weight:600;font-size:13px}
 .fx-row em{font-style:normal;color:var(--t1)}
+.ann{background:var(--p);border-radius:var(--r);padding:16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:10px;margin-bottom:34px}
+.ann-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ann .chips{margin:0}
+.ann input{width:100%;padding:12px 14px;border-radius:12px;background:var(--p2);font-size:15px}
+.ann input::placeholder{color:var(--t3)}
+.send{padding:11px 20px;border-radius:12px;background:var(--y);color:var(--ink);font-weight:680}
+.ann-i{font-size:13px;color:var(--t3);padding-top:8px;border-top:1px solid var(--line)}
+.ann-i b{color:var(--t1);font-weight:600}
 .cols{display:grid;grid-template-columns:1fr;gap:14px}
 .fb{background:var(--p);border-radius:var(--r);padding:16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:auto 1fr;gap:14px}
 .fb.is-new{box-shadow:inset 0 0 0 1.5px var(--y)}
@@ -104,6 +112,16 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 
   <h2>Перебои</h2>
   <div class="clubs" id="clubs"></div>
+
+  <h2>Объявление посетителям</h2>
+  <section class="ann" id="ann">
+    <div class="ann-row"><select id="annClub" aria-label="Кому"><option value="">Всем клубам</option><option value="beybulatova">Бейбулатова</option><option value="etazhi">«Этажи»</option><option value="mirkato">«Миркато»</option></select>
+      <div class="chips" id="annT"><button class="chip" data-t="Сегодня работаем по сокращённому графику|Уточните время закрытия у администратора.">сокращённый день</button><button class="chip" data-t="Санитарный день|Клуб закрыт на уборку, ждём вас завтра.">санитарный день</button><button class="chip" data-t="Занятие перенесено|Новое время — в расписании приложения.">перенос занятия</button></div></div>
+    <input id="annTitle" placeholder="Заголовок: коротко, что случилось" maxlength="70">
+    <input id="annText" placeholder="Пояснение одной фразой" maxlength="160">
+    <div class="ann-row"><span class="devs" id="annHint">Придёт уведомлением на телефон и останется в ленте приложения</span><span class="sp"></span><button class="send" id="annSend">Отправить</button></div>
+    <div id="annLog"></div>
+  </section>
 
   <h2 id="fbh">Замечания посетителей</h2>
   <div class="cols" id="inbox"></div>
@@ -217,6 +235,17 @@ sub('fb/+', f => {
   paintInbox();
   if (isNew) toast(`Новое замечание: ${f.clubName || CLUB_NAME[f.club] || ''}${f.zone ? ', ' + f.zone : ''}`);
 });
+
+/* ───────── объявления ───────── */
+let anns = load('atl3.staff.ann', []);
+const paintAnn = () => { $('#annLog').innerHTML = anns.slice(0, 3).map(a => `<div class="ann-i"><b>${esc(a.title)}</b> — ${esc(a.club ? CLUB_NAME[a.club] : 'все клубы')}, ${esc(new Date(a.t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</div>`).join(''); };
+$('#annT').addEventListener('click', e => { const c = e.target.closest('[data-t]'); if (!c) return; const [t, x] = c.dataset.t.split('|'); $('#annTitle').value = t; $('#annText').value = x; $('#annTitle').focus(); });
+$('#annSend').addEventListener('click', () => {
+  const title = $('#annTitle').value.trim(), text = $('#annText').value.trim(); if (!title) { toast('Напишите заголовок'); $('#annTitle').focus(); return; }
+  const a = { id: 'a' + Date.now().toString(36), club: $('#annClub').value, title, text, t: new Date().toISOString() };
+  pub('ann/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи'); anns.unshift(a); anns = anns.slice(0, 10); save('atl3.staff.ann', anns); $('#annTitle').value = ''; $('#annText').value = ''; paintAnn(); toast('Объявление ушло посетителям'); });
+});
+paintAnn();
 
 setInterval(() => { const l = $('#link'), on = linked(); l.classList.toggle('is-on', on); l.lastElementChild.textContent = on ? 'на связи' : 'нет связи'; }, 800);
 paint(); paintInbox();

@@ -18,7 +18,7 @@ const seen = new Map();          // тема → последнее тело: о
 const KEPT_KEY = 'atl3.relay.kept';
 const kept = new Map();          // мои постоянные сообщения: тема → тело
 try { for (const [t, b] of JSON.parse(localStorage.getItem(KEPT_KEY) || '[]')) kept.set(t, b); } catch { }
-const keep = (topic, body) => { if (body) kept.set(topic, body); else kept.delete(topic); while (kept.size > 40) kept.delete(kept.keys().next().value); try { localStorage.setItem(KEPT_KEY, JSON.stringify([...kept])); } catch { } };
+const keep = (topic, body) => { kept.delete(topic); if (body) kept.set(topic, body); while (kept.size > 40) kept.delete(kept.keys().next().value); try { localStorage.setItem(KEPT_KEY, JSON.stringify([...kept])); } catch { } };
 const match = (filter, topic) => { const f = filter.split('/'), t = topic.split('/'); if (f.length !== t.length) return false; return f.every((x, i) => x === '+' || x === t[i]); };
 
 function deliver(topic, body) {

@@ -36,3 +36,25 @@
 .sheet.pass .sheet-foot{padding-top:4px}
 @media (max-height:780px){.pass-qr{padding:18px}.pass-qr .qr{width:min(58vw,224px);height:min(58vw,224px)}}
 @media (max-height:700px){.pass-qr{padding:16px}.pass-qr .qr{width:min(50vw,190px);height:min(50vw,190px)}.pass-code{margin-top:12px}}
+/* живая карта пропуска: свет на жёлтой половине (карта и логотип неподвижны), появление, новый код */
+.pass-obj{position:relative;isolation:isolate}
+.pass-obj:not(.is-yellow){background-image:radial-gradient(120% 90% at 18% -10%,rgba(255,255,255,.42),rgba(255,255,255,0) 55%),linear-gradient(112deg,rgba(255,255,255,0) 20%,rgba(255,247,196,.5) 44%,rgba(255,176,24,.22) 60%,rgba(255,255,255,0) 84%);background-size:100% 100%,260% 100%;background-repeat:no-repeat;animation:passHue 7s ease-in-out infinite alternate}
+@keyframes passHue{from{background-position:0 0,100% 0}to{background-position:0 0,0% 0}}
+.pass-obj:not(.is-yellow)::before{content:"";position:absolute;z-index:1;top:-30%;height:60%;left:0;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.34) 45%,rgba(255,255,255,.55) 50%,rgba(255,255,255,.34) 55%,transparent);transform:translateX(-150%) skewX(-18deg);pointer-events:none;animation:passGlint 6.5s cubic-bezier(.3,.6,.3,1) .5s infinite}
+@keyframes passGlint{0%{transform:translateX(-150%) skewX(-18deg)}22%,100%{transform:translateX(420%) skewX(-18deg)}}
+.pass-top{position:relative;z-index:2}
+.pass-qr{z-index:2}
+.sheet.pass .pass-obj{animation:passIn .6s cubic-bezier(.2,.9,.25,1.06) both,passHue 7s ease-in-out .6s infinite alternate}
+.sheet.pass .pass-obj.is-yellow{animation:passIn .6s cubic-bezier(.2,.9,.25,1.06) both}
+@keyframes passIn{from{opacity:0;transform:translate3d(0,22px,0) scale(.965)}to{opacity:1;transform:none}}
+.sheet.pass .pass-code,.sheet.pass .pass-net{animation:passRise .5s cubic-bezier(.2,.8,.2,1) .16s both}
+.sheet.pass .pass-net{animation-delay:.24s}
+@keyframes passRise{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+[data-qr].is-new .qr{animation:qrNew .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes qrNew{0%{opacity:.15;transform:scale(.965)}100%{opacity:1;transform:none}}
+[data-code].is-new{animation:codeNew .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes codeNew{0%{opacity:.2;transform:translate3d(0,6px,0)}100%{opacity:1;transform:none}}
+.pass-ring.is-last i{color:var(--t1)}
+.pass-ring.is-last{animation:ringBeat 1s ease-in-out infinite}
+@keyframes ringBeat{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.pass-obj,.sheet.pass .pass-obj,.pass-obj::before,.sheet.pass .pass-code,.sheet.pass .pass-net,[data-qr].is-new .qr,[data-code].is-new,.pass-ring.is-last{animation:none!important}}

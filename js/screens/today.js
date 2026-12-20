@@ -79,19 +79,51 @@ function guestBlock(c) {
     ${sg ? `<button class="btn btn-quiet" data-act="single">Разовое посещение, ${rub(sg.price)}</button>` : ''}</div>`;
 }
 
-/** Быстрые входы: упражнения и программы, замечание клубу */
-function quickBlock() {
-  return `<section class="sec"><div class="quick">
-    <button class="quick-b tap" data-act="train"><i>${icon('form')}</i><span><b>Упражнения</b><em>техника и программы</em></span></button>
-    <button class="quick-b tap" data-act="feedback"><i>${icon('chat')}</i><span><b>Замечание</b><em>скажите, что не так</em></span></button>
-  </div></section>`;
+/** Быстрые входы с живой картинкой: кольцо программы тренировок и шкала своего обращения в клуб */
+let trainMod = null, onTrainMod = null;
+import('../data/exercises.js').then(m => { trainMod = m; onTrainMod && onTrainMod(); }).catch(() => { });
+const ring = (pct, inner) => { const R = 19, C = 2 * Math.PI * R; return `<span class="qring"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${R}" class="qring-t"/><circle cx="24" cy="24" r="${R}" class="qring-p" stroke-dasharray="${C.toFixed(1)}" style="--off:${(C * (1 - Math.max(0, Math.min(1, pct)))).toFixed(1)};--len:${C.toFixed(1)}" transform="rotate(-90 24 24)"/></svg><span>${inner}</span></span>`; };
+function quickTrain() {
+  let sub = 'техника и программы', g = ring(0, icon('form')), live = false;
+  try {
+    if (trainMod) {
+      const s = trainMod.trainState(), pid = Object.keys(s.progs || {}).sort((a, b) => (s.progs[b].last || '').localeCompare(s.progs[a].last || ''))[0], p = pid && trainMod.program(pid);
+      const lp = s.live && trainMod.program(s.live.pid);
+      if (lp) { live = true; sub = 'продолжить тренировку'; g = ring(.5, icon('play')); }
+      else if (p) { const done = s.progs[pid].done || 0, all = trainMod.totalOf(p); sub = `${p.name}: ${done} из ${all}`; g = ring(done / all, `<b>${done}</b>`); }
+      else sub = `${trainMod.EXERCISES.length} ${plural(trainMod.EXERCISES.length, 'упражнение', 'упражнения', 'упражнений')} с техникой`;
+    }
+  } catch { }
+  return `<button class="quick-b tap ${live ? 'is-live' : ''}" data-act="train">${g}<span class="quick-t"><b>Упражнения</b><em>${esc(typo(sub))}</em></span></button>`;
 }
+function quickFeedback() {
+  let items = []; try { items = JSON.parse(localStorage.getItem('atletica3.feedback') || '[]') || []; } catch { }
+  const open = Array.isArray(items) ? items.filter(x => x && x.status !== 'done') : [], it = open[0];
+  const step = it ? ({ wait: 0, sent: 1, seen: 2, work: 3 }[it.status] ?? 1) : -1, word = ['ждёт сети', 'отправлено', 'принято клубом', 'уже в работе'][step];
+  const g = it ? `<span class="qsteps" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= step ? 'is-on' : ''} ${i === step ? 'is-now' : ''}"></i>`).join('')}</span>` : `<span class="qring qring-plain"><span>${icon('chat')}</span></span>`;
+  return `<button class="quick-b tap" data-act="${it ? 'feedbacks' : 'feedback'}">${g}<span class="quick-t"><b>${it ? (open.length > 1 ? `Обращения: ${open.length}` : 'Ваше замечание') : 'Замечание'}</b><em>${esc(typo(it ? word : 'управляющий увидит сразу'))}</em></span></button>`;
+}
+function quickBlock() { return `<section class="sec quick-sec"><div class="quick">${quickTrain()}${quickFeedback()}</div></section>`; }
 
-function render(ctx) {
+/* Свет на карте идёт за наклоном телефона (там, где это доступно без запроса), за прокруткой и за пальцем */
+const setLight = (x, y) => { const hc = document.querySelector('.home-card'); if (hc) { hc.style.setProperty('--gx', x.toFixed(1) + '%'); hc.style.setProperty('--gy', y.toFixed(1) + '%'); } };
+let tiltOn = false, tiltRaf = 0;
+try {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    addEventListener('deviceorientation', e => {
+      if (e.gamma == null || e.beta == null || tiltRaf) return; tiltOn = true;
+      tiltRaf = requestAnimationFrame(() => { tiltRaf = 0; setLight(Math.max(0, Math.min(100, 50 + e.gamma * 1.3)), Math.max(-20, Math.min(90, 20 + (e.beta - 45)))); });
+    }, { passive: true });
+  }
+} catch { }
+let lastOg = null;
+
+function render(ctx, first) {
+  const og = outageLine(), ogNew = lastOg !== null && og !== lastOg && !!og; lastOg = og;
   const m = membership(), c = myClub(), st = hallStatus(c.id), ld = loadToday(c.id), r = rhythm(), f = todayFocus(), d = now(), nowH = d.getHours() + d.getMinutes() / 60, a = access();
   const cta = m && f.cta && (m.state === 'soon' || m.state === 'expired') ? `<div class="sec" style="margin-top:12px"><button class="btn ${m.state === 'frozen' ? 'btn-ink' : 'btn-y'}" data-act="${f.cta.go}">${esc(f.cta.label)}</button></div>` : '';
   const sc = ctx.el.querySelector('.scroll'), keep = sc ? sc.scrollTop : 0;
-  ctx.el.innerHTML = `<div class="scroll home">
+  ctx.el.innerHTML = `<div class="scroll home ${first ? 'is-first' : ''}">
     <header class="home-top">
       <button class="ava" data-act="profile" aria-label="Профиль">${esc((me()?.name || 'A')[0])}</button>
       <span class="bar-sp"></span>
@@ -99,8 +131,8 @@ function render(ctx) {
       <button class="ibtn bellb ${unread() ? 'has-dot' : ''}" data-bell data-act="notes" aria-label="Уведомления">${icon('bell')}</button>
     </header>
     <button class="say" data-act="ask"><h1 class="t-title">${esc(typo(f.title))}<span> ${esc(typo(f.sub))}</span></h1></button>
-    <div class="sec ogl-sec">${outageLine()}</div>
-    <div class="sec home-card">${cardOf(m, st)}</div>
+    <div class="sec ogl-sec ${ogNew ? 'is-in' : ''}">${og}</div>
+    <div class="sec home-card" style="--gl:-${((performance.now() / 1000) % 9).toFixed(2)}s">${cardOf(m, st)}</div>
     ${cta}
     ${m && m.state !== 'expired' ? `<div class="sec" style="margin-top:20px">${pockets(m)}</div>` : ''}
     ${!m && !a.ok ? guestBlock(c) : ''}
@@ -112,14 +144,20 @@ function render(ctx) {
     ${m ? weekBlock(r) : ''}
     ${newsBlock()}
   </div>`;
-  ctx.el.querySelector('.scroll').scrollTop = keep;
+  const scv = ctx.el.querySelector('.scroll'), hc = $('.home-card', ctx.el);
+  scv.scrollTop = keep;
+  if (hc) {
+    const byScroll = () => { if (tiltOn) return; const k = Math.min(1, scv.scrollTop / 240); setLight(26 + k * 56, -12 + k * 70); };
+    scv.addEventListener('scroll', byScroll, { passive: true }); byScroll();
+    hc.addEventListener('pointermove', e => { const r = hc.getBoundingClientRect(); setLight((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); }, { passive: true });
+  }
   const tip = $('[data-tip]', ctx.el), base = tip?.textContent || '', host = $('[data-area]', ctx.el);
   if (host) dayArea(host, { curve: ld.curve, nowH: st.open ? nowH : null, onScrub(h, v) { tip.textContent = h == null ? base : `в ${hourText(h)} ${loadWord(v)}`; tip.classList.toggle('is-live', h != null); } });
 }
 
 screen('today', ctx => {
   let dirty = false, shown = true, first = true;
-  const paint = () => { render(ctx); if (first) { first = false; drawIn(ctx.el); const n = $('.ccard-num b', ctx.el); if (n) countUp(n, +n.textContent, { ms: 700 }); } };
+  const paint = () => { render(ctx, first); if (first) { first = false; drawIn(ctx.el); const n = $('.ccard-num b', ctx.el); if (n) countUp(n, +n.textContent, { ms: 700 }); } };
   paint();
   const off = store.sub(() => { if (shown) paint(); else dirty = true; });
   const tick = setInterval(() => { if (shown && document.visibilityState === 'visible' && !$('.is-scrub', ctx.el)) paint(); }, 60000);
@@ -129,7 +167,9 @@ screen('today', ctx => {
     guest: b => (b.classList.contains('is-off') ? toast('Гостевые визиты закончились') : go('guest')), cocktail: b => (b.classList.contains('is-off') ? toast('Коктейли по абонементу закончились') : go('cocktail')),
     club: () => go('club:' + myClub().id), bookings: () => go('bookings'), book: () => go('book'), trainers: () => go('trainers'), trainer: b => go('trainer:' + b.dataset.id),
     form: () => go('form'), news: b => go('news:' + b.dataset.id),
-    outage: () => go('outage'), pushon: () => enablePush(), train: () => go('train'), feedback: () => go('feedback'),
+    outage: () => go('outage'), pushon: () => enablePush(), train: () => go('train'), feedback: () => go('feedback'), feedbacks: () => go('feedbacks'),
   });
-  return { show() { shown = true; if (dirty) { dirty = false; paint(); } }, hide() { shown = false; }, destroy() { off(); clearInterval(tick); } };
+  const quick = () => { const q = $('.quick-sec', ctx.el); if (q) q.outerHTML = quickBlock(); };
+  onTrainMod = quick;
+  return { show() { shown = true; if (dirty) { dirty = false; paint(); } else quick(); }, hide() { shown = false; }, destroy() { off(); clearInterval(tick); } };
 });

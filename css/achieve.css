@@ -1,0 +1,109 @@
+/* «Вызов месяца» и «Достижения». Белая карточка вызова становится жёлтой, когда цель взята: жёлтое — это «ваше». */
+.ach-hero{position:relative;overflow:hidden;padding:18px 18px 16px;border-radius:var(--r-xl);background:var(--s2);box-shadow:var(--shadow-obj)}
+.ach-hero.is-done{background:var(--y);box-shadow:var(--shadow-card);color:var(--on-y)}
+.ach-confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.ach-hero-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ach-goal{display:flex;padding:3px;border-radius:12px;background:var(--bg)}
+.ach-goal button{min-width:42px;height:32px;padding:0 8px;text-align:center;border-radius:9px;font-size:14px;font-weight:620;color:var(--t2)}
+.ach-goal button.is-on{background:var(--act);color:var(--on-act)}
+.is-done .ach-goal{background:rgba(20,19,16,.1)}
+.is-done .ach-goal button:not(.is-on){color:rgba(20,19,16,.7)}
+
+.ach-ring{position:relative;margin:18px auto 6px}
+.ach-ring svg{display:block;width:100%;height:100%}
+.ach-ring-bg{fill:none;stroke:var(--s3)}
+.ach-ring-fg{fill:none;stroke:var(--t1);stroke-linecap:round;transition:stroke-dashoffset 1.25s cubic-bezier(.3,.7,.2,1)}
+.ach-ticks line{stroke:var(--t4);stroke-width:1.5;stroke-linecap:round}
+.ach-ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ach-ring-c b{font-size:68px;font-weight:700;letter-spacing:-.045em;line-height:1}
+.ach-ring-c span{font-size:15px;color:var(--t3);margin-top:3px}
+.ach-pace{margin:8px auto 0;max-width:31ch;text-align:center;font-size:15px;line-height:1.4;color:var(--t2);text-wrap:balance}
+.is-done .ach-ring-bg{stroke:rgba(20,19,16,.14)}
+.is-done .ach-ticks line{stroke:rgba(20,19,16,.3)}
+.is-done .ach-pace,.is-done .ach-ring-c span{color:rgba(20,19,16,.74)}
+
+.ach-cal{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ach-cal-h,.ach-cal-g{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
+.ach-cal-h span{font-size:11.5px;color:var(--t3);padding-bottom:6px}
+.ach-cal-g{row-gap:4px}
+.ach-cal-g i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13.5px;color:var(--t2)}
+.ach-cal-g i.is-next{color:var(--t4)}
+.ach-cal-g i.is-on{background:var(--y);color:var(--on-y);font-weight:680}
+.ach-cal-g i.is-today{box-shadow:inset 0 0 0 1.5px var(--t1)}
+.is-done .ach-cal{border-top-color:rgba(20,19,16,.14)}
+.is-done .ach-cal-h span{color:rgba(20,19,16,.62)}
+.is-done .ach-cal-g i{color:rgba(20,19,16,.74)}
+.is-done .ach-cal-g i.is-next{color:rgba(20,19,16,.4)}
+.is-done .ach-cal-g i.is-on{background:var(--ink);color:var(--y)}
+
+/* полгода: столбики месяцев и черта цели */
+.ach-past .sec-h,.ach-list .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ach-bars{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;padding:16px 16px 12px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj)}
+.ach-bars::before{content:"";position:absolute;left:14px;right:14px;bottom:calc(34px + var(--goal));border-top:1.5px dashed var(--t4)}
+.ach-bar{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.ach-bar b{position:relative;z-index:1;padding:0 4px;background:var(--s2);min-height:16px;font-size:13px;font-weight:620;line-height:16px;color:var(--t2)}
+.ach-bar i{display:block;width:100%;max-width:38px;border-radius:9px 9px 4px 4px;background:var(--s4);transform-origin:50% 100%}
+.ach-bar.is-hit i{background:var(--t1)}
+.ach-bar.is-cur i{background:var(--y);box-shadow:inset 0 0 0 1.5px rgba(20,19,16,.16)}
+.ach-bar.is-cur b{color:var(--t1)}
+.ach-bar span{height:17px;font-size:12px;line-height:17px;color:var(--t3)}
+
+/* значки: шестиугольник; полученный — жёлтый, остальные серые с ходом по контуру */
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 8px;margin-top:6px}
+.ach-cell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:2px}
+.ach-cell>b{margin-top:9px;font-size:13.5px;font-weight:640;line-height:1.2;letter-spacing:-.01em}
+.ach-cell>span:last-child{font-size:12px;color:var(--t3)}
+.ach-cell:not(.is-on)>b{color:var(--t2)}
+.ach-b{position:relative;display:grid;place-items:center;width:78px;height:86px;flex:none}
+.ach-hex{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ach-hex-f{fill:var(--s3);stroke:var(--s3);stroke-width:9;stroke-linejoin:round}
+.ach-hex-in{fill:none;stroke:rgba(20,19,16,.07);stroke-width:1.5;stroke-linejoin:round}
+.ach-hex-p{fill:none;stroke:var(--t1);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.ach-b .ic{position:relative;width:30px;height:30px;color:var(--t4)}
+.ach-b.is-on .ach-hex-f{fill:var(--y);stroke:var(--y);filter:drop-shadow(0 7px 8px rgba(170,134,0,.34))}
+.ach-b.is-on .ach-hex-in{stroke:rgba(20,19,16,.24)}
+.ach-b.is-on .ic{color:var(--on-y)}
+.ach-b.is-big{width:132px;height:146px}
+.ach-b.is-big .ic{width:52px;height:52px}
+.ach-b.is-mini{width:30px;height:33px}
+.ach-b.is-mini .ic{width:13px;height:13px}
+.ach-b.is-mini .ach-hex-f{filter:none;stroke-width:12}
+.ach-b.is-mini .ach-hex-in{display:none}
+.ach-note{margin-top:18px;text-wrap:pretty}
+
+.ach-sh{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-top:12px}
+.ach-sh .ach-b{margin-bottom:12px}
+.ach-sh .t-call{max-width:32ch;text-wrap:balance}
+.ach-sh-d{display:flex;align-items:center;gap:7px;margin:6px 0 10px;font-size:15px;font-weight:600}
+.ach-sh-d .ic{width:20px;height:20px}
+.ach-sh-p{width:100%;margin:10px 0 12px;display:flex;flex-direction:column;gap:8px;align-items:center;font-size:14px;color:var(--t2)}
+.ach-sh-bar{width:100%;height:8px;border-radius:4px;background:var(--s3);overflow:hidden}
+html[data-side] .ach-sh-bar{background:var(--s4)}
+.ach-sh-bar i{display:block;height:100%;border-radius:4px;background:var(--t1)}
+.ach-sh .btn+.btn{margin-top:2px}
+
+/* вход на вкладке «Форма» */
+.ach-entry{display:flex;align-items:center;gap:13px;width:100%;padding:13px 12px 13px 13px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);text-align:left}
+.ach-entry.is-done{background:var(--y);box-shadow:var(--shadow-card)}
+.ach-e-ring{position:relative;flex:none;width:54px;height:54px;display:grid;place-items:center}
+.ach-e-ring svg{position:absolute;inset:0}
+.ach-e-ring b{position:relative;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.ach-e-fg{fill:none;stroke:var(--t1);stroke-linecap:round}
+.ach-entry.is-done .ach-ring-bg{stroke:rgba(20,19,16,.14)}
+.ach-e-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ach-e-t b{font-size:16px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
+.ach-e-t span{font-size:13px;color:var(--t3)}
+.ach-entry.is-done .ach-e-t span{color:rgba(20,19,16,.7)}
+.ach-e-b{flex:none;display:flex;padding-left:7px}
+.ach-e-b .ach-b{margin-left:-7px}
+.ach-entry.is-done .ach-e-b .ach-hex-f{fill:var(--ink);stroke:var(--ink)}
+.ach-entry.is-done .ach-e-b .ic{color:var(--y)}
+.ach-entry .row-ch{flex:none;width:18px;height:18px;color:var(--t4)}
+
+/* один собранный момент при первом входе: кольцо дорисовывается, дни месяца встают по очереди, столбики вырастают */
+@keyframes ach-pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes ach-grow{from{transform:scaleY(.04)}to{transform:none}}
+.ach.is-first .ach-cal-g i.is-on{animation:ach-pop .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.45s + var(--i) * 70ms)}
+.ach.is-first .ach-bar i{animation:ach-grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.2s + var(--i) * 60ms)}
+@media (prefers-reduced-motion:reduce){.ach-ring-fg{transition:none}.ach.is-first .ach-cal-g i.is-on,.ach.is-first .ach-bar i{animation:none}}
+@media (max-width:370px){.ach-b{width:68px;height:75px}.ach-ring-c b{font-size:60px}.ach-cal-g i{width:31px;height:31px}}

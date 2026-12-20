@@ -21,6 +21,18 @@
 .ccard.is-lit::before{animation:cardLight 1.5s cubic-bezier(.3,.6,.3,1) .15s both}
 @keyframes cardLight{to{transform:translateX(340%) skewX(-18deg)}}
 .ccard-ghost::before,.ccard-yellow::before{display:none}
+/* переливание: на главной свет живёт на карте — мягкое пятно идёт за наклоном телефона, прокруткой и пальцем,
+   тёплая полоса смещается вместе с ним, а раз в несколько секунд по карте проходит блик. Сама карта и логотип неподвижны. */
+@property --gx{syntax:"<percentage>";inherits:true;initial-value:26%}
+@property --gy{syntax:"<percentage>";inherits:true;initial-value:-12%}
+.home-card{transition:--gx .45s cubic-bezier(.2,.8,.2,1),--gy .45s cubic-bezier(.2,.8,.2,1)}
+.home-card .ccard-black:not(.is-expired){background-image:
+  radial-gradient(95% 120% at var(--gx) var(--gy),rgba(255,255,255,.36),rgba(255,255,255,.1) 36%,rgba(255,255,255,0) 60%),
+  linear-gradient(112deg,rgba(255,255,255,0) 18%,rgba(255,247,196,.42) 42%,rgba(255,176,24,.2) 58%,rgba(255,255,255,0) 82%);
+  background-size:100% 100%,240% 100%;background-position:0 0,calc(100% - var(--gx)) 0;background-repeat:no-repeat}
+.home-card .ccard-black:not(.is-expired)::before{animation:cardGlint 9s cubic-bezier(.3,.6,.3,1) var(--gl,0s) infinite}
+@keyframes cardGlint{0%{transform:translateX(-140%) skewX(-18deg)}19%,100%{transform:translateX(340%) skewX(-18deg)}}
+@media (prefers-reduced-motion:reduce){.home-card .ccard-black::before{animation:none}.home-card{transition:none}}
 .ccard-note{font-weight:540;font-size:13px;color:var(--card-2);padding-top:2px}
 .ccard-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .ccard-who{display:flex;flex-direction:column;gap:3px;min-width:0}

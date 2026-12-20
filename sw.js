@@ -1,13 +1,15 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "7445bc8ebf07";
+const VERSION = "686781bcaf6f";
 const CACHE = 'atl3-app-' + VERSION;
 const FILES = [
   "index.html",
   "brand/logo-full.svg",
   "brand/symbol.svg",
   "brand/wordmark.svg",
+  "css/achieve.css",
   "css/ask.css",
   "css/base.css",
+  "css/body.css",
   "css/book.css",
   "css/buy.css",
   "css/clubs.css",
@@ -130,7 +132,9 @@ const FILES = [
   "js/data/relay.js",
   "js/data/store.js",
   "js/pwa-register.js",
+  "js/screens/achieve.js",
   "js/screens/ask.js",
+  "js/screens/body.js",
   "js/screens/book.js",
   "js/screens/buy.js",
   "js/screens/clubs.js",

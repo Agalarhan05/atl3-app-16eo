@@ -145,3 +145,7 @@ html[data-side] .wl-side{background:var(--s2)}
 .doc-sheet .sheet-body{padding-top:4px}
 
 .btn.is-wait{opacity:.42}
+.wl-obj .ccard-black{background-image:radial-gradient(95% 120% at 24% -12%,rgba(255,255,255,.36),rgba(255,255,255,.1) 36%,rgba(255,255,255,0) 60%),linear-gradient(112deg,rgba(255,255,255,0) 18%,rgba(255,247,196,.42) 42%,rgba(255,176,24,.2) 58%,rgba(255,255,255,0) 82%);background-size:100% 100%,240% 100%;background-repeat:no-repeat;animation:wlHue 8s ease-in-out infinite alternate}
+@keyframes wlHue{from{background-position:0 0,100% 0}to{background-position:0 0,10% 0}}
+.wl-obj .ccard-black::before{animation:cardGlint 8s cubic-bezier(.3,.6,.3,1) 1.2s infinite}
+@media (prefers-reduced-motion:reduce){.wl-obj .ccard-black,.wl-obj .ccard-black::before{animation:none}}

@@ -21,21 +21,22 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
 .print{height:42px;padding:0 20px;border-radius:12px;background:var(--ink);color:#fff;font-weight:620;font-size:15px;margin-left:8px}
 .grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px}
-/* плакат A5: 148×210 мм */
-.poster{aspect-ratio:148/210;background:var(--y);border-radius:18px;padding:8.5% 8.5% 7%;display:flex;flex-direction:column;container-type:inline-size;box-shadow:0 2px 4px rgba(150,118,0,.12),0 24px 40px -24px rgba(170,134,0,.6);overflow:hidden}
-.poster .logo{height:11cqw;align-self:flex-start;display:block}
-.poster h2{font-weight:720;font-size:12.6cqw;line-height:.98;letter-spacing:-.04em;margin-top:9cqw}
-.poster .sub{font-weight:520;font-size:4.5cqw;line-height:1.3;margin-top:4cqw;max-width:92%}
-.poster .code{margin-top:auto;display:flex;align-items:flex-end;gap:5cqw}
-.poster .qrbox{flex:none;width:44cqw;height:44cqw;background:#fff;border-radius:4.5cqw;padding:3.6cqw}
+/* плакат A5: 148×210 мм. Жёлтое поле, крупный код, внизу чёрная полоса с местом, где он висит */
+.poster{position:relative;aspect-ratio:148/210;background:var(--y);border-radius:18px;display:flex;flex-direction:column;container-type:inline-size;box-shadow:0 2px 4px rgba(150,118,0,.12),0 24px 40px -24px rgba(170,134,0,.6);overflow:hidden}
+.poster .pin{padding:7.5cqw 8cqw 0;display:flex;align-items:center;justify-content:space-between}
+.poster .logo{height:10.5cqw;display:block}
+.poster .club{font-weight:640;font-size:4.1cqw;letter-spacing:-.01em;padding:1.5cqw 3.4cqw;border-radius:5cqw;box-shadow:inset 0 0 0 .45cqw var(--ink)}
+.poster h2{padding:0 8cqw;font-weight:760;font-size:12.2cqw;line-height:.96;letter-spacing:-.045em;margin-top:5cqw;white-space:nowrap}
+.poster .sub{padding:0 8cqw;font-weight:540;font-size:4.2cqw;line-height:1.28;margin-top:3cqw;max-width:88cqw}
+.poster .code{flex:1;min-height:0;display:grid;place-items:center;padding:1cqw 0 2cqw}
+.poster .qrbox{position:relative;display:block;width:49cqw;height:49cqw;background:#fff;border-radius:5.4cqw;padding:3.8cqw;box-shadow:0 0 0 .9cqw var(--ink),2.4cqw 2.4cqw 0 .9cqw var(--ink)}
 .poster .qrbox svg{display:block;width:100%;height:100%}
-.poster .where{flex:1;min-width:0;padding-bottom:1cqw}
-.poster .where small{display:block;font-weight:560;font-size:3.3cqw;opacity:.62;margin-bottom:1cqw}
-.poster .where b{display:block;font-weight:700;font-size:6.2cqw;line-height:1.08;letter-spacing:-.025em}
-.poster .where span{display:block;font-weight:560;font-size:4.6cqw;line-height:1.2;margin-top:1.4cqw}
-.poster .how{display:flex;gap:2.4cqw;margin-top:5.5cqw;padding-top:4cqw;border-top:.5cqw solid rgba(20,19,16,.16);font-weight:560;font-size:3.25cqw;line-height:1.25}
-.poster .how span{flex:1;display:flex;gap:1.6cqw;align-items:flex-start}
-.poster .how i{flex:none;font-style:normal;width:5cqw;height:5cqw;border-radius:50%;background:var(--ink);color:var(--y);font-weight:700;font-size:3cqw;display:grid;place-items:center}
+.poster .band{flex:none;background:var(--ink);color:var(--y);padding:4.2cqw 8cqw 4.6cqw}
+.poster .band small{display:block;font-weight:540;font-size:3.3cqw;color:rgba(253,223,64,.66);margin-bottom:.6cqw}
+.poster .band b{display:block;font-weight:740;font-size:8.6cqw;line-height:1;letter-spacing:-.035em}
+.poster .how{display:flex;gap:3cqw;margin-top:3cqw;font-weight:540;font-size:2.9cqw;white-space:nowrap;line-height:1.2;color:#F4F0EA}
+.poster .how span{display:flex;gap:1.5cqw;align-items:center}
+.poster .how span::before{content:"";width:1.5cqw;height:1.5cqw;border-radius:50%;background:var(--y)}
 @media print{
   @page{size:A5 portrait;margin:0}
   html,body{background:#fff;padding:0}
@@ -58,10 +59,12 @@ import { logo } from '../js/core/brand.js';
 const ZONES = [['gym', 'Тренажёрный зал'], ['locker', 'Раздевалка'], ['shower', 'Душевые'], ['wc', 'Туалет'], ['desk', 'Ресепшен'], ['group', 'Групповой зал']];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function qr(text) {
-  const q = window.qrcode(0, 'M'); q.addData(text); q.make();
-  const n = q.getModuleCount(); let d = '';
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path fill="#141310" d="${d}"/></svg>`;
+  // высокая коррекция ошибок: в центре кода стоит знак клуба, код при этом читается
+  const q = window.qrcode(0, 'H'); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = n / 2, R = n * .15; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c) && Math.hypot(c + .5 - m, r + .5 - m) > R) d += `M${c} ${r}h1v1h-1z`;
+  const k = n * .19 / 302.98, w = 302.98 * k, h = 223.82 * k;
+  return `<svg viewBox="0 0 ${n} ${n}"><path shape-rendering="crispEdges" fill="#141310" d="${d}"/><circle cx="${m}" cy="${m}" r="${R - .6}" fill="#FDDF40"/><path fill="#141310" fill-rule="evenodd" transform="translate(${m - w / 2 - n * .006} ${m - h / 2}) scale(${k})" d="M272.58 102.49L240.12 126.08L302.98 201.76L277.76 102.13L250.30 0.00L0.00 223.82L272.58 102.49Z"/></svg>`;
 }
 const want = new URLSearchParams(location.search).get('club');
 let cur = CLUBS.find(c => c.id === want)?.id || CLUBS[0].id;
@@ -70,12 +73,12 @@ function paint() {
   document.getElementById('ctl').innerHTML = CLUBS.map(x => `<button class="chip" aria-pressed="${x.id === cur}" data-club="${x.id}">${esc(x.short)}</button>`).join('') + `<button class="print" data-print>Печать</button>`;
   document.getElementById('grid').innerHTML = ZONES.map(([id, t]) => {
     const url = new URL(`../fb/?club=${c.id}&zone=${id}`, location.href).href;
-    return `<article class="poster">${logo('full')}
-      <h2>Что-то не так? Скажите нам</h2>
-      <p class="sub">Наведите камеру. Минута — и управляющий узнает.</p>
-      <div class="code"><a class="qrbox" href="${esc(url)}" title="${esc(url)}">${qr(url)}</a>
-        <div class="where"><small>Вы здесь</small><b>${esc(c.short)}</b><span>${esc(t)}</span></div></div>
-      <div class="how"><span><i>1</i>Наведите камеру телефона</span><span><i>2</i>Выберите, о чём, приложите фото</span><span><i>3</i>Можно анонимно</span></div>
+    return `<article class="poster"><div class="pin">${logo('full')}<span class="club">${esc(c.short)}</span></div>
+      <h2>Что-то не так?<br>Скажите нам</h2>
+      <p class="sub">Наведите камеру телефона на код. Минута — и управляющий клуба узнает.</p>
+      <div class="code"><a class="qrbox" href="${esc(url)}" title="${esc(url)}">${qr(url)}</a></div>
+      <div class="band"><small>Вы здесь</small><b>${esc(t)}</b>
+        <div class="how"><span>Без регистрации</span><span>Можно анонимно</span><span>Можно с фото</span></div></div>
     </article>`;
   }).join('');
 }

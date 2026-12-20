@@ -52,8 +52,9 @@ export function openPass() {
       const tick = () => {
         const q = $('[data-qr]', ctx.el); if (!q) return;
         const t = Date.now(), sl = Math.floor(t / 30000), left = passLeft(t);
-        if (sl !== slot) { slot = sl; q.innerHTML = qr(passPayload(t)); $('[data-code]', ctx.el).innerHTML = spaced(passCode(t)); }
-        $('[data-ring]', ctx.el).innerHTML = ring({ pct: left / 30, size: 44, stroke: 4 }) + `<i>${left}</i>`;
+        if (sl !== slot) { const fresh = slot !== -1; slot = sl; q.innerHTML = qr(passPayload(t)); const cd = $('[data-code]', ctx.el); cd.innerHTML = spaced(passCode(t));
+          if (fresh) for (const n of [q, cd]) { n.classList.remove('is-new'); void n.offsetWidth; n.classList.add('is-new'); } }
+        const rg = $('[data-ring]', ctx.el); rg.innerHTML = ring({ pct: left / 30, size: 44, stroke: 4 }) + `<i>${left}</i>`; rg.classList.toggle('is-last', left <= 5);
       };
       paint();
       timer = setInterval(tick, 1000);

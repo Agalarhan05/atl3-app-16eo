@@ -278,3 +278,12 @@ button.bk-past .row-ch{width:18px;height:18px}
 .ci-more button:active{opacity:.5}
 .ci-more svg{width:19px;height:19px}
 .bk-ci .sheet-body{padding-bottom:18px}
+/* карточка занятия: шкала нагрузки и полоска мест дорисовываются при открытии */
+@keyframes ciGrow{from{transform:scaleY(.15);opacity:.2}to{transform:none;opacity:1}}
+@keyframes ciFill{from{transform:scaleX(0)}to{transform:none}}
+@keyframes ciPop{0%{transform:scale(.955)}60%{transform:scale(1.012)}100%{transform:none}}
+.ci-lvl i{transform-origin:50% 100%;animation:ciGrow .5s cubic-bezier(.3,1.5,.5,1) both}
+.ci-lvl i:nth-child(1){animation-delay:.16s}.ci-lvl i:nth-child(2){animation-delay:.22s}.ci-lvl i:nth-child(3){animation-delay:.28s}.ci-lvl i:nth-child(4){animation-delay:.34s}.ci-lvl i:nth-child(5){animation-delay:.4s}
+.ci-seats .ci-bar i{transform-origin:0 50%;animation:ciFill .9s cubic-bezier(.2,.8,.2,1) .2s both}
+.ci-seats.is-mine{animation:ciPop .5s cubic-bezier(.3,1.3,.5,1) both}
+@media (prefers-reduced-motion:reduce){.ci-lvl i,.ci-seats .ci-bar i,.ci-seats.is-mine{animation:none}}
