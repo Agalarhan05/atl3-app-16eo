@@ -326,14 +326,14 @@ function paintSc() {
   $('#scGrid').innerHTML = SC.map(x => `<article class="sc ${x.main ? 'is-main' : ''}" data-k="${x.k}"><div class="sc-when"><i></i>${esc(x.when)}</div>
     <div class="sc-ph"><div class="ic">A</div><div><small><span>Atletica</span><span>сейчас</span></small><b>${esc(x.title(tr.name))}</b><span>${esc(x.text(tr.name))}</span></div></div>
     <div class="sc-b"><em>${esc(x.why)}</em><button type="button">Отправить сейчас</button></div></article>`).join('');
-  const n = Object.values(devs).filter(c => c === $('#scClub').value).length;
-  $('#scDevs').textContent = n ? `телефонов с уведомлениями в этом клубе: ${n}` : 'открытое приложение получит уведомление сразу; на заблокированный экран — после «Включить уведомления» в приложении';
+  const n = Object.keys(devs).length;
+  $('#scDevs').textContent = n ? `уйдёт на все телефоны с включёнными уведомлениями: ${n}` : 'открытое приложение получит уведомление сразу; на заблокированный экран — после «Включить уведомления» в приложении';
 }
 function fillTr() { const l = scTrainers(); $('#scTr').innerHTML = l.map(t => `<option value="${esc(t.id)}">${esc(t.name)}${t.role ? ' · ' + esc(String(t.role).toLowerCase().slice(0, 26)) : ''}</option>`).join(''); paintSc(); }
 $('#scClub').addEventListener('change', fillTr); $('#scSide').addEventListener('change', fillTr); $('#scTr').addEventListener('change', paintSc);
 $('#scGrid').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const card = b.closest('.sc'), x = SC.find(s => s.k === card.dataset.k), tr = scTr();
-  const a = { id: 'n' + Date.now().toString(36), kind: x.k, club: $('#scClub').value, title: x.title(tr.name), text: x.text(tr.name), go: x.go(tr.id), t: new Date().toISOString() };
+  const a = { id: 'n' + Date.now().toString(36), kind: x.k, title: x.title(tr.name), text: x.text(tr.name), go: x.go(tr.id), t: new Date().toISOString() };
   pub('nt/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи'); card.classList.add('is-sent'); b.textContent = 'Отправлено'; toast('Уведомление ушло на телефон'); setTimeout(() => { card.classList.remove('is-sent'); b.textContent = 'Отправить сейчас'; }, 2600); });
 });
 fillTr();

@@ -175,8 +175,8 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
   </div>
 
   <section class="how"><b>Как показать</b>
-    <ol><li>На телефоне приложение стоит на экране «Домой», уведомления включены. Клуб в приложении и клуб вверху этой страницы совпадают.</li>
-    <li>Нажмите «Отправить на телефон» у любого уведомления. Через 2–4 секунды оно придёт на экран, даже если приложение закрыто.</li>
+    <ol><li>На телефоне приложение стоит на экране «Домой», уведомления включены. Уведомление получат все телефоны, где стоит приложение и включены уведомления.</li>
+    <li>Нажмите «Отправить на телефон» у любого уведомления. Через 2–4 секунды оно придёт на каждый такой телефон, даже если приложение закрыто.</li>
     <li>Нажмите на уведомление: откроется тот раздел, который указан в строке «Откроется».</li></ol>
   </section>
 
@@ -269,7 +269,7 @@ function fill() { $('#scTr').innerHTML = trs().map(t => `<option value="${esc(t.
 $('#scClub').addEventListener('change', fill); $('#scSide').addEventListener('change', fill); $('#scTr').addEventListener('change', paint);
 $('#groups').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const card = b.closest('.sc'), x = all().find(s => s.k === card.dataset.k), t = tr();
-  const a = { id: 'n' + Date.now().toString(36), kind: x.k, cat: x.cat, club: $('#scClub').value, title: x.title(t.name), text: x.text(t.name), go: x.go(t.id), t: new Date().toISOString() };
+  const a = { id: 'n' + Date.now().toString(36), kind: x.k, cat: x.cat, title: x.title(t.name), text: x.text(t.name), go: x.go(t.id), t: new Date().toISOString() };
   pub('nt/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи, попробуйте ещё раз'); card.classList.add('is-sent'); b.textContent = 'Отправлено'; toast('Уведомление ушло на телефон'); setTimeout(() => { card.classList.remove('is-sent'); b.textContent = 'Отправить на телефон'; }, 2600); });
 });
 $('#rules').innerHTML = RULES.map(r => `<span>${esc(r)}</span>`).join('');
