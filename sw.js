@@ -1,5 +1,5 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "e1b563b2c712";
+const VERSION = "c8c67112777d";
 const CACHE = 'atl3-app-' + VERSION;
 const FILES = [
   "index.html",
@@ -65,6 +65,8 @@ const FILES = [
   "img/ex/bulgarian-1.jpg",
   "img/ex/cable-crunch-0.jpg",
   "img/ex/cable-crunch-1.jpg",
+  "img/ex/calf-0.jpg",
+  "img/ex/calf-1.jpg",
   "img/ex/crossover-0.jpg",
   "img/ex/crossover-1.jpg",
   "img/ex/crunch-0.jpg",
@@ -83,6 +85,8 @@ const FILES = [
   "img/ex/french-1.jpg",
   "img/ex/hyper-0.jpg",
   "img/ex/hyper-1.jpg",
+  "img/ex/lat-pull-0.jpg",
+  "img/ex/lat-pull-1.jpg",
   "img/ex/lateral-0.jpg",
   "img/ex/lateral-1.jpg",
   "img/ex/leg-curl-0.jpg",

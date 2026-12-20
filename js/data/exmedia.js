@@ -30,6 +30,8 @@ export const MEDIA = {
   'dips': { a: 'img/ex/dips-0.jpg', b: 'img/ex/dips-1.jpg' },
   'leg-raise': { a: 'img/ex/leg-raise-0.jpg', b: 'img/ex/leg-raise-1.jpg' },
   'cable-crunch': { a: 'img/ex/cable-crunch-0.jpg', b: 'img/ex/cable-crunch-1.jpg' },
+  'lat-pull': { a: 'img/ex/lat-pull-0.jpg', b: 'img/ex/lat-pull-1.jpg' },
+  'calf': { a: 'img/ex/calf-0.jpg', b: 'img/ex/calf-1.jpg' },
 };
 export const CREDIT = 'Рисунки: Everkinetic, CC BY-SA 3.0';
 export const media = id => MEDIA[id] || null;
