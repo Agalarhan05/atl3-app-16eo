@@ -439,3 +439,11 @@
 .tr-wx-h>span:not(.tx-th){flex:1;min-width:0;text-align:left}
 .tx-swaps{padding-left:var(--pad)!important;padding-right:var(--pad)!important;scroll-padding-left:var(--pad)}
 .tx-row .tx-th{width:64px;height:64px}
+
+/* табло подходов: длинное пояснение уходит во вторую строку, плитки не распирает */
+.tx-dose{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tx-board{min-width:0}
+.tx-board b{overflow:hidden;text-overflow:ellipsis}
+.tx-board em{line-height:1.25}
+.tx-board b.is-long{font-size:27px;line-height:1.3}
+.tx-board b.is-long i{font-size:21px}

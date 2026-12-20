@@ -177,13 +177,13 @@ const COACH = {
 const swapsOf = e => exercisesOf(e.g).filter(x => x.id !== e.id)
   .map(x => ({ x, k: (x.gear !== e.gear ? 4 : 0) + x.primary.filter(m => e.primary.includes(m)).length * 2 - Math.abs(x.level - e.level) }))
   .sort((a, b) => b.k - a.k).slice(0, 3).map(o => o.x);
-const doseBoard = (label, plan) => { const m = /^(\d+)\s*[×x]\s*(.+)$/.exec(plan || ''); return `<div class="tx-board"><span>${label}</span>${m ? `<b>${m[1]}<i>×</i>${esc(m[2])}</b><em>${plural(+m[1], 'подход', 'подхода', 'подходов')} × повторы</em>` : `<b class="is-text">${esc(plan || '')}</b>`}</div>`; };
+const doseBoard = (label, plan) => { const m = /^(\d+)\s*[×x]\s*([\d–\-]+|макс\.?)\s*(сек|мин)?[\s,]*(.*)$/.exec(plan || ''); const unit = m && (m[3] === 'сек' ? 'секунды' : m[3] === 'мин' ? 'минуты' : 'повторы'); return `<div class="tx-board"><span>${label}</span>${m ? `<b class="${m[2].length > 4 ? 'is-long' : ''}">${m[1]}<i>×</i>${esc(m[2])}</b><em>${m[4] ? esc((m[3] ? unit + ', ' : '') + m[4]) : `${plural(+m[1], 'подход', 'подхода', 'подходов')} × ${unit}`}</em>` : `<b class="is-text">${esc(plan || '')}</b>`}</div>`; };
 screen('exercise', ctx => {
   const e = exercise(ctx.params.id) || EXERCISES[0], last = e.steps.length - 1, sw = swapsOf(e);
   const bar = (k, main) => `<div class="tx-mus ${main ? 'is-1' : 'is-2'}"><span>${esc(MUSCLE_NAMES[k])}</span><i><b></b></i><em>${main ? 'основная' : 'помогает'}</em></div>`;
   ctx.el.innerHTML = page({
     title: e.name, sub: `${e.gear} · ${LEVELS[e.level]}`, cls: 'tr',
-    body: `<section class="sec" style="margin-top:4px">${demo(e)}<p class="tx-tempo">${icon('timer')}<span>${T(TEMPO[e.g] || TEMPO.chest)}</span></p>${media(e.id) ? `<p class="tx-credit">${esc(CREDIT)}</p>` : ''}</section>
+    body: `<section class="sec" style="margin-top:4px">${demo(e)}<p class="tx-tempo">${icon('timer')}<span>${T((/сек/.test(e.easy || '') ? 'Держим положение, дышим ровно. Счёт идёт, пока техника чистая' : TEMPO[e.g]) || TEMPO.chest)}</span></p>${media(e.id) ? `<p class="tx-credit">${esc(CREDIT)}</p>` : ''}</section>
       <section class="sec" style="margin-top:14px"><div class="tx-dose">${doseBoard('Новичку', e.easy)}${doseBoard('Опытным', e.hard)}</div>${e.rest ? `<p class="tx-rest">${icon('clock')}<span>Отдых между подходами — <b>${e.rest >= 120 ? `${e.rest / 60} мин` : `${e.rest} сек`}</b></span></p>` : ''}</section>
       <section class="sec"><div class="sec-h"><h2 class="t-head">Техника</h2></div><ol class="tx-steps">${e.steps.map((s, i) => `<li><i>${i + 1}</i><p>${T(s)}</p>${media(e.id) && (i === 0 || i === last) ? `<span class="tx-step-ph">${thumb(e, i === 0 ? 'a' : 'b', 'is-s')}<em>${i === 0 ? 'старт' : 'пик'}</em></span>` : ''}</li>`).join('')}</ol></section>
       <section class="sec"><div class="sec-h"><h2 class="t-head">Частые ошибки</h2></div><ul class="tx-errs">${e.errors.map(s => `<li><i>${icon('x')}</i><span>${T(s)}</span></li>`).join('')}</ul></section>
