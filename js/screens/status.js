@@ -146,9 +146,9 @@ sub('nt/+', a => {
   if (seen.includes(a.id)) return;
   try { localStorage.setItem('atletica3.nt', JSON.stringify([a.id, ...seen].slice(0, 80))); } catch { }
   if ((a.club && a.club !== myClub().id) || Date.now() - new Date(a.t).getTime() > 6 * 3600e3) return;
-  const set = store.get().settings || {}, key = NT_SET[a.kind];
+  const set = store.get().settings || {}, key = a.cat && a.cat !== 'must' && a.cat !== 'staff' ? a.cat : a.cat ? null : NT_SET[a.kind];
   if (set.push === false || (key && set[key] === false)) return;   // клиент выключил эту категорию
-  store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: NT_NOTE[a.kind] || 'news', title: a.title, text: a.text || '', go: a.go || null, read: false }); });
+  store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: NT_NOTE[a.kind] || ({ review: 'support', remind: 'booking', pass: 'pass', motive: 'club' })[a.cat] || 'news', title: a.title, text: a.text || '', go: a.go || null, read: false }); });
   haptic('light'); banner({ title: a.title, body: a.text || '' }, '', a.go || 'notes');
 });
 store.sub(badge); badge(); syncIcon();

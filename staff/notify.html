@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111110">
+<title>Atletica · уведомления</title>
+<style>
+@font-face{font-family:"Onest";font-weight:300 900;font-display:swap;src:url(../fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest";font-weight:300 900;font-display:swap;src:url(../fonts/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+20BD,U+2122,U+2212}
+:root{--bg:#111110;--p:#1A1A18;--p2:#232320;--line:rgba(255,255,255,.09);--t1:#F4F0EA;--t2:#B5B2AA;--t3:#85837C;--y:#FDDF40;--ink:#141310;--ok:#7BD88F;--r:18px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--t1);font:15px/1.4 "Onest",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;background:none;border:0;outline:0}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 20px 60px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--y);display:grid;place-items:center;flex:none}
+.logo svg{width:24px}
+header h1{font-size:21px;font-weight:680;letter-spacing:-.02em}
+header p{font-size:13px;color:var(--t3)}
+.sp{flex:1}
+.link{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--t2);padding:8px 12px;border-radius:20px;background:var(--p)}
+.link i{width:8px;height:8px;border-radius:50%;background:#C2452B}
+.link.is-on i{background:var(--ok);box-shadow:0 0 0 4px rgba(123,216,143,.15)}
+select{padding:9px 14px;border-radius:12px;background:var(--p);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+select option{background:#1A1A18}
+h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin:0 0 12px}
+.clubs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:34px;align-items:start}
+.club{background:var(--p);border-radius:var(--r);padding:18px 18px 8px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .3s}
+.club.is-bad{box-shadow:inset 0 0 0 1.5px var(--y)}
+.club-h{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.club-h svg{flex:none;border-radius:13px}
+.club-h b{font-size:19px;font-weight:680;letter-spacing:-.02em;display:block}
+.pill{display:inline-block;margin-top:3px;font-size:12.5px;color:var(--ok)}
+.is-bad .pill{color:var(--y)}
+.devs{font-size:12.5px;color:var(--t3);margin:0 0 6px}
+.tg{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border-top:1px solid var(--line);text-align:left}
+.tg-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--p2);color:var(--t2);transition:.25s}
+.tg-ic svg{width:20px;height:20px}
+.tg.is-on .tg-ic{background:var(--y);color:var(--ink)}
+.tg-t{flex:1;min-width:0}
+.tg-t b{display:block;font-weight:620;font-size:15.5px}
+.tg-t span{font-size:12.5px;color:var(--t3)}
+.sw{flex:none;width:52px;height:32px;border-radius:16px;background:#3A3A36;position:relative;transition:background .25s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
+.is-on .sw{background:var(--y)}
+.is-on .sw::after{transform:translateX(20px);background:var(--ink)}
+.more{padding:0 0 14px 48px;display:none}
+.tg.is-on+.more{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{padding:7px 12px;border-radius:20px;font-size:13px;background:var(--p2);color:var(--t2)}
+.chip.is-on{background:var(--t1);color:var(--ink);font-weight:600}
+.more input{width:100%;padding:10px 12px;border-radius:11px;background:var(--p2);font-size:14px}
+.more input::placeholder{color:var(--t3)}
+.fx{margin:4px 0 12px;padding:14px;border-radius:14px;background:var(--p2);display:none}
+.is-bad .fx{display:block}
+.fx h3{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin-bottom:10px}
+.fx-row{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.38;color:var(--t2)}
+.fx-row+.fx-row{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.fx-row>b{flex:none;width:92px;color:var(--t1);font-weight:600;font-size:13px}
+.fx-row em{font-style:normal;color:var(--t1)}
+.ann{background:var(--p);border-radius:var(--r);padding:16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:10px;margin-bottom:34px}
+.ann-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ann .chips{margin:0}
+.ann input{width:100%;padding:12px 14px;border-radius:12px;background:var(--p2);font-size:15px}
+.ann input::placeholder{color:var(--t3)}
+.send{padding:11px 20px;border-radius:12px;background:var(--y);color:var(--ink);font-weight:680}
+.ann-i{font-size:13px;color:var(--t3);padding-top:8px;border-top:1px solid var(--line)}
+.ann-i b{color:var(--t1);font-weight:600}
+.cols{display:grid;grid-template-columns:1fr;gap:14px}
+.fb{background:var(--p);border-radius:var(--r);padding:16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:auto 1fr;gap:14px}
+.fb.is-new{box-shadow:inset 0 0 0 1.5px var(--y)}
+.fb-ph{width:92px;height:92px;border-radius:13px;object-fit:cover;background:var(--p2);cursor:zoom-in}
+.fb-no{width:92px;height:92px;border-radius:13px;background:var(--p2);display:grid;place-items:center;color:var(--t3);font-size:12px}
+.fb-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--t3);margin-bottom:6px}
+.fb-top b{color:var(--t1);font-size:15px;font-weight:650}
+.tag{padding:3px 9px;border-radius:20px;background:var(--p2);color:var(--t2);font-size:12px}
+.fb p{font-size:15px;line-height:1.42}
+.fb-from{font-size:13px;color:var(--t3);margin-top:5px}
+.fb-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.sb{padding:8px 13px;border-radius:11px;font-size:13.5px;font-weight:600;background:var(--p2);color:var(--t2)}
+.sb.is-on{background:var(--y);color:var(--ink)}
+.fb-reply{display:flex;gap:6px;margin-top:8px}
+.fb-reply input{flex:1;padding:9px 12px;border-radius:11px;background:var(--p2);font-size:14px;min-width:0}
+.empty{padding:28px;border-radius:var(--r);background:var(--p);color:var(--t3);text-align:center;box-shadow:inset 0 0 0 1px var(--line)}
+.empty a{color:var(--y)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,90px);padding:13px 18px;border-radius:14px;background:var(--t1);color:var(--ink);font-weight:600;font-size:14.5px;transition:transform .35s cubic-bezier(.2,.9,.3,1.1);z-index:10;max-width:calc(100% - 32px);text-align:center}
+.toast.is-on{transform:translate(-50%,0)}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.86);display:grid;place-items:center;z-index:20;cursor:zoom-out}
+.zoom img{max-width:94vw;max-height:92vh;border-radius:14px}
+.foot{margin-top:34px;font-size:12.5px;color:var(--t3);line-height:1.5}
+.foot a{color:var(--t2)}
+@media (max-width:560px){.fb{grid-template-columns:1fr}.fb-ph,.fb-no{width:100%;height:170px}.fx-row{flex-direction:column;gap:3px}}
+
+/* сценарии уведомлений и отзывы о тренерах */
+.lead{color:var(--t2);font-size:14.5px;line-height:1.45;margin:-6px 0 14px;max-width:760px}
+.sc-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.sc-top select{padding:10px 12px;border-radius:12px;background:var(--p2);color:var(--t1);font-size:14.5px}
+.sc-top .devs{color:var(--t3);font-size:13px}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:14px}
+.sc{background:var(--p);border-radius:var(--r);padding:14px;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;gap:10px}
+.sc.is-main{box-shadow:inset 0 0 0 1.5px var(--y)}
+.sc-when{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;font-weight:620}
+.sc-when i{width:7px;height:7px;border-radius:50%;background:var(--y);flex:none}
+.sc-ph{background:#2B2B28;border-radius:14px;padding:11px 12px;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.sc-ph .ic{width:34px;height:34px;border-radius:9px;background:var(--y);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:17px}
+.sc-ph small{display:flex;justify-content:space-between;color:var(--t3);font-size:11.5px;letter-spacing:.03em;text-transform:uppercase}
+.sc-ph b{display:block;font-size:14.5px;font-weight:640;line-height:1.25;margin-top:1px}
+.sc-ph span{display:block;font-size:13.5px;color:var(--t2);line-height:1.3;margin-top:2px}
+.sc-b{display:flex;align-items:center;gap:10px;margin-top:auto}
+.sc-b em{font-style:normal;font-size:12.5px;color:var(--t3);flex:1;line-height:1.3}
+.sc-b button{padding:9px 14px;border-radius:11px;background:var(--p2);color:var(--t1);font-weight:640;font-size:14px;white-space:nowrap;transition:.2s}
+.sc.is-main .sc-b button,.sc-b button:hover{background:var(--y);color:var(--ink)}
+.sc.is-sent .sc-b button{background:var(--ok);color:var(--ink)}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:34px}
+.rules span{padding:8px 12px;border-radius:999px;background:var(--p);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--t2)}
+.rv-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:12px}
+.rv-t{background:var(--p);border-radius:var(--r);padding:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.rv-t.is-low{box-shadow:inset 0 0 0 1.5px #E5695B}
+.rv-t b{font-size:15.5px;font-weight:640;display:block}
+.rv-t .num{font-size:34px;font-weight:720;letter-spacing:-.03em;line-height:1.1;margin-top:6px;color:var(--y)}
+.rv-t .num small{font-size:13px;color:var(--t3);font-weight:500;letter-spacing:0;margin-left:6px}
+.rv-t .bar{display:flex;gap:3px;margin-top:8px}
+.rv-t .bar i{height:5px;border-radius:3px;background:var(--p2);flex:1}
+.rv-t .bar i.on{background:var(--y)}
+.rv-list{display:grid;gap:10px;margin-bottom:34px}
+.rv{background:var(--p);border-radius:var(--r);padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:6px}
+.rv.is-low{box-shadow:inset 0 0 0 1.5px #E5695B}
+.rv-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rv-h .st{color:var(--y);letter-spacing:2px;font-size:16px}
+.rv-h .st s{color:var(--p2);text-decoration:none}
+.rv-h time{margin-left:auto;color:var(--t3);font-size:12.5px}
+.rv-tags{display:flex;flex-wrap:wrap;gap:6px}
+.rv-tags span{padding:4px 9px;border-radius:999px;background:var(--p2);font-size:12.5px;color:var(--t2)}
+.rv p{font-size:14.5px;line-height:1.4}
+.rv .who{font-size:12.5px;color:var(--t3)}
+.rv-empty{color:var(--t3);font-size:14px;padding:16px;background:var(--p);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:34px}
+
+.nv{position:sticky;top:0;z-index:5;background:rgba(17,17,16,.92);backdrop-filter:blur(10px);margin:0 -20px 18px;padding:12px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.nv select{padding:10px 12px;border-radius:12px;background:var(--p2);color:var(--t1);font-size:14.5px}
+.nv .sp{flex:1}
+.nv a{color:var(--t2);font-size:13.5px;text-decoration:none;padding:7px 11px;border-radius:999px;background:var(--p)}
+.nv a:hover{color:var(--ink);background:var(--y)}
+.grp{margin:30px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.grp h2{margin:0}
+.grp span{color:var(--t3);font-size:13.5px}
+.sc-meta{display:grid;gap:4px;font-size:12.5px;color:var(--t3);line-height:1.35}
+.sc-meta b{color:var(--t2);font-weight:560}
+.sc-who{margin-left:auto;padding:2px 8px;border-radius:999px;background:var(--p2);color:var(--t2);font-size:11px;letter-spacing:.03em;text-transform:none;font-weight:560}
+.sc-who.is-staff{background:#3A2F12;color:var(--y)}
+.how{background:var(--p);border-radius:var(--r);padding:16px 18px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:8px;margin-bottom:8px;max-width:860px}
+.how b{font-size:15.5px}
+.how ol{margin:0;padding-left:20px;color:var(--t2);font-size:14.5px;line-height:1.5}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:6px 0 4px;max-width:980px}
+.tl div{padding:12px 12px 12px 0;border-top:2px solid var(--line);position:relative;font-size:13px;color:var(--t2);line-height:1.35}
+.tl div::before{content:"";position:absolute;top:-6px;left:0;width:10px;height:10px;border-radius:50%;background:var(--y)}
+.tl div b{display:block;color:var(--t1);font-size:14px;margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3 3 21h4l5-10 5 10h4z" fill="#141310"/></svg></div>
+    <div><h1>Уведомления клиенту</h1><p class="lead" style="margin:2px 0 0">Что, когда и кому приходит. Каждое можно отправить на телефон прямо сейчас.</p></div>
+    <span class="link" id="link"><i></i><span>нет связи</span></span>
+  </header>
+
+  <div class="nv">
+    <select id="scClub" aria-label="Клуб"><option value="beybulatova">Бейбулатова</option><option value="etazhi">«Этажи»</option><option value="mirkato">«Миркато»</option></select>
+    <select id="scSide" aria-label="Зал"><option value="women">женский зал</option><option value="men">мужской зал</option></select>
+    <select id="scTr" aria-label="Тренер"></select>
+    <span class="sp"></span><span id="nav"></span>
+  </div>
+
+  <section class="how"><b>Как показать</b>
+    <ol><li>На телефоне приложение стоит на экране «Домой», уведомления включены. Клуб в приложении и клуб вверху этой страницы совпадают.</li>
+    <li>Нажмите «Отправить на телефон» у любого уведомления. Через 2–4 секунды оно придёт на экран, даже если приложение закрыто.</li>
+    <li>Нажмите на уведомление: откроется тот раздел, который указан в строке «Откроется».</li></ol>
+  </section>
+
+  <div class="grp"><h2>Пример: тренировка с тренером в пятницу в 17:00</h2></div>
+  <div class="tl">
+    <div><b>Чт, 20:00</b>«Завтра тренировка в 17:00»</div>
+    <div><b>Пт, 15:00</b>«Сегодня тренировка в 17:00»</div>
+    <div><b>Пт, 17:00</b>тренировка</div>
+    <div><b>Пт, 20:00</b>«Как прошла тренировка?»</div>
+    <div><b>Сб, 12:00</b>одно напоминание, если не ответил</div>
+    <div><b>После 3-й</b>«Как вам тренер?» с пожеланиями</div>
+  </div>
+
+  <div id="groups"></div>
+
+  <div class="grp"><h2>Правила, чтобы не надоесть</h2></div>
+  <div class="rules" id="rules"></div>
+  <p class="foot"><a href="./">Перебои, объявления, отзывы о тренерах и замечания</a> · <a href="../" target="_blank">Приложение</a></p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { pub, sub, linked } from '../js/data/relay.js';
+import { TRAINERS } from '../data/club.js';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let toastT = 0; const toast = t => { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('is-on'), 2400); };
+
+const CAT = { review: 'Отзывы о тренировках', remind: 'Записи и напоминания', pass: 'Абонемент и заморозка', motive: 'Цели и поддержка', news: 'Новости клуба', must: 'приходит всегда', staff: 'сотруднику' };
+const OPEN = { review: 'экран оценки тренировки', review3: 'опрос после трёх тренировок', book: 'раздел «Запись»', trainers: 'список тренеров', pass: 'пропуск и абонемент', renew: 'продление абонемента', train: 'раздел «Тренировки»', achieve: 'раздел «Достижения»', notes: 'лента уведомлений', feedbacks: '«Мои обращения»', outage: 'страница «Что сейчас в клубе»', body: 'раздел «Тело»' };
+// t — имя тренера. Тексты: одно дело в одном уведомлении, без восклицаний и без обещаний, которых клуб не давал.
+const G = [
+  { h: 'Тренер и персональные тренировки', s: 'ради чего всё затевалось: клиент оценивает тренера, клуб видит качество', a: [
+    { k: 'review', cat: 'review', main: 1, when: 'через 3 часа после тренировки', title: t => `${t}: как прошла тренировка?`, text: () => 'Оцените занятие. Это займёт 10 секунд.', go: id => 'review:' + id, why: 'Оценка по свежему впечатлению. Вечером, когда человек уже дома и отдохнул.' },
+    { k: 'review2', cat: 'review', when: 'на следующий день в 12:00, если не ответил', title: () => 'Вчера была тренировка. Оцените её?', text: t => `Тренер ${t}. Одно касание — и готово.`, go: id => 'review:' + id, why: 'Одно напоминание и всё. Третьего раза не будет.' },
+    { k: 'review3', cat: 'review', main: 1, when: 'после третьей тренировки с тренером', title: t => `Три тренировки позади. Как вам тренер ${t}?`, text: () => 'Напишите замечания и пожелания. Их увидит управляющий клуба.', go: id => 'review:' + id + '.3', why: 'К третьей тренировке мнение уже сложилось. Узнаём, остаётся ли клиент с тренером и что изменить.' },
+    { k: 'pt-new', cat: 'remind', when: 'сразу после записи к тренеру', title: t => `Вы записаны к тренеру ${t}`, text: () => 'Пятница, 17:00. На первой тренировке тренер спросит о целях и самочувствии.', go: () => 'book', why: 'Подтверждение, чтобы не звонить и не переспрашивать.' },
+    { k: 'pt-eve', cat: 'remind', when: 'накануне в 20:00', title: () => 'Завтра тренировка в 17:00', text: t => `Тренер ${t} ждёт вас. Планы изменились — перенесите запись заранее.`, go: () => 'book', why: 'Перенос накануне, а не за пять минут: тренер успеет занять время.' },
+    { k: 'remind', cat: 'remind', when: 'за 2 часа до тренировки', title: () => 'Сегодня тренировка в 17:00', text: t => `Тренер ${t} ждёт вас. Не получается прийти — отмените запись, время освободится.`, go: () => 'book', why: 'Меньше пропусков и пустых слотов у тренера.' },
+    { k: 'moved', cat: 'must', when: 'тренер перенёс или отменил тренировку', title: () => 'Тренировка перенесена', text: t => `Тренер ${t}. Новое время — в ваших записях: подтвердите или выберите другое.`, go: () => 'book', why: 'Клиент узнаёт сразу, а не у стойки.' },
+    { k: 'pack', cat: 'pass', when: 'в пакете осталась одна тренировка', title: () => 'Осталась одна тренировка в пакете', text: t => `Чтобы не прерываться, продлите занятия с тренером ${t}.`, go: () => 'trainers', why: 'Тренер не теряет клиента между пакетами.' },
+  ] },
+  { h: 'Групповые занятия', s: 'зал заполняется без звонков администратора', a: [
+    { k: 'class-remind', cat: 'remind', when: 'за 2 часа до занятия', title: () => 'Сегодня в 19:00 стретчинг', text: () => 'Не получается прийти — отмените запись, место достанется другому.', go: () => 'book', why: 'Кто не придёт — освободит место тому, кто ждёт.' },
+    { k: 'waitlist', cat: 'must', when: 'в занятии освободилось место', title: () => 'Освободилось место на занятии', text: () => 'Вы были в листе ожидания. Подтвердите запись, пока место свободно.', go: () => 'book', why: 'Место не пропадает, клиент доволен.' },
+    { k: 'class-off', cat: 'must', when: 'занятие отменили или перенесли', title: () => 'Занятие сегодня в 19:00 отменено', text: () => 'Выберите другое время в расписании. Запись на отменённое занятие снята.', go: () => 'book', why: 'Никто не приезжает к закрытой двери.' },
+    { k: 'class-new', cat: 'news', when: 'в расписании появилось новое занятие', title: () => 'В расписании новое занятие', text: () => 'Посмотрите время и запишитесь, пока есть места.', go: () => 'book', why: 'Новое направление набирает группу с первого дня.' },
+  ] },
+  { h: 'Абонемент', s: 'продление без напоминаний менеджера', a: [
+    { k: 'pass', cat: 'pass', when: 'за 7 дней до конца абонемента', title: () => 'Абонемент заканчивается через 7 дней', text: () => 'Продлите в приложении, чтобы не прерывать тренировки.', go: () => 'renew', why: 'Неделя — чтобы спокойно решить и оплатить.' },
+    { k: 'pass1', cat: 'pass', when: 'за день до конца абонемента', title: () => 'Абонемент заканчивается завтра', text: () => 'Продление займёт минуту. Откройте, чтобы выбрать срок.', go: () => 'renew', why: 'Последнее напоминание до перерыва.' },
+    { k: 'pass-end', cat: 'pass', when: 'через 3 дня после окончания', title: () => 'Абонемент закончился', text: () => 'Продлите, когда будете готовы вернуться. Ваши тренировки и достижения сохранены.', go: () => 'renew', why: 'Один раз и спокойно. Дальше — менеджер, не приложение.' },
+    { k: 'paid', cat: 'must', when: 'сразу после оплаты', title: () => 'Оплата прошла', text: () => 'Абонемент продлён. Пропуск в приложении уже работает.', go: () => 'pass', why: 'Клиент не сомневается, прошёл ли платёж.' },
+    { k: 'freeze', cat: 'pass', when: 'за день до конца заморозки', title: () => 'Завтра заканчивается заморозка', text: () => 'С завтрашнего дня абонемент снова действует. Ждём вас в зале.', go: () => 'pass', why: 'Клиент возвращается в первый же день.' },
+  ] },
+  { h: 'Возвращение и поддержка', s: 'ловим момент до того, как человек бросил', a: [
+    { k: 'miss', cat: 'motive', when: '10 дней без визита', title: () => 'Давно вас не было в зале', text: () => 'Вернуться проще с короткой тренировки. Готовые программы — в приложении.', go: () => 'train', why: 'Десять дней — первый признак, что человек выпадает.' },
+    { k: 'miss21', cat: 'motive', when: '21 день без визита', title: () => 'Три недели без тренировок', text: () => 'С тренером вернуться легче: он подберёт нагрузку после перерыва.', go: () => 'trainers', why: 'Второй и последний раз. Заодно предлагаем тренера.' },
+    { k: 'challenge', cat: 'motive', when: 'до цели месяца осталась одна тренировка', title: () => 'До цели месяца одна тренировка', text: () => 'Ещё один визит — и вызов выполнен.', go: () => 'achieve', why: 'Лишний визит в конце месяца.' },
+    { k: 'badge', cat: 'motive', when: 'получено достижение', title: () => 'Новое достижение: 50-я тренировка', text: () => 'Посмотрите, что уже собрано и что впереди.', go: () => 'achieve', why: 'Отмечаем то, что человек сделал сам.' },
+    { k: 'week', cat: 'motive', when: 'в воскресенье в 19:00, если были тренировки', title: () => 'Ваша неделя: 3 тренировки', text: () => 'Посмотрите, какие мышцы нагрузили и что запланировать на следующую.', go: () => 'train', why: 'Итог недели и повод записаться на следующую.' },
+    { k: 'birthday', cat: 'must', when: 'в день рождения, в 10:00', title: () => 'С днём рождения!', text: () => 'Команда Atletica поздравляет вас. Сильных тренировок и хорошего дня.', go: () => 'notes', why: 'Внимание без участия менеджера.' },
+  ] },
+  { h: 'Клуб', s: 'то, что клиент должен узнать до того, как приедет', a: [
+    { k: 'out', cat: 'must', when: 'управляющий включил «нет воды» или «нет света»', title: () => 'На Бейбулатова временно нет воды', text: () => 'Душевые и умывальники пока не работают. Зал открыт.', go: () => 'outage', why: 'Клиент решает сам: ехать сейчас или позже.', link: './#clubs', linkText: 'Показать переключателем' },
+    { k: 'news', cat: 'news', when: 'управляющий написал объявление', title: () => 'Сегодня работаем по сокращённому графику', text: () => 'Уточните время закрытия у администратора.', go: () => 'notes', why: 'Одно сообщение вместо сотни звонков.', link: './#ann', linkText: 'Написать объявление' },
+    { k: 'fb-done', cat: 'must', when: 'клуб ответил на замечание клиента', title: () => 'Ваше замечание исправлено', text: () => 'Спасибо, что сообщили. Посмотрите ответ клуба.', go: () => 'feedbacks', why: 'Человек видит, что его услышали.' },
+  ] },
+  { h: 'Сотрудникам', s: 'приходят тренеру и управляющему, не клиенту; в показе придут на этот же телефон', a: [
+    { k: 'st-low', cat: 'staff', who: 'управляющему', main: 1, when: 'клиент поставил тренеру 1–3', title: t => `Оценка 2 из 5: тренер ${t}`, text: () => 'Клиент отметил: опоздал, отвлекался на телефон. Свяжитесь с клиентом сегодня.', go: () => 'notes', why: 'Недовольный клиент получает звонок в тот же день, а не уходит молча.' },
+    { k: 'st-good', cat: 'staff', who: 'тренеру', when: 'клиент поставил 4–5', title: () => 'Новая оценка: 5 из 5', text: () => 'Клиент отметил: объяснил технику, нагрузка в самый раз.', go: () => 'notes', why: 'Тренер видит, за что его ценят. Имя клиента скрыто.' },
+    { k: 'st-day', cat: 'staff', who: 'тренеру', when: 'накануне в 20:00', title: () => 'Завтра 4 тренировки, первая в 10:00', text: () => 'Расписание на день — в кабинете тренера.', go: () => 'notes', why: 'День тренера — на одном экране, без переписки.' },
+    { k: 'st-fb', cat: 'staff', who: 'управляющему', when: 'пришло замечание с QR-кода в зале', title: () => 'Новое замечание: душевая, Бейбулатова', text: () => 'С фотографией. Откройте, чтобы ответить.', go: () => 'notes', why: 'Поломка известна через минуту, а не в конце смены.' },
+  ] },
+];
+const RULES = ['не больше двух уведомлений в день, важные (перенос, отмена, оплата) — сверх лимита', 'тишина с 22:00 до 09:00: ночное приходит утром', 'клиент сам выключает любую категорию в приложении', 'про отзыв: один вопрос и одно напоминание, не больше', 'про «давно не были»: два раза — на 10-й и 21-й день, дальше молчим', 'в каждом уведомлении одно дело и один переход', 'оценка 1–3 сразу уходит управляющему', 'тренер видит оценку без имени клиента'];
+
+const trs = () => TRAINERS.filter(t => t.clubId === $('#scClub').value && t.side === $('#scSide').value);
+const tr = () => TRAINERS.find(t => t.id === $('#scTr').value) || trs()[0] || { id: '', name: 'тренер' };
+const all = () => G.flatMap(g => g.a);
+function paint() {
+  const t = tr();
+  $('#groups').innerHTML = G.map((g, i) => `<div class="grp" id="g${i}"><h2>${esc(g.h)}</h2><span>${esc(g.s)}</span></div><div class="sc-grid">${g.a.map(x => { const goTo = x.go(t.id).split(':')[0], open = x.k === 'review3' ? OPEN.review3 : OPEN[goTo] || goTo; return `<article class="sc ${x.main ? 'is-main' : ''}" data-k="${x.k}"><div class="sc-when"><i></i><span>${esc(x.when)}</span>${x.who ? `<span class="sc-who is-staff">${esc(x.who)}</span>` : ''}</div>
+    <div class="sc-ph"><div class="ic">A</div><div><small><span>Atletica</span><span>сейчас</span></small><b>${esc(x.title(t.name))}</b><span>${esc(x.text(t.name))}</span></div></div>
+    <div class="sc-meta"><span><b>Откроется:</b> ${esc(open)}</span><span><b>В настройках клиента:</b> ${esc(CAT[x.cat])}</span><span><b>Зачем:</b> ${esc(x.why)}</span></div>
+    <div class="sc-b">${x.link ? `<em><a href="${x.link}" style="color:var(--y)">${esc(x.linkText)}</a></em>` : '<em></em>'}<button type="button">Отправить на телефон</button></div></article>`; }).join('')}</div>`).join('');
+  $('#nav').innerHTML = G.map((g, i) => `<a href="#g${i}">${esc(g.h.split(' ')[0] === 'Тренер' ? 'Тренер' : g.h)}</a>`).join(' ');
+}
+function fill() { $('#scTr').innerHTML = trs().map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join(''); paint(); }
+$('#scClub').addEventListener('change', fill); $('#scSide').addEventListener('change', fill); $('#scTr').addEventListener('change', paint);
+$('#groups').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const card = b.closest('.sc'), x = all().find(s => s.k === card.dataset.k), t = tr();
+  const a = { id: 'n' + Date.now().toString(36), kind: x.k, cat: x.cat, club: $('#scClub').value, title: x.title(t.name), text: x.text(t.name), go: x.go(t.id), t: new Date().toISOString() };
+  pub('nt/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи, попробуйте ещё раз'); card.classList.add('is-sent'); b.textContent = 'Отправлено'; toast('Уведомление ушло на телефон'); setTimeout(() => { card.classList.remove('is-sent'); b.textContent = 'Отправить на телефон'; }, 2600); });
+});
+$('#rules').innerHTML = RULES.map(r => `<span>${esc(r)}</span>`).join('');
+sub('push/+', () => { });
+setInterval(() => { const l = $('#link'), on = linked(); l.classList.toggle('is-on', on); l.lastElementChild.textContent = on ? 'на связи' : 'нет связи'; }, 800);
+fill();
+</script>
+</body>
+</html>

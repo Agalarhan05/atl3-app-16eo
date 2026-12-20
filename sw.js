@@ -1,5 +1,5 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "3c92876f859c";
+const VERSION = "3357cf363b97";
 const CACHE = 'atl3-app-' + VERSION;
 const FILES = [
   "index.html",
@@ -237,6 +237,7 @@ const FILES = [
   "pwa/icon-maskable-512.png",
   "qr/index.html",
   "staff/index.html",
+  "staff/notify.html",
   "vendor/maplibre-gl.css",
   "vendor/maplibre-gl.js",
   "vendor/pmtiles.js",
