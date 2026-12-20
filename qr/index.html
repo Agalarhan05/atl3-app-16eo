@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Atletica — плакаты с QR для замечаний</title>
+<style>
+@font-face{font-family:"Onest";font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest";font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+20BD,U+2122,U+2212}
+:root{--y:#FDDF40;--ink:#141310;--bg:#F1F1EE}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--ink);font-family:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:28px 24px 60px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.head{max-width:1100px;margin:0 auto 24px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 28px}
+.head h1{font-weight:680;font-size:28px;letter-spacing:-.03em;line-height:1.1}
+.head p{color:#595953;font-size:15px;margin-top:6px;max-width:560px;line-height:1.4}
+.ctl{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{height:42px;padding:0 16px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px rgba(20,19,16,.1);font-weight:560;font-size:15px}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
+.print{height:42px;padding:0 20px;border-radius:12px;background:var(--ink);color:#fff;font-weight:620;font-size:15px;margin-left:8px}
+.grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px}
+/* плакат A5: 148×210 мм */
+.poster{aspect-ratio:148/210;background:var(--y);border-radius:18px;padding:8.5% 8.5% 7%;display:flex;flex-direction:column;container-type:inline-size;box-shadow:0 2px 4px rgba(150,118,0,.12),0 24px 40px -24px rgba(170,134,0,.6);overflow:hidden}
+.poster .logo{height:11cqw;align-self:flex-start;display:block}
+.poster h2{font-weight:720;font-size:12.6cqw;line-height:.98;letter-spacing:-.04em;margin-top:9cqw}
+.poster .sub{font-weight:520;font-size:4.5cqw;line-height:1.3;margin-top:4cqw;max-width:92%}
+.poster .code{margin-top:auto;display:flex;align-items:flex-end;gap:5cqw}
+.poster .qrbox{flex:none;width:44cqw;height:44cqw;background:#fff;border-radius:4.5cqw;padding:3.6cqw}
+.poster .qrbox svg{display:block;width:100%;height:100%}
+.poster .where{flex:1;min-width:0;padding-bottom:1cqw}
+.poster .where small{display:block;font-weight:560;font-size:3.3cqw;opacity:.62;margin-bottom:1cqw}
+.poster .where b{display:block;font-weight:700;font-size:6.2cqw;line-height:1.08;letter-spacing:-.025em}
+.poster .where span{display:block;font-weight:560;font-size:4.6cqw;line-height:1.2;margin-top:1.4cqw}
+.poster .how{display:flex;gap:2.4cqw;margin-top:5.5cqw;padding-top:4cqw;border-top:.5cqw solid rgba(20,19,16,.16);font-weight:560;font-size:3.25cqw;line-height:1.25}
+.poster .how span{flex:1;display:flex;gap:1.6cqw;align-items:flex-start}
+.poster .how i{flex:none;font-style:normal;width:5cqw;height:5cqw;border-radius:50%;background:var(--ink);color:var(--y);font-weight:700;font-size:3cqw;display:grid;place-items:center}
+@media print{
+  @page{size:A5 portrait;margin:0}
+  html,body{background:#fff;padding:0}
+  .head{display:none}
+  .grid{display:block;max-width:none}
+  .poster{width:148mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="head">
+  <div><h1>Плакаты с QR для замечаний</h1><p>Формат A5. Повесьте в зоне, которая указана на плакате: гость наводит камеру и попадает в форму, где клуб и место уже подставлены.</p></div>
+  <div class="ctl" id="ctl"></div>
+</div>
+<div class="grid" id="grid"></div>
+<script src="../vendor/qrcode.js"></script>
+<script type="module">
+import { CLUBS } from '../data/club.js';
+import { logo } from '../js/core/brand.js';
+const ZONES = [['gym', 'Тренажёрный зал'], ['locker', 'Раздевалка'], ['shower', 'Душевые'], ['wc', 'Туалет'], ['desk', 'Ресепшен'], ['group', 'Групповой зал']];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function qr(text) {
+  const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path fill="#141310" d="${d}"/></svg>`;
+}
+const want = new URLSearchParams(location.search).get('club');
+let cur = CLUBS.find(c => c.id === want)?.id || CLUBS[0].id;
+function paint() {
+  const c = CLUBS.find(x => x.id === cur);
+  document.getElementById('ctl').innerHTML = CLUBS.map(x => `<button class="chip" aria-pressed="${x.id === cur}" data-club="${x.id}">${esc(x.short)}</button>`).join('') + `<button class="print" data-print>Печать</button>`;
+  document.getElementById('grid').innerHTML = ZONES.map(([id, t]) => {
+    const url = new URL(`../fb/?club=${c.id}&zone=${id}`, location.href).href;
+    return `<article class="poster">${logo('full')}
+      <h2>Что-то не так? Скажите нам</h2>
+      <p class="sub">Наведите камеру. Минута — и управляющий узнает.</p>
+      <div class="code"><a class="qrbox" href="${esc(url)}" title="${esc(url)}">${qr(url)}</a>
+        <div class="where"><small>Вы здесь</small><b>${esc(c.short)}</b><span>${esc(t)}</span></div></div>
+      <div class="how"><span><i>1</i>Наведите камеру телефона</span><span><i>2</i>Выберите, о чём, приложите фото</span><span><i>3</i>Можно анонимно</span></div>
+    </article>`;
+  }).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.club) { cur = b.dataset.club; paint(); }
+  if ('print' in b.dataset) print();
+});
+paint();
+</script>
+</body>
+</html>

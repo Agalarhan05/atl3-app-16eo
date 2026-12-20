@@ -61,6 +61,8 @@ screen('profile', ctx => {
         ])}</section>
         <section class="sec">${group([
           row({ ic: 'headset', title: 'Поддержка', sub: 'Вопрос администратору клуба', act: 'support', chev: true }),
+          row({ ic: 'flag', title: 'Замечание или предложение', sub: 'Управляющий клуба увидит сразу', act: 'fbk', chev: true }),
+          row({ ic: 'list', title: 'Мои обращения', act: 'fbks', chev: true }),
           row({ ic: 'doc', title: 'Документы', act: 'docs', chev: true }),
         ])}</section>
         <section class="sec">${group([
@@ -81,7 +83,7 @@ screen('profile', ctx => {
   const off = store.sub(() => paint());
   ctx.acts({
     mem: () => nav.push('membership'), cards: () => nav.push('cards'), payments: () => go('payments'), settings: () => nav.push('settings'),
-    support: () => go('support'), docs: () => go('docs'),
+    support: () => go('support'), docs: () => go('docs'), fbk: () => go('feedback'), fbks: () => go('feedbacks'),
     haptics: b => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); setHaptics(on); if (on) haptic('select'); backend.setSetting('haptics', on); },
     routes: async () => {
       const list = routeLinks([0, 0], ''), cur = S().routeApp;

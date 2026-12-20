@@ -1,0 +1,191 @@
+// «Тренировки»: упражнения по группам мышц с техникой и готовые программы с режимом тренировки.
+// Объявлено: screen('train') — раздел; screen('muscle', {id}) — группа; screen('exercise', {id}) — упражнение;
+// screen('program', {id}) — программа; screen('workout', {id: 'программа.день'}) — тренировка с отметками подходов и отдыхом.
+// route('train'), route('exercise', id), route('program', id). Прогресс лежит на телефоне в ключе atletica3.train.
+import { screen, nav } from '../core/nav.js';
+import { $, $$, esc, plural, typo } from '../core/dom.js';
+import { page, icon } from '../core/ui.js';
+import { haptic } from '../core/platform.js';
+import { toast } from '../core/sheet.js';
+import { side } from '../data/model.js';
+import { route, go } from './routes.js';
+import { GROUPS, EXERCISES, LEVELS, MUSCLE_NAMES, exercise, group, exercisesOf, program, programsFor, figure, trainState, trainSave, totalOf } from '../data/exercises.js';
+
+const T = s => esc(typo(s));
+const exWord = n => `${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}`;
+const setsOf = plan => { const m = /^(\d+)\s*[×x]/.exec(plan); return m ? +m[1] : 1; };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+const level = n => `<span class="tr-lvl" aria-label="Уровень: ${LEVELS[n]}"><i class="is-on"></i><i class="${n > 1 ? 'is-on' : ''}"></i><i class="${n > 2 ? 'is-on' : ''}"></i></span>`;
+const nextDay = p => (trainState().progs[p.id]?.done || 0) % p.days.length;
+
+/* ───────── раздел ───────── */
+function liveCard(s) {
+  const p = s.live && program(s.live.pid); if (!p) return '';
+  const d = p.days[s.live.day], total = d.items.reduce((a, [, plan]) => a + setsOf(plan), 0), done = Object.values(s.live.sets || {}).reduce((a, b) => a + b, 0);
+  return `<section class="sec"><button class="tr-live tap" data-act="resume"><span class="tr-live-t"><span>Тренировка не закончена</span><b>${esc(p.name)}, ${esc(d.name)}</b><em>${done} из ${total} подходов</em></span><i>${icon('play-fill')}</i></button></section>`;
+}
+function programCard(p, s) {
+  const st = s.progs[p.id], total = totalOf(p), done = Math.min(total, st?.done || 0);
+  return `<button class="tr-prog tap" data-act="program" data-id="${p.id}">
+    <span class="tr-prog-h"><b>${esc(p.name)}</b>${level(p.level)}</span>
+    <span class="tr-prog-s">${T(p.sub)}</span>
+    <span class="tr-prog-m"><span>${icon('calendar')}${p.weeks} ${plural(p.weeks, 'неделя', 'недели', 'недель')}</span><span>${icon('refresh')}${p.perWeek} раза в неделю</span><span>${icon('clock')}${p.mins} мин</span></span>
+    ${st ? `<span class="tr-bar"><i style="transform:scaleX(${Math.max(.03, done / total).toFixed(3)})"></i></span><span class="tr-prog-p">${done >= total ? 'Программа пройдена' : `Пройдено ${done} из ${total}`}</span>` : ''}
+  </button>`;
+}
+function renderTrain(ctx) {
+  const s = trainState(), sd = side(), gs = sd === 'women' ? [...GROUPS].sort((a, b) => (b.id === 'glutes') - (a.id === 'glutes') || (b.id === 'legs') - (a.id === 'legs')) : GROUPS;
+  const body = `${liveCard(s)}
+      <section class="sec"><div class="sec-h"><h2 class="t-head">Что тренируем</h2></div>
+        <div class="tr-grid">${gs.map(g => `<button class="tr-tile tap" data-act="muscle" data-id="${g.id}"><span class="tr-tile-t"><b>${esc(g.name)}</b><span>${exWord(exercisesOf(g.id).length)}</span></span>${g.cardio ? `<span class="tr-tile-ic">${icon('pulse')}</span>` : figure(g.view, g.muscles)}</button>`).join('')}</div>
+      </section>
+      <section class="sec"><div class="sec-h"><h2 class="t-head">Программы</h2></div>
+        <div class="tr-progs">${programsFor(sd).map(p => programCard(p, s)).join('')}</div>
+      </section>
+      <section class="sec"><button class="tr-help tap" data-act="trainers"><span class="row-ic">${icon('headset')}</span><span><b>Нужен свой план?</b><span>${T('Тренер клуба составит программу под вашу цель и покажет технику в зале')}</span></span>${icon('right', 'row-ch')}</button>
+        <p class="t-foot c-3 tr-note">${T('Техника описана в общем виде. Если есть травмы, боль или сомнения — начните с тренера.')}</p></section>`;
+  const dyn = $('.tr-dyn', ctx.el);
+  if (dyn) dyn.innerHTML = body;
+  else ctx.el.innerHTML = page({ title: 'Тренировки', sub: 'Упражнения с техникой и готовые программы', cls: 'tr', body: `<div class="tr-dyn">${body}</div>` });
+}
+screen('train', ctx => {
+  renderTrain(ctx);
+  ctx.acts({
+    muscle: b => nav.push('muscle', { id: b.dataset.id }), program: b => nav.push('program', { id: b.dataset.id }), trainers: () => go('trainers'),
+    resume: () => { const l = trainState().live; if (l) nav.push('workout', { id: `${l.pid}.${l.day}` }); },
+  });
+  return { show() { renderTrain(ctx); } };
+});
+
+/* ───────── группа мышц ───────── */
+const exRow = (e, plan = '') => `<button class="row tr-ex" data-act="exercise" data-id="${e.id}"><span class="row-main"><span class="row-t">${esc(e.name)}</span><span class="row-s">${esc(plan ? `${plan} · ${e.gear}` : e.gear)}</span></span>${plan ? '' : level(e.level)}${icon('right', 'row-ch')}</button>`;
+screen('muscle', ctx => {
+  const g = group(ctx.params.id) || GROUPS[0], list = exercisesOf(g.id), names = g.muscles.map(m => MUSCLE_NAMES[m]).join(', ');
+  ctx.el.innerHTML = page({
+    title: g.name, cls: 'tr',
+    body: `<section class="sec" style="margin-top:4px"><div class="tr-map">${figure('front', g.muscles)}${figure('back', g.muscles)}<div class="tr-map-t"><span>${g.cardio ? 'Выносливость и сердце' : 'Работают'}</span><b>${T(g.cardio ? 'ноги и всё тело' : names)}</b><em>${exWord(list.length)}</em></div></div></section>
+      <section class="sec"><div class="group">${list.map(e => exRow(e)).join('')}</div>
+      <p class="t-foot c-3 tr-note">${icon('info')}<span>Точки справа — уровень: одна — подойдёт новичку, три — нужен опыт.</span></p></section>`,
+  });
+  ctx.acts({ exercise: b => nav.push('exercise', { id: b.dataset.id }) });
+});
+
+/* ───────── упражнение ───────── */
+screen('exercise', ctx => {
+  const e = exercise(ctx.params.id) || EXERCISES[0], g = group(e.g);
+  const names = ks => ks.map(k => MUSCLE_NAMES[k]).join(', ');
+  ctx.el.innerHTML = page({
+    title: e.name, sub: `${e.gear} · ${LEVELS[e.level]}`, cls: 'tr',
+    body: `<section class="sec" style="margin-top:4px"><div class="tr-map">${figure('front', e.primary, e.secondary)}${figure('back', e.primary, e.secondary)}
+        <div class="tr-map-t"><span><i class="tr-dot is-1"></i>Основные</span><b>${T(names(e.primary))}</b>${e.secondary.length ? `<span style="margin-top:10px"><i class="tr-dot is-2"></i>Помогают</span><b class="is-2">${T(names(e.secondary))}</b>` : ''}</div></div></section>
+      <section class="sec" style="margin-top:12px"><div class="tr-dose"><div><span>Новичку</span><b>${esc(e.easy)}</b></div><div><span>Опытным</span><b>${esc(e.hard)}</b></div>${e.rest ? `<div class="is-rest"><span>Отдых</span><b>${e.rest >= 120 ? `${e.rest / 60} мин` : `${e.rest} сек`}</b></div>` : ''}</div></section>
+      <section class="sec"><div class="sec-h"><h2 class="t-head">Техника</h2></div><ol class="tr-steps">${e.steps.map((s, i) => `<li><i>${i + 1}</i><p>${T(s)}</p></li>`).join('')}</ol></section>
+      <section class="sec"><div class="sec-h"><h2 class="t-head">Частые ошибки</h2></div><ul class="tr-errs">${e.errors.map(s => `<li>${icon('x-circle')}<span>${T(s)}</span></li>`).join('')}</ul></section>
+      ${e.tip ? `<section class="sec"><p class="tr-tip">${icon('shield')}<span>${T(e.tip)}</span></p></section>` : ''}
+      <section class="sec"><div class="sec-h"><h2 class="t-head">Ещё на ${esc(g.name.toLowerCase())}</h2></div><div class="group">${exercisesOf(g.id).filter(x => x.id !== e.id).slice(0, 3).map(x => exRow(x)).join('')}</div>
+      <button class="btn btn-quiet tr-broken" data-act="broken">${icon('warn')}Тренажёр сломан или занят не по делу? Сообщить клубу</button></section>`,
+    foot: `<button class="btn btn-y" data-act="trainers">${icon('headset')}Попросить тренера показать</button>`,
+  });
+  ctx.acts({ trainers: () => go('trainers'), broken: () => go('feedback'), exercise: b => nav.push('exercise', { id: b.dataset.id }) });
+});
+
+/* ───────── программа ───────── */
+function renderProgram(ctx, p) {
+  const s = trainState(), st = s.progs[p.id], total = totalOf(p), done = Math.min(total, st?.done || 0), nd = nextDay(p);
+  const live = s.live && s.live.pid === p.id ? s.live : null;
+  const body = `<section class="sec" style="margin-top:4px"><div class="tr-facts"><div><b>${p.weeks}</b><span>${plural(p.weeks, 'неделя', 'недели', 'недель')}</span></div><div><b>${p.perWeek}</b><span>раза в неделю</span></div><div><b>${p.mins}</b><span>минут</span></div><div>${level(p.level)}<span>${LEVELS[p.level]}</span></div></div>
+        <p class="t-call c-2" style="margin-top:14px">${T(p.about)}</p>
+        ${st ? `<div class="tr-pp"><span class="tr-bar"><i style="transform:scaleX(${Math.max(.03, done / total).toFixed(3)})"></i></span><span class="t-foot c-2">${done >= total ? 'Программа пройдена. Можно идти на второй круг с большими весами' : `Пройдено ${done} из ${total} тренировок`}</span></div>` : ''}</section>
+      ${p.days.map((d, i) => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(d.name)}<span class="c-3"> · ${esc(d.focus)}</span></h2>${i === (live ? live.day : nd) ? `<span class="tr-next">${live ? 'идёт' : 'следующая'}</span>` : `<button class="more" data-act="start" data-day="${i}">Начать</button>`}</div>
+        <div class="group">${d.items.map(([id, plan]) => exRow(exercise(id), plan)).join('')}</div></section>`).join('')}`;
+  const foot = `<button class="btn btn-y" data-act="start" data-day="${live ? live.day : nd}">${icon('play-fill')}${live ? 'Продолжить' : 'Начать'}: ${esc(p.days[live ? live.day : nd].name)}</button>`;
+  const dyn = $('.tr-dyn', ctx.el);
+  if (dyn) { dyn.innerHTML = body; $('.foot', ctx.el).innerHTML = foot; }
+  else ctx.el.innerHTML = page({ title: p.name, sub: p.sub, cls: 'tr', body: `<div class="tr-dyn">${body}</div>`, foot });
+}
+screen('program', ctx => {
+  const p = program(ctx.params.id) || program('start');
+  renderProgram(ctx, p);
+  ctx.acts({ exercise: b => nav.push('exercise', { id: b.dataset.id }), start: b => { haptic('medium'); nav.push('workout', { id: `${p.id}.${b.dataset.day}` }); } });
+  return { show() { renderProgram(ctx, p); } };
+});
+
+/* ───────── тренировка: отметки подходов, отдых, итог ───────── */
+screen('workout', ctx => {
+  const [pid, di] = String(ctx.params.id || 'start.0').split('.'), p = program(pid) || program('start'), day = Math.min(p.days.length - 1, Math.max(0, +di || 0)), d = p.days[day];
+  let s = trainState();
+  if (!s.live || s.live.pid !== p.id || s.live.day !== day) { s.live = { pid: p.id, day, t0: Date.now(), sets: {} }; trainSave(s); }
+  const L = s.live, items = d.items.map(([id, plan]) => ({ e: exercise(id), plan, n: setsOf(plan) })), total = items.reduce((a, x) => a + x.n, 0);
+  const doneSets = () => items.reduce((a, x, i) => a + Math.min(x.n, L.sets[i] || 0), 0);
+  let rest = null, tick = 0, finished = false;   // rest: { until, total }
+
+  const foot = () => {
+    const f = $('.foot', ctx.el); if (!f) return;
+    if (rest) {
+      const left = Math.ceil((rest.until - Date.now()) / 1000);
+      f.innerHTML = `<div class="tr-rest"><span class="tr-rest-t"><span>Отдых</span><b>${mmss(left)}</b></span><span class="tr-bar"><i style="transform:scaleX(${Math.max(0, Math.min(1, left / rest.total)).toFixed(3)})"></i></span><button class="btn btn-s btn-ink" data-act="more">+15 сек</button><button class="btn btn-s btn-y" data-act="skip">Дальше</button></div>`;
+    } else {
+      const all = doneSets() >= total;
+      f.innerHTML = `<button class="btn ${all ? 'btn-y' : 'btn-ink'}" data-act="finish">${all ? icon('check') : ''}${all ? 'Завершить тренировку' : 'Закончить раньше'}</button>`;
+    }
+  };
+  const head = () => { const n = doneSets(), h = $('.tr-wk-h', ctx.el); if (h) { $('b', h).textContent = `${n} из ${total}`; $('.tr-bar i', h).style.transform = `scaleX(${Math.max(.02, n / total).toFixed(3)})`; } };
+  const card = (x, i) => {
+    const k = Math.min(x.n, L.sets[i] || 0), full = k >= x.n;
+    return `<div class="tr-wx ${full ? 'is-done' : ''}" data-i="${i}"><button class="tr-wx-h" data-act="exercise" data-id="${x.e.id}"><span><b>${esc(x.e.name)}</b><span>${esc(`${x.plan} · ${x.e.gear}`)}</span></span>${icon('info')}</button>
+      <div class="tr-sets">${Array.from({ length: x.n }, (_, j) => `<button class="tr-set ${j < k ? 'is-on' : ''}" data-act="set" data-i="${i}" data-j="${j}" aria-label="Подход ${j + 1}">${j < k ? icon('check') : x.n === 1 ? 'Готово' : j + 1}</button>`).join('')}</div></div>`;
+  };
+  const paint = () => {
+    ctx.el.innerHTML = page({
+      title: d.name, large: false, cls: 'tr tr-wk',
+      body: `<div class="tr-wk-h sec" style="margin-top:8px"><span class="t-foot c-2">${esc(p.name)} · ${esc(d.focus)}</span><div><span class="t-title">Подходы</span><b class="t-title">${doneSets()} из ${total}</b></div><span class="tr-bar"><i style="transform:scaleX(${Math.max(.02, doneSets() / total).toFixed(3)})"></i></span></div>
+        <div class="sec tr-wxs" style="margin-top:16px">${items.map(card).join('')}</div>
+        <p class="sec t-foot c-3 tr-note" style="margin-top:14px">${T('Отмечайте подход касанием — запустится отдых. Название упражнения открывает технику.')}</p>`,
+      foot: ' ',
+    });
+    foot();
+  };
+  const stopRest = () => { rest = null; clearInterval(tick); foot(); };
+  const startRest = sec => {
+    rest = { until: Date.now() + sec * 1000, total: sec }; clearInterval(tick);
+    tick = setInterval(() => { if (!rest) return; if (Date.now() >= rest.until) { stopRest(); haptic('success'); toast('Отдых закончен. Следующий подход', { icon: icon('timer') }); } else foot(); }, 250);
+    foot();
+  };
+  const finish = () => {
+    clearInterval(tick); rest = null; finished = true;
+    const n = doneSets(), mins = Math.max(1, Math.round((Date.now() - L.t0) / 60000)), exDone = items.filter((x, i) => (L.sets[i] || 0) > 0).length;
+    s = trainState(); s.live = null;
+    if (n > 0) { const st = s.progs[p.id] || { done: 0 }; st.done += 1; st.last = new Date().toISOString(); s.progs[p.id] = st; s.log.unshift({ t: st.last, pid: p.id, day, mins, sets: n }); s.log = s.log.slice(0, 60); }
+    trainSave(s);
+    if (!n) return nav.back();
+    const st = s.progs[p.id], tot = totalOf(p), nd = p.days[st.done % p.days.length];
+    haptic('success');
+    ctx.el.innerHTML = `<div class="scroll tr tr-fin"><div class="tr-fin-c">
+        <i class="tr-fin-ok">${icon('check')}</i>
+        <h1 class="t-title">Тренировка завершена</h1><p class="t-call c-2">${esc(p.name)} · ${esc(d.name)}</p>
+        <div class="tr-facts"><div><b>${mins}</b><span>${plural(mins, 'минута', 'минуты', 'минут')}</span></div><div><b>${exDone}</b><span>${plural(exDone, 'упражнение', 'упражнения', 'упражнений')}</span></div><div><b>${n}</b><span>${plural(n, 'подход', 'подхода', 'подходов')}</span></div></div>
+        <div class="tr-pp"><span class="tr-bar"><i style="transform:scaleX(${Math.max(.03, Math.min(1, st.done / tot)).toFixed(3)})"></i></span><span class="t-foot c-2">${st.done >= tot ? T('Программа пройдена целиком. Сильно!') : T(`Пройдено ${st.done} из ${tot} тренировок программы. Следующая — ${nd.name}, через день отдыха`)}</span></div>
+      </div></div><footer class="foot"><button class="btn btn-y" data-nav="back">Готово</button></footer>`;
+  };
+  paint();
+  ctx.acts({
+    exercise: b => nav.push('exercise', { id: b.dataset.id }),
+    set: b => {
+      const i = +b.dataset.i, j = +b.dataset.j, x = items[i], was = L.sets[i] || 0;
+      L.sets[i] = j < was ? j : j + 1;                    // касание по отмеченному снимает его и следующие
+      s.live = L; trainSave(s);
+      const host = $(`.tr-wx[data-i="${i}"]`, ctx.el); host.outerHTML = card(x, i); head();
+      if (L.sets[i] > was) { haptic('medium'); const last = doneSets() >= total; if (!last && x.e.rest) startRest(x.e.rest); else { stopRest(); if (last) haptic('success'); } }
+      else { haptic('light'); foot(); }
+    },
+    more: () => { if (rest) { rest.until += 15000; rest.total += 15; haptic('light'); foot(); } },
+    skip: () => { haptic('light'); stopRest(); },
+    finish: () => finish(),
+  });
+  return { show() { if (!finished) foot(); }, destroy() { clearInterval(tick); } };
+});
+
+/* ───────── переходы ───────── */
+route('train', () => nav.push('train'));
+route('exercise', id => nav.push('exercise', { id }));
+route('program', id => nav.push('program', { id }));

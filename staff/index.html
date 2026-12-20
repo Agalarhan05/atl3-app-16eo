@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111110">
+<title>Atletica · Состояние клубов</title>
+<style>
+@font-face{font-family:"Onest";font-weight:300 900;font-display:swap;src:url(../fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest";font-weight:300 900;font-display:swap;src:url(../fonts/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+20BD,U+2122,U+2212}
+:root{--bg:#111110;--p:#1A1A18;--p2:#232320;--line:rgba(255,255,255,.09);--t1:#F4F0EA;--t2:#B5B2AA;--t3:#85837C;--y:#FDDF40;--ink:#141310;--ok:#7BD88F;--r:18px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--t1);font:15px/1.4 "Onest",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;background:none;border:0;outline:0}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 20px 60px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--y);display:grid;place-items:center;flex:none}
+.logo svg{width:24px}
+header h1{font-size:21px;font-weight:680;letter-spacing:-.02em}
+header p{font-size:13px;color:var(--t3)}
+.sp{flex:1}
+.link{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--t2);padding:8px 12px;border-radius:20px;background:var(--p)}
+.link i{width:8px;height:8px;border-radius:50%;background:#C2452B}
+.link.is-on i{background:var(--ok);box-shadow:0 0 0 4px rgba(123,216,143,.15)}
+select{padding:9px 14px;border-radius:12px;background:var(--p);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+select option{background:#1A1A18}
+h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin:0 0 12px}
+.clubs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:34px;align-items:start}
+.club{background:var(--p);border-radius:var(--r);padding:18px 18px 8px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .3s}
+.club.is-bad{box-shadow:inset 0 0 0 1.5px var(--y)}
+.club-h{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.club-h svg{flex:none;border-radius:13px}
+.club-h b{font-size:19px;font-weight:680;letter-spacing:-.02em;display:block}
+.pill{display:inline-block;margin-top:3px;font-size:12.5px;color:var(--ok)}
+.is-bad .pill{color:var(--y)}
+.devs{font-size:12.5px;color:var(--t3);margin:0 0 6px}
+.tg{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border-top:1px solid var(--line);text-align:left}
+.tg-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--p2);color:var(--t2);transition:.25s}
+.tg-ic svg{width:20px;height:20px}
+.tg.is-on .tg-ic{background:var(--y);color:var(--ink)}
+.tg-t{flex:1;min-width:0}
+.tg-t b{display:block;font-weight:620;font-size:15.5px}
+.tg-t span{font-size:12.5px;color:var(--t3)}
+.sw{flex:none;width:52px;height:32px;border-radius:16px;background:#3A3A36;position:relative;transition:background .25s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
+.is-on .sw{background:var(--y)}
+.is-on .sw::after{transform:translateX(20px);background:var(--ink)}
+.more{padding:0 0 14px 48px;display:none}
+.tg.is-on+.more{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{padding:7px 12px;border-radius:20px;font-size:13px;background:var(--p2);color:var(--t2)}
+.chip.is-on{background:var(--t1);color:var(--ink);font-weight:600}
+.more input{width:100%;padding:10px 12px;border-radius:11px;background:var(--p2);font-size:14px}
+.more input::placeholder{color:var(--t3)}
+.fx{margin:4px 0 12px;padding:14px;border-radius:14px;background:var(--p2);display:none}
+.is-bad .fx{display:block}
+.fx h3{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin-bottom:10px}
+.fx-row{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.38;color:var(--t2)}
+.fx-row+.fx-row{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.fx-row>b{flex:none;width:92px;color:var(--t1);font-weight:600;font-size:13px}
+.fx-row em{font-style:normal;color:var(--t1)}
+.cols{display:grid;grid-template-columns:1fr;gap:14px}
+.fb{background:var(--p);border-radius:var(--r);padding:16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:auto 1fr;gap:14px}
+.fb.is-new{box-shadow:inset 0 0 0 1.5px var(--y)}
+.fb-ph{width:92px;height:92px;border-radius:13px;object-fit:cover;background:var(--p2);cursor:zoom-in}
+.fb-no{width:92px;height:92px;border-radius:13px;background:var(--p2);display:grid;place-items:center;color:var(--t3);font-size:12px}
+.fb-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--t3);margin-bottom:6px}
+.fb-top b{color:var(--t1);font-size:15px;font-weight:650}
+.tag{padding:3px 9px;border-radius:20px;background:var(--p2);color:var(--t2);font-size:12px}
+.fb p{font-size:15px;line-height:1.42}
+.fb-from{font-size:13px;color:var(--t3);margin-top:5px}
+.fb-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.sb{padding:8px 13px;border-radius:11px;font-size:13.5px;font-weight:600;background:var(--p2);color:var(--t2)}
+.sb.is-on{background:var(--y);color:var(--ink)}
+.fb-reply{display:flex;gap:6px;margin-top:8px}
+.fb-reply input{flex:1;padding:9px 12px;border-radius:11px;background:var(--p2);font-size:14px;min-width:0}
+.empty{padding:28px;border-radius:var(--r);background:var(--p);color:var(--t3);text-align:center;box-shadow:inset 0 0 0 1px var(--line)}
+.empty a{color:var(--y)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,90px);padding:13px 18px;border-radius:14px;background:var(--t1);color:var(--ink);font-weight:600;font-size:14.5px;transition:transform .35s cubic-bezier(.2,.9,.3,1.1);z-index:10;max-width:calc(100% - 32px);text-align:center}
+.toast.is-on{transform:translate(-50%,0)}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.86);display:grid;place-items:center;z-index:20;cursor:zoom-out}
+.zoom img{max-width:94vw;max-height:92vh;border-radius:14px}
+.foot{margin-top:34px;font-size:12.5px;color:var(--t3);line-height:1.5}
+.foot a{color:var(--t2)}
+@media (max-width:560px){.fb{grid-template-columns:1fr}.fb-ph,.fb-no{width:100%;height:170px}.fx-row{flex-direction:column;gap:3px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="logo"><svg viewBox="0 0 302.98 223.82"><path fill="#141310" fill-rule="evenodd" d="M272.58 102.49L240.12 126.08L302.98 201.76L277.76 102.13L250.30 0.00L0.00 223.82L272.58 102.49Z"/></svg></span>
+    <div><h1>Состояние клубов</h1><p>Кабинет Atletica · переключили — узнали приложение, посетители и агент</p></div>
+    <span class="sp"></span>
+    <select id="role" aria-label="Кто вы">
+      <option value="">Владелец, маркетолог — все клубы</option>
+      <option value="beybulatova">Управляющий — Бейбулатова</option>
+      <option value="etazhi">Управляющий — «Этажи»</option>
+      <option value="mirkato">Управляющий — «Миркато»</option>
+    </select>
+    <span class="link" id="link"><i></i><span>нет связи</span></span>
+  </header>
+
+  <h2>Перебои</h2>
+  <div class="clubs" id="clubs"></div>
+
+  <h2 id="fbh">Замечания посетителей</h2>
+  <div class="cols" id="inbox"></div>
+
+  <p class="foot">Плакаты с QR-кодами для залов: <a href="../qr/" target="_blank">открыть и распечатать</a> · Приложение: <a href="../" target="_blank">открыть</a></p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { pub, sub, linked } from '../js/data/relay.js';
+import { KINDS, CLUB_IDS, CLUB_NAME, CLUB_AT, issuesOf, message, glyph, appIcon } from '../js/data/outage.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+const hm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const plural = (n, a, b, c) => { const x = Math.abs(n) % 100, y = x % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y >= 2 && y <= 4 ? b : c; };
+let toastT = 0;
+const toast = t => { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('is-on'), 3200); };
+
+let state = load('atl3.staff.state', { t: 0, clubs: {} });
+let fbs = load('atl3.staff.fb', {});          // id → обращение (+ status, reply)
+const devs = {};                               // устройство → клуб
+let role = load('atl3.staff.role', '');
+$('#role').value = role;
+$('#role').addEventListener('change', e => { role = e.target.value; save('atl3.staff.role', role); paint(); paintInbox(); });
+
+const UNTIL = ['', 'в течение часа', 'до вечера', 'до завтра'];
+
+/* ───────── перебои ───────── */
+function paint() {
+  const ids = CLUB_IDS.filter(c => !role || c === role);
+  $('#clubs').innerHTML = ids.map(id => {
+    const list = issuesOf(state, id), c = state.clubs[id] || {}, n = Object.values(devs).filter(x => x === id).length;
+    const first = list[0], m = first ? message(id, first.id, true, first) : null;
+    return `<section class="club ${list.length ? 'is-bad' : ''}" data-club="${id}">
+      <div class="club-h">${appIcon(first?.id || '', 52)}<div><b>${esc(CLUB_NAME[id])}</b><span class="pill">${list.length ? 'Сейчас: ' + list.map(k => k.what).join(', ') : 'Работает как обычно'}</span></div></div>
+      <p class="devs">${n ? `Уведомления на телефон включены у ${n} ${plural(n, 'посетителя', 'посетителей', 'посетителей')}` : 'Уведомление придёт всем, кто включил их в приложении'}</p>
+      ${KINDS.map(k => { const v = c[k.id] || {}; return `<button class="tg ${v.on ? 'is-on' : ''}" data-kind="${k.id}" role="switch" aria-checked="${!!v.on}">
+          <span class="tg-ic">${glyph(k.id)}</span><span class="tg-t"><b>${k.label}</b><span>${v.on ? `включено в ${hm(v.since)} · посетители уже знают` : 'всё в порядке'}</span></span><i class="sw"></i></button>
+        <div class="more"><div class="chips">${UNTIL.map(u => `<button class="chip ${(v.until || '') === u ? 'is-on' : ''}" data-until="${u}" data-kind="${k.id}">${u || 'срок неизвестен'}</button>`).join('')}</div>
+          <input data-note="${k.id}" placeholder="Комментарий посетителям, если нужен" value="${esc(v.note || '')}" maxlength="140"></div>`; }).join('')}
+      <div class="fx"><h3>Что происходит прямо сейчас</h3>${m ? `
+        <div class="fx-row"><b>Приложение</b><span>Уведомление и строка на главной: <em>«${esc(m.title)}»</em>. ${esc(m.body)}</span></div>
+        <div class="fx-row"><b>Значок</b><span>На иконке приложения у посетителей клуба — метка, пока перебой не снят.</span></div>
+        <div class="fx-row"><b>Агент</b><span>На вопросы в WhatsApp и Instagram отвечает: <em>«${esc(first.agent(CLUB_AT[id]))}»</em></span></div>` : ''}</div>
+    </section>`;
+  }).join('');
+}
+function commit(text) {
+  state.t = Date.now(); save('atl3.staff.state', state);
+  pub('state', state, { retain: true }).then(ok => toast(ok ? text : 'Нет связи: изменение уйдёт, как только появится сеть'));
+  paint();
+}
+$('#clubs').addEventListener('click', e => {
+  const club = e.target.closest('[data-club]')?.dataset.club; if (!club) return;
+  const c = state.clubs[club] || (state.clubs[club] = {});
+  const ch = e.target.closest('[data-until]');
+  if (ch) { const v = c[ch.dataset.kind]; if (v) { v.until = ch.dataset.until; commit('Срок обновлён у посетителей'); } return; }
+  const tg = e.target.closest('.tg'); if (!tg) return;
+  const k = KINDS.find(x => x.id === tg.dataset.kind), was = c[k.id]?.on;
+  c[k.id] = was ? { on: false } : { on: true, since: new Date().toISOString(), until: '', note: '' };
+  commit(was ? `${CLUB_NAME[club]}: «${k.back.toLowerCase()}» — посетителям ушло уведомление` : `${CLUB_NAME[club]}: «${k.what}» — приложение, уведомление и агент уже знают`);
+});
+$('#clubs').addEventListener('change', e => {
+  const inp = e.target.closest('[data-note]'); if (!inp) return;
+  const club = inp.closest('[data-club]').dataset.club, v = state.clubs[club]?.[inp.dataset.note];
+  if (v) { v.note = inp.value.trim(); commit('Комментарий обновлён у посетителей'); }
+});
+sub('state', s => { if (s && s.t > state.t) { state = s; save('atl3.staff.state', state); paint(); } });
+sub('push/+', o => { if (o?.dev) { devs[o.dev] = o.club; paint(); } });
+
+/* ───────── замечания ───────── */
+const ST = [['seen', 'Принято'], ['work', 'В работе'], ['done', 'Исправлено']];
+const QUICK = { seen: 'Спасибо, что сказали. Передали управляющему.', work: 'Уже занимаемся, спасибо за сигнал.', done: 'Исправили. Спасибо, что помогаете клубу быть лучше.' };
+function paintInbox() {
+  const list = Object.values(fbs).filter(f => !role || f.club === role).sort((a, b) => String(b.t).localeCompare(String(a.t)));
+  const fresh = list.filter(f => !f.status).length;
+  $('#fbh').textContent = `Замечания посетителей${fresh ? ` · новых: ${fresh}` : ''}`;
+  $('#inbox').innerHTML = list.length ? list.map(f => `<article class="fb ${f.status ? '' : 'is-new'}" data-fb="${esc(f.id)}">
+      ${f.photo ? `<img class="fb-ph" src="${esc(f.photo)}" alt="Фото">` : `<div class="fb-no">без фото</div>`}
+      <div><div class="fb-top"><b>${esc(f.clubName || CLUB_NAME[f.club] || '')}${f.zone ? ' · ' + esc(f.zone) : ''}</b>${f.cat ? `<span class="tag">${esc(f.cat)}</span>` : ''}<span>${esc(new Date(f.t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span><span>${f.src === 'qr' ? 'QR-плакат в зале' : 'из приложения'}</span></div>
+        <p>${esc(f.text || '(без текста)')}</p>
+        <div class="fb-from">${f.from ? esc([f.from.name, f.from.phone].filter(Boolean).join(', ')) : 'анонимно'}</div>
+        <div class="fb-acts">${ST.map(([id, t]) => `<button class="sb ${f.status === id ? 'is-on' : ''}" data-st="${id}">${t}</button>`).join('')}</div>
+        <div class="fb-reply"><input placeholder="Ответ посетителю (увидит в приложении)" value="${esc(f.reply || '')}" maxlength="200"><button class="sb" data-send>Ответить</button></div>
+      </div></article>`).join('')
+    : `<div class="empty">Пока пусто. Замечания из приложения и с QR-плакатов в залах появляются здесь сразу, с фото.<br><a href="../qr/" target="_blank">Плакаты с QR-кодами</a></div>`;
+}
+function answer(id, status, reply) {
+  const f = fbs[id]; if (!f) return;
+  f.status = status || f.status || 'seen'; f.reply = reply ?? f.reply ?? '';
+  save('atl3.staff.fb', fbs);
+  pub('fbs/' + id, { id, status: f.status, reply: f.reply, t: new Date().toISOString() }, { retain: true }).then(ok => toast(ok ? 'Посетитель увидит ответ в приложении' : 'Нет связи'));
+  paintInbox();
+}
+$('#inbox').addEventListener('click', e => {
+  const art = e.target.closest('[data-fb]'); if (!art) return; const id = art.dataset.fb;
+  if (e.target.closest('.fb-ph')) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${e.target.src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
+  const sb = e.target.closest('[data-st]');
+  if (sb) { const inp = $('input', art); answer(id, sb.dataset.st, inp.value.trim() || QUICK[sb.dataset.st]); return; }
+  if (e.target.closest('[data-send]')) answer(id, null, $('input', art).value.trim());
+});
+sub('fb/+', f => {
+  if (!f?.id) return;
+  const isNew = !fbs[f.id];
+  fbs[f.id] = { ...(fbs[f.id] || {}), ...f };
+  const keys = Object.keys(fbs); if (keys.length > 40) delete fbs[keys.sort((a, b) => String(fbs[a].t).localeCompare(String(fbs[b].t)))[0]];
+  try { localStorage.setItem('atl3.staff.fb', JSON.stringify(fbs)); } catch { save('atl3.staff.fb', Object.fromEntries(Object.entries(fbs).map(([k, v]) => [k, { ...v, photo: '' }]))); }
+  paintInbox();
+  if (isNew) toast(`Новое замечание: ${f.clubName || CLUB_NAME[f.club] || ''}${f.zone ? ', ' + f.zone : ''}`);
+});
+
+setInterval(() => { const l = $('#link'), on = linked(); l.classList.toggle('is-on', on); l.lastElementChild.textContent = on ? 'на связи' : 'нет связи'; }, 800);
+paint(); paintInbox();
+if (state.t) pub('state', state, { retain: true });
+for (const f of Object.values(fbs)) if (f.status) pub('fbs/' + f.id, { id: f.id, status: f.status, reply: f.reply || '', t: f.t }, { retain: true });
+</script>
+</body>
+</html>

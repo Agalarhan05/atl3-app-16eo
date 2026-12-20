@@ -1,5 +1,5 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "ed3bfc42e6bc";
+const VERSION = "7445bc8ebf07";
 const CACHE = 'atl3-app-' + VERSION;
 const FILES = [
   "index.html",
@@ -12,16 +12,20 @@ const FILES = [
   "css/buy.css",
   "css/clubs.css",
   "css/day.css",
+  "css/feedback.css",
   "css/form.css",
   "css/kit.css",
   "css/pass.css",
   "css/profile.css",
   "css/screens.css",
+  "css/status.css",
+  "css/train.css",
   "css/welcome.css",
   "data/club.js",
   "data/legal/ads-consent.html",
   "data/legal/consent.html",
   "data/legal/policy.html",
+  "fb/index.html",
   "fonts/onest-cyrillic.woff2",
   "fonts/onest-latin.woff2",
   "img/clubs/beybulatova/bey-m-cardio-01.webp",
@@ -119,20 +123,27 @@ const FILES = [
   "js/core/spring.js",
   "js/core/ui.js",
   "js/data/backend.mock.js",
+  "js/data/classes.js",
+  "js/data/exercises.js",
   "js/data/model.js",
+  "js/data/outage.js",
+  "js/data/relay.js",
   "js/data/store.js",
   "js/pwa-register.js",
   "js/screens/ask.js",
   "js/screens/book.js",
   "js/screens/buy.js",
   "js/screens/clubs.js",
+  "js/screens/feedback.js",
   "js/screens/form.js",
   "js/screens/index.js",
   "js/screens/membership.js",
   "js/screens/pass.js",
   "js/screens/profile.js",
   "js/screens/routes.js",
+  "js/screens/status.js",
   "js/screens/today.js",
+  "js/screens/train.js",
   "js/screens/welcome.js",
   "manifest.webmanifest",
   "map/glyphs/OFL-Onest.txt",
@@ -157,6 +168,8 @@ const FILES = [
   "pwa/icon-192.png",
   "pwa/icon-512.png",
   "pwa/icon-maskable-512.png",
+  "qr/index.html",
+  "staff/index.html",
   "vendor/maplibre-gl.css",
   "vendor/maplibre-gl.js",
   "vendor/pmtiles.js",
@@ -166,7 +179,7 @@ const SCOPE = self.registration.scope;
 const URLS = new Set(FILES.map(f => new URL(f, SCOPE).href));
 const INDEX = new URL('index.html', SCOPE).href;
 // Эти разделы сайта не часть приложения: их не перехватываем.
-const BYPASS = ['dl/', 'get/', 'compare/', 'version.txt'].map(p => new URL(p, SCOPE).href);
+const BYPASS = ['dl/', 'get/', 'compare/', 'fb/', 'qr/', 'staff/', 'version.txt'].map(p => new URL(p, SCOPE).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -261,5 +274,24 @@ self.addEventListener('fetch', event => {
       if (hit) return hit;
       throw e;
     }
+  })());
+});
+
+// Уведомления клуба: приходят и при закрытом приложении. Тело — JSON { title, body, go, badge, tag }.
+self.addEventListener('push', event => {
+  let d = {}; try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'Atletica', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil((async () => {
+    await self.registration.showNotification(d.title || 'Atletica', { body: d.body || '', tag: d.tag || 'atl', renotify: true, icon: new URL('pwa/icon-192.png', SCOPE).href, badge: new URL('pwa/favicon-32.png', SCOPE).href, data: { go: d.go || '' } });
+    try { if (d.badge > 0) await self.navigator.setAppBadge(d.badge); else if (d.badge === 0) await self.navigator.clearAppBadge(); } catch (e) { }
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: 'PUSH', data: d });
+  })());
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const go = (event.notification.data && event.notification.data.go) || '';
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) { if (c.url.startsWith(SCOPE)) { await c.focus(); c.postMessage({ type: 'GO', go }); return; } }
+    await self.clients.openWindow(SCOPE + (go ? '?go=' + encodeURIComponent(go) : ''));
   })());
 });

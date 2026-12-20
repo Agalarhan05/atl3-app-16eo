@@ -542,7 +542,7 @@ async function reply(c, text) {
 route('ask', q => openAsk(q));
 
 /* ───────── уведомления: лента-история ───────── */
-const NOTE_IC = { money: 'wallet', club: 'clock', news: 'doc', booking: 'calendar-check', support: 'headset', guest: 'user-plus', pass: 'qr' };
+const NOTE_IC = { money: 'wallet', club: 'clock', news: 'doc', booking: 'calendar-check', support: 'headset', guest: 'user-plus', pass: 'qr', outage: 'warn' };
 function noteTime(t) {
   const d = new Date(t), n = daysBetween(iso(d), today());
   if (n === 0) return fmt.time(d);
@@ -660,7 +660,7 @@ screen('support', ctx => {
     docs: b => ctx.nav.push('docs', {}, { from: b }),
     rate: () => openRate(() => { const s = $('[data-act="rate"] .row-s', ctx.el); if (s) s.textContent = 'Сегодня вы уже оценили, спасибо'; }),
     door: () => openDoor(),
-    report: () => openReport(),
+    report: () => go('feedback'),
   });
   return {};
 });

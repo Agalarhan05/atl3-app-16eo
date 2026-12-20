@@ -10,6 +10,7 @@ import { icon, logo, countUp, drawIn, smooth, polar, segmented } from '../core/u
 import { haptic, share } from '../core/platform.js';
 import { openSheet, toast } from '../core/sheet.js';
 import * as backend from '../data/backend.mock.js';
+import { trainEntry } from '../data/exercises.js';
 import { store, me, side, membership, visits, habits, monthVs, yearDays, costPerVisit, now, today, mondayOf, wdOf, club } from '../data/model.js';
 
 const WD_S = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
@@ -547,6 +548,7 @@ function render(ctx) {
     else parts.push(`<section class="sec"><p class="t-call c-2 fm-soon">${T(`Ваши часы, год и обычная длительность тренировки появятся после шестой тренировки. Сейчас ${tr(F.total)}`)}</p></section>`);
     parts.push(marksBlock(F), costBlock(F), monthEntry(F));
   }
+  parts.splice(1, 0, trainEntry(side()));   // вход в «Тренировки»: упражнения и программы
   const anim = !played;
   ctx.el.innerHTML = `<div class="scroll fm">
     <header class="fm-top"><span class="t-head">Форма</span><span class="bar-sp"></span>${F.total ? `<button class="ibtn" data-act="month" aria-label="Итог месяца">${icon('share')}</button>` : ''}</header>
@@ -572,6 +574,6 @@ screen('form', ctx => {
   const off = store.sub(() => { if (shown && !$('.is-scrub', ctx.el)) paint(); else dirty = true; });
   const onR = () => { clearTimeout(rt); rt = setTimeout(() => { if (shown) paint(); else dirty = true; }, 120); };
   addEventListener('resize', onR);
-  ctx.acts({ goal: () => go('goal'), month: b => go(b.dataset.key ? 'month:' + b.dataset.key : 'month'), pass: () => go('pass'), buy: () => go('buy'), marks: () => openMarks(facts()) });
+  ctx.acts({ train: () => go('train'), goal: () => go('goal'), month: b => go(b.dataset.key ? 'month:' + b.dataset.key : 'month'), pass: () => go('pass'), buy: () => go('buy'), marks: () => openMarks(facts()) });
   return { show() { shown = true; if (dirty) { dirty = false; paint(); } }, hide() { shown = false; }, destroy() { off(); removeEventListener('resize', onR); } };
 });

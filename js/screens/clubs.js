@@ -5,6 +5,7 @@
 // Объявляет: screen('clubs') — корень вкладки; route('club', id) — открыть вкладку, выбрать клуб и поднять лист.
 import { screen, nav } from '../core/nav.js';
 import { route, go } from './routes.js';
+import { outageLine } from './status.js';
 import { $, $$, esc, el as make, iso, addDays, toDate, typo, rub, plural, cap } from '../core/dom.js';
 import { icon, photo } from '../core/ui.js';
 import { dayArea, interp } from '../core/charts.js';
@@ -492,6 +493,7 @@ screen('clubs', ctx => {
   ctx.acts({
     pick: b => { haptic('select'); select(b.dataset.id, { det: mapState === 'fallback' ? 1 : 0 }); },
     unpick: () => { haptic('light'); deselect(); },
+    outage: b => go('outage:' + b.dataset.id), feedback: b => go('feedback:' + b.dataset.id),
     route: () => { haptic('medium'); routeTo(club(view.sel)); },
     call: () => { haptic('light'); openExternal('tel:' + club(view.sel).phoneE164); },
     wa: () => { haptic('light'); openExternal(club(view.sel).whatsapp); },
@@ -580,6 +582,7 @@ screen('clubs', ctx => {
       </div>
       <div class="sheet-body cl-body">
         ${ps.length ? `<div class="cl-photos is-top" data-scroll>${ps.map((p, i) => `<button class="cl-ph tap" data-act="photo" data-i="${i}" aria-label="${esc(p.alt || 'Фото клуба')}">${photo(p.src, p.alt || '')}</button>`).join('')}</div>` : ''}
+        <div class="cl-og">${outageLine(c.id)}</div>
         <div class="cl-tags">${tags}</div>
         <div class="cl-slot">
           <button class="btn btn-y cl-go" data-act="route">${icon('nav')}Маршрут</button>
@@ -660,7 +663,7 @@ screen('clubs', ctx => {
     else if (mine && m.left < 30) btns = `<button class="btn btn-y" data-act="renew">Продлить</button>`;
     else if (mine) btns = `<p class="t-foot c-2 cl-own">${esc(typo(`Это ваш клуб. Абонемент действует ещё ${m.left} ${plural(m.left, 'день', 'дня', 'дней')}.`))}</p>`;
     else btns = sg ? `<button class="btn btn-line" data-act="single">Разовое посещение, ${rub(sg.price)}</button>` : '';
-    return `<section class="cl-sec cl-buy">${price}${btns}</section>`;
+    return `<section class="cl-sec cl-buy">${price}${btns}</section><section class="cl-sec"><button class="btn btn-quiet" data-act="feedback" data-id="${c.id}">${esc(typo('Что-то не так в клубе? Сообщить'))}</button></section>`;
   }
 });
 

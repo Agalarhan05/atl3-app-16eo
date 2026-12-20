@@ -8,6 +8,7 @@ import { haptic } from '../core/platform.js';
 import { toast } from '../core/sheet.js';
 import { store, me, side, myClub, membership, hallStatus, statusLine, loadToday, loadWord, rhythm, todayFocus, hallLabel, now, untilWord, nextBooking, unread, clubHero, trainersFor, news, access, singleFor, priceFrom, hasClasses, classesOn, club, hhmm } from '../data/model.js';
 import { go } from './routes.js';
+import { outageLine, pushLine, enablePush } from './status.js';
 
 const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const days = n => plural(n, 'день', 'дня', 'дней');
@@ -78,6 +79,14 @@ function guestBlock(c) {
     ${sg ? `<button class="btn btn-quiet" data-act="single">Разовое посещение, ${rub(sg.price)}</button>` : ''}</div>`;
 }
 
+/** Быстрые входы: упражнения и программы, замечание клубу */
+function quickBlock() {
+  return `<section class="sec"><div class="quick">
+    <button class="quick-b tap" data-act="train"><i>${icon('form')}</i><span><b>Упражнения</b><em>техника и программы</em></span></button>
+    <button class="quick-b tap" data-act="feedback"><i>${icon('chat')}</i><span><b>Замечание</b><em>скажите, что не так</em></span></button>
+  </div></section>`;
+}
+
 function render(ctx) {
   const m = membership(), c = myClub(), st = hallStatus(c.id), ld = loadToday(c.id), r = rhythm(), f = todayFocus(), d = now(), nowH = d.getHours() + d.getMinutes() / 60, a = access();
   const cta = m && f.cta && (m.state === 'soon' || m.state === 'expired') ? `<div class="sec" style="margin-top:12px"><button class="btn ${m.state === 'frozen' ? 'btn-ink' : 'btn-y'}" data-act="${f.cta.go}">${esc(f.cta.label)}</button></div>` : '';
@@ -90,13 +99,16 @@ function render(ctx) {
       <button class="ibtn bellb ${unread() ? 'has-dot' : ''}" data-bell data-act="notes" aria-label="Уведомления">${icon('bell')}</button>
     </header>
     <button class="say" data-act="ask"><h1 class="t-title">${esc(typo(f.title))}<span> ${esc(typo(f.sub))}</span></h1></button>
+    <div class="sec ogl-sec">${outageLine()}</div>
     <div class="sec home-card">${cardOf(m, st)}</div>
     ${cta}
     ${m && m.state !== 'expired' ? `<div class="sec" style="margin-top:20px">${pockets(m)}</div>` : ''}
     ${!m && !a.ok ? guestBlock(c) : ''}
     ${!m && a.ok ? `<div class="sec" style="margin-top:16px"><button class="btn btn-line" data-act="buy">Выбрать абонемент</button></div>` : ''}
+    <div class="sec ogl-sec">${pushLine()}</div>
     ${hallBlock(c, st, ld)}
     ${nextBlock(m)}
+    ${quickBlock()}
     ${m ? weekBlock(r) : ''}
     ${newsBlock()}
   </div>`;
@@ -117,6 +129,7 @@ screen('today', ctx => {
     guest: b => (b.classList.contains('is-off') ? toast('Гостевые визиты закончились') : go('guest')), cocktail: b => (b.classList.contains('is-off') ? toast('Коктейли по абонементу закончились') : go('cocktail')),
     club: () => go('club:' + myClub().id), bookings: () => go('bookings'), book: () => go('book'), trainers: () => go('trainers'), trainer: b => go('trainer:' + b.dataset.id),
     form: () => go('form'), news: b => go('news:' + b.dataset.id),
+    outage: () => go('outage'), pushon: () => enablePush(), train: () => go('train'), feedback: () => go('feedback'),
   });
   return { show() { shown = true; if (dirty) { dirty = false; paint(); } }, hide() { shown = false; }, destroy() { off(); clearInterval(tick); } };
 });

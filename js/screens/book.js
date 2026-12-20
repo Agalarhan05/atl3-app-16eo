@@ -10,6 +10,7 @@ import { pan } from '../core/gesture.js';
 import { haptic, online, share, env } from '../core/platform.js';
 import { store, side, me, myClub, club, clubs, now, today, hhmm, classesOn, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
+import { classInfo, LEVEL_WORD } from '../data/classes.js';
 import { route, go } from './routes.js';
 
 /* ───────── состояние вида (не данные): выбранный день, клуб, сегмент. Переживает перезагрузку страницы. ───────── */
@@ -71,8 +72,10 @@ function ctaOf(c) {
 function classRow(c, { showClub = true } = {}) {
   const st = stateOf(c);
   return `<div class="bk-cl ${c.past ? 'is-past' : ''} ${st.s === 'booked' || st.s === 'waiting' ? 'is-mine' : ''}" data-row="${esc(c.key)}">
-    <span class="bk-cl-time"><b>${esc(c.time)}</b><span>${c.durationMin || 60} мин</span></span>
-    <span class="bk-cl-main"><b>${esc(c.title)}</b><span>${esc([c.trainer, showClub ? club(c.clubId).short : ''].filter(Boolean).join(', '))}</span><em class="${!c.past && c.left <= 3 ? 'is-low' : ''}">${esc(c.past ? '' : seatsText(c))}</em></span>
+    <button class="bk-cl-open" data-act="cinfo" data-key="${esc(c.key)}" aria-label="${esc(`О занятии: ${c.title}, ${c.time}`)}">
+      <span class="bk-cl-time"><b>${esc(c.time)}</b><span>${c.durationMin || 60} мин</span></span>
+      <span class="bk-cl-main"><b>${esc(c.title)}</b><span>${esc([c.trainer, showClub ? club(c.clubId).short : ''].filter(Boolean).join(', '))}</span><em class="${!c.past && c.left <= 3 ? 'is-low' : ''}">${esc(c.past ? '' : seatsText(c))}</em></span>
+    </button>
     ${ctaOf(c)}
   </div>`;
 }
@@ -180,6 +183,95 @@ async function doBook(c) {
   if (r?.wait) haptic('success');
   return r;
 }
+/* ───────── карточка занятия: что это, для кого, тренер, места, запись ───────── */
+const endTime = (time, min) => { const [h, m] = time.split(':').map(Number), t = h * 60 + m + min; return `${pad(Math.floor(t / 60) % 24)}:${pad(t % 60)}`; };
+/** Тренер занятия в списке тренеров клуба: по имени, только если имя в клубе одно */
+const trainerOfClass = c => { const xs = trainersFor(c.clubId).filter(t => t.name === c.trainer); return xs.length === 1 ? xs[0] : null; };
+/** Лист с описанием занятия. onTrainer: id тренера, со страницы которого открыли (тогда переход к нему не нужен) */
+export function openClass(c0, { onTrainer = null } = {}) {
+  if (!c0) return null;
+  const info = classInfo(c0.title), dur = c0.durationMin || 60;
+  const fresh = () => classesOn(c0.date, { clubId: c0.clubId }).find(x => x.key === c0.key) || c0;
+  return openSheet({
+    detents: ['auto'], className: 'bk-ci',
+    render(ctx) {
+      const paint = () => {
+        const c = fresh(), st = stateOf(c), tr = trainerOfClass(c), cl = club(c.clubId), fl = freeLine(), mineSt = st.s === 'booked' || st.s === 'waiting';
+        const lvl = `<span class="ci-lvl" role="img" aria-label="${esc(`Нагрузка ${info.level} из 5`)}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= info.level ? 'is-on' : ''}"></i>`).join('')}</span>`;
+        const taken = Math.max(0, (c.cap || 0) - c.left);
+        const seats = c.past ? `<div class="ci-seats is-past">${icon('clock')}<span><b>Занятие уже прошло</b><span>${esc(typo('Посмотрите это же занятие в другие дни расписания.'))}</span></span></div>`
+          : st.s === 'booked' ? `<div class="ci-seats is-mine">${icon('check-circle-fill')}<span><b>Вы записаны</b><span>${esc(typo('Место за вами. Если планы изменятся, отмените запись: место освободится.'))}</span></span></div>`
+          : st.s === 'waiting' ? `<div class="ci-seats is-wait">${icon('hourglass')}<span><b>${esc(st.n ? cap(waitLong(st.n)) : 'Встаём в лист ожидания')}</b><span>${esc(typo('Если кто-то отменит запись, место перейдёт вам.'))}</span></span></div>`
+          : st.s === 'queued' ? `<div class="ci-seats is-wait">${icon('offline')}<span><b>Ждёт сети</b><span>${esc(typo('Занятие запомнили: запишем вас, когда сеть появится.'))}</span></span></div>`
+          : st.s === 'full' ? `<div class="ci-seats is-full">${icon('users')}<span><b>Мест нет</b><span>${esc(typo('Можно встать в лист ожидания: если кто-то отменит запись, место перейдёт вам.'))}</span></span></div>`
+          : `<div class="ci-seats ${c.left <= 3 ? 'is-low' : ''}"><span class="ci-seats-t"><b>${esc(c.left <= 3 ? `Осталось ${count(c.left, 'место', 'места', 'мест')}` : `Свободно ${count(c.left, 'место', 'места', 'мест')}`)}</b><span>${esc(`в группе до ${c.cap}`)}</span></span><span class="ci-bar"><i style="width:${Math.round(taken / (c.cap || 1) * 100)}%"></i></span></div>`;
+        const terms = classesFree() ? `<p class="ci-terms is-ok">${icon('check-circle')}<span>${esc(typo('Для вас бесплатно: входит в ваш абонемент.'))}</span></p>`
+          : fl ? `<p class="ci-terms">${icon('info')}<span>${esc(typo(fl))} <button class="bk-link" data-act="buy">Выбрать абонемент</button></span></p>` : '';
+        const cta = c.past ? `<button class="btn btn-line" data-act="ok">Понятно</button>`
+          : mineSt ? `<button class="btn btn-line" data-act="cancel">${st.s === 'waiting' ? 'Выйти из листа ожидания' : 'Отменить запись'}</button>`
+          : st.s === 'queued' ? `<button class="btn btn-line" data-act="book">${icon('offline')}Ждёт сети</button>`
+          : `<button class="btn btn-y" data-act="book">${st.s === 'full' ? 'Встать в лист ожидания' : 'Записаться'}</button>`;
+        const keep = $('.sheet-body', ctx.el)?.scrollTop || 0;
+        ctx.el.innerHTML = `<div class="sheet-head ci-head">
+            <span class="ci-kind">${esc(info.kind)}</span>
+            <h2 class="t-title2">${esc(c.title)}</h2>
+            <p class="ci-when">${esc(`${dayTitle(c.date)}, ${c.time}–${endTime(c.time, dur)}`)}</p>
+          </div>
+          <div class="sheet-body">
+            <div class="ci-facts">
+              <div><b>${dur}<small> мин</small></b><span>длительность</span></div>
+              <div>${lvl}<span>${esc(`нагрузка ${LEVEL_WORD[info.level] || ''}`)}</span></div>
+              <div><b>${info.kcal[0]}–${info.kcal[1]}</b><span>ккал, примерно</span></div>
+            </div>
+            <p class="ci-about">${esc(typo(info.about))}</p>
+            ${seats}
+            <div class="ci-rows">
+              <button class="ci-row" data-act="trainer" ${tr && tr.id !== onTrainer ? '' : 'aria-disabled="true"'}>
+                <span class="ci-ava">${tr?.photo ? photo(tr.photo, tr.name, '', false) : esc((c.trainer || 'A')[0])}</span>
+                <span class="ci-row-t"><b>${esc(c.trainer)}</b><span>${esc(typo(tr ? roleShort(tr) || 'Тренер' : 'Ведёт занятие'))}</span></span>${tr && tr.id !== onTrainer ? icon('right', 'row-ch') : ''}
+              </button>
+              <button class="ci-row" data-act="place">
+                <span class="ci-ava is-ic">${icon('pin')}</span>
+                <span class="ci-row-t"><b>${esc(`Atletica ${cl.short}`)}</b><span>${esc([cap(hallName(c.clubId, c.hallId)), cl.address].filter(Boolean).join(', '))}</span></span>${icon('right', 'row-ch')}
+              </button>
+            </div>
+            <h3 class="ci-h">Кому подойдёт</h3>
+            <p class="ci-text">${esc(typo(info.forWho))}</p>
+            <h3 class="ci-h">На что нагрузка</h3>
+            <div class="tr-tags ci-tags">${info.focus.map(f => `<span>${esc(f)}</span>`).join('')}</div>
+            <h3 class="ci-h">Что взять с собой</h3>
+            <ul class="ci-bring">${info.bring.map(b => `<li>${icon(b.ic)}<span>${esc(typo(b.t))}</span></li>`).join('')}</ul>
+            ${info.tip ? `<p class="ci-tip">${icon('sparkle')}<span>${esc(typo(info.tip))}</span></p>` : ''}
+            ${terms}
+          </div>
+          <div class="sheet-foot ci-foot">
+            ${cta}
+            ${c.past ? '' : `<div class="ci-more"><button data-act="cal">${icon('calendar-plus')}<span>В календарь</span></button><button data-act="share">${icon('share')}<span>Позвать с собой</span></button></div>`}
+          </div>`;
+        const b = $('.sheet-body', ctx.el); if (b) b.scrollTop = keep;
+      };
+      paint();
+      const later = fn => { ctx.close(); setTimeout(fn, 180); };
+      acts(ctx.el, {
+        book: () => tapClass(fresh()),
+        cancel: () => { const mine = store.get().bookings.find(b => b.id === c0.key); if (mine) cancelBooking(mine); },
+        cal: () => { const c = fresh(); addToCalendar({ ...c, id: c.key, kind: 'class' }); },
+        share: async () => {
+          const c = fresh(), text = `${c.title} в Atletica ${club(c.clubId).short}: ${dayTitle(c.date).toLowerCase()}, ${c.time}. Пойдём вместе?`;
+          const r = await share({ title: c.title, text });
+          if (r === 'copied') say('Скопировали. Отправьте сообщение тому, кого зовёте', { icon: icon('copy'), ms: 3200 });
+        },
+        trainer: () => { const tr = trainerOfClass(c0); if (tr && tr.id !== onTrainer) later(() => go('trainer:' + tr.id)); },
+        place: () => later(() => go('club:' + c0.clubId)),
+        buy: () => later(() => go('buy')),
+        ok: () => ctx.close(),
+      });
+      const off = store.sub(() => { paint(); ctx.refresh?.(); });
+      return () => off();
+    },
+  });
+}
+
 addEventListener('online', async () => {
   if (!queued.size) return;
   const list = [...queued.values()]; queued.clear();
@@ -352,6 +444,7 @@ screen('book', ctx => {
     club: b => { if (b.classList.contains('is-on')) return; UI.club = b.dataset.id; saveUI(); haptic('select'); $$('[data-act="club"]', ctx.el).forEach(x => x.classList.toggle('is-on', x === b)); paintDots(); paintList(true); },
     tclub: b => { if (b.classList.contains('is-on')) return; UI.tclub = b.dataset.id; saveUI(); haptic('select'); $$('[data-act="tclub"]', ctx.el).forEach(x => x.classList.toggle('is-on', x === b)); const g = $('[data-tgrid]', ctx.el); g.innerHTML = trainerGrid(trainersFor(b.dataset.id)); g.classList.remove('bk-fade'); void g.offsetWidth; g.classList.add('bk-fade'); },
     cl: b => tapClass(byKey.get(b.dataset.key)),
+    cinfo: b => { haptic('select'); openClass(byKey.get(b.dataset.key)); },
     trainer: openTrainer,
     ptof: b => { const t = trainer(b.dataset.id); if (t) openPT(t); },
     past: () => { view.pastOpen = true; haptic('select'); paintList(); },
@@ -433,6 +526,7 @@ screen('trainer', ctx => {
     club: () => go('club:' + t.clubId),
     bk: b => { const x = store.get().bookings.find(y => y.id === b.dataset.id); if (x) bookingMenu(x); },
     cl: b => tapClass(byKey.get(b.dataset.key)),
+    cinfo: b => { haptic('select'); openClass(byKey.get(b.dataset.key), { onTrainer: t.id }); },
   });
   return { destroy() { off(); } };
 });

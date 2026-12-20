@@ -1,0 +1,138 @@
+/* «Тренировки»: схема тела, плитки групп, программы, упражнение, режим тренировки.
+   Жёлтое — мышцы, которые работают, и ваш прогресс; чёрное — действие. */
+
+/* схема тела */
+.mm{display:block;height:100%;width:auto;fill:rgba(20,19,16,.09)}
+.mm .is-1{fill:var(--y);stroke:rgba(150,118,0,.55);stroke-width:.8}
+.mm .is-2{fill:#FBEFA6;stroke:rgba(150,118,0,.25);stroke-width:.6}
+.tr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#FBEFA6;box-shadow:inset 0 0 0 1px rgba(150,118,0,.3)}
+.tr-dot.is-1{background:var(--y);box-shadow:inset 0 0 0 1px rgba(150,118,0,.55)}
+
+/* уровень: три точки */
+.tr-lvl{flex:none;display:inline-flex;gap:3px;align-items:center}
+.tr-lvl i{width:6px;height:6px;border-radius:50%;background:var(--s4)}
+.tr-lvl i.is-on{background:var(--t1)}
+
+/* вход в раздел (вкладка «Форма», главная) */
+.tr-entry{display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px 12px 12px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);text-align:left;color:var(--t1)}
+.tr-entry-fig{flex:none;width:52px;height:64px;border-radius:var(--r-s);background:var(--bg);display:grid;place-items:center;padding:6px 0}
+.tr-entry-fig .mm{height:52px}
+.tr-entry-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tr-entry-t b{font-weight:600;font-size:17px;letter-spacing:-.015em}
+.tr-entry-t span{font-weight:480;font-size:13.5px;line-height:1.35;color:var(--t2)}
+
+/* незаконченная тренировка */
+.tr-live{display:flex;align-items:center;gap:14px;width:100%;padding:16px 16px 16px 18px;border-radius:var(--r-l);background:var(--y);color:var(--on-y);text-align:left;box-shadow:var(--shadow-card)}
+.tr-live-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tr-live-t span{font-weight:520;font-size:13px;opacity:.7}
+.tr-live-t b{font-weight:620;font-size:17px;letter-spacing:-.015em}
+.tr-live-t em{font-style:normal;font-weight:500;font-size:13.5px;opacity:.75}
+.tr-live i{flex:none;width:48px;height:48px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.tr-live i svg{width:22px;height:22px}
+
+/* плитки групп мышц */
+.tr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tr-tile{position:relative;display:flex;align-items:stretch;justify-content:space-between;height:112px;padding:14px 12px 10px 14px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);text-align:left;color:var(--t1);overflow:hidden}
+.tr-tile-t{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.tr-tile-t b{font-weight:600;font-size:17px;letter-spacing:-.015em}
+.tr-tile-t span{font-weight:480;font-size:13px;color:var(--t3)}
+.tr-tile .mm{flex:none;height:100%}
+.tr-tile-ic{flex:none;align-self:center;width:52px;height:52px;border-radius:50%;background:var(--y);color:var(--on-y);display:grid;place-items:center}
+.tr-tile-ic svg{width:26px;height:26px}
+
+/* программы */
+.tr-progs{display:flex;flex-direction:column;gap:10px}
+.tr-prog{display:flex;flex-direction:column;gap:6px;width:100%;padding:16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);text-align:left;color:var(--t1)}
+.tr-prog-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tr-prog-h b{font-weight:620;font-size:18px;letter-spacing:-.02em}
+.tr-prog-s{font-weight:480;font-size:14px;line-height:1.35;color:var(--t2)}
+.tr-prog-m{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-weight:520;font-size:13px;color:var(--t2)}
+.tr-prog-m span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.tr-prog-m svg{width:15px;height:15px;color:var(--t3)}
+.tr-prog-p{font-weight:520;font-size:13px;color:var(--t2)}
+.tr-bar{display:block;height:6px;border-radius:3px;background:var(--s3);overflow:hidden;margin-top:8px}
+.tr-bar i{display:block;height:100%;border-radius:3px;background:var(--y);box-shadow:inset 0 0 0 1px rgba(150,118,0,.35);transform-origin:0 50%;transition:transform .4s var(--e-out)}
+.tr-pp{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.tr-pp .tr-bar{margin-top:0}
+
+.tr-help{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:var(--r-l);background:var(--s1);text-align:left;color:var(--t1)}
+.tr-help>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tr-help b{font-weight:600;font-size:16px}
+.tr-help span span{font-weight:480;font-size:13.5px;line-height:1.35;color:var(--t2)}
+.tr-note{margin-top:12px;display:flex;gap:8px;align-items:flex-start}
+.tr-note svg{flex:none;width:16px;height:16px;margin-top:1px}
+.tr .scroll,.scroll.tr{padding-bottom:28px}
+
+/* карта мышц на экране группы и упражнения */
+.tr-map{display:flex;align-items:center;gap:10px;height:188px;padding:16px 16px 16px 14px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj)}
+.tr-map .mm{flex:none;height:100%}
+.tr-map-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding-left:8px}
+.tr-map-t span{display:flex;align-items:center;font-weight:520;font-size:13px;color:var(--t3)}
+.tr-map-t b{font-weight:600;font-size:16px;line-height:1.25;letter-spacing:-.012em}
+.tr-map-t b::first-letter{text-transform:uppercase}
+.tr-map-t b.is-2{font-weight:500;font-size:14.5px;color:var(--t2)}
+.tr-map-t em{font-style:normal;font-weight:480;font-size:13.5px;color:var(--t2);margin-top:8px}
+
+.tr-ex .tr-lvl{margin-right:2px}
+
+/* подходы и повторы */
+.tr-dose,.tr-facts{display:flex;gap:8px}
+.tr-dose>div,.tr-facts>div{flex:1;min-width:0;padding:12px 12px 13px;border-radius:var(--r-m);background:var(--s2);box-shadow:var(--shadow-obj);display:flex;flex-direction:column;gap:3px}
+.tr-dose span,.tr-facts span{font-weight:500;font-size:12.5px;color:var(--t3);line-height:1.25}
+.tr-dose b{font-weight:600;font-size:15px;line-height:1.25;letter-spacing:-.01em}
+.tr-dose .is-rest{flex:0 0 78px}
+.tr-facts>div{align-items:flex-start;justify-content:space-between;min-height:68px}
+.tr-facts b{font-weight:640;font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.tr-facts .tr-lvl{height:24px}
+.tr-facts .tr-lvl i{width:8px;height:8px}
+
+/* техника и ошибки */
+.tr-steps,.tr-errs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.tr-steps li{display:flex;gap:14px;align-items:flex-start}
+.tr-steps i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--t1);color:var(--bg);font-style:normal;font-weight:600;font-size:14px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.tr-steps p{margin:3px 0 0;font-size:16px;line-height:1.42}
+.tr-errs{gap:10px}
+.tr-errs li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;line-height:1.4}
+.tr-errs svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--alert,#C8371F)}
+.tr-tip{display:flex;gap:12px;align-items:flex-start;margin:0;padding:14px 16px;border-radius:var(--r-m);background:var(--s1);font-weight:500;font-size:14.5px;line-height:1.4;color:var(--t1)}
+.tr-tip svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--t2)}
+.tr-broken{margin-top:14px;font-size:14px;gap:8px;text-align:left;line-height:1.3;justify-content:flex-start;padding:0 4px}
+.tr-broken svg{width:18px;height:18px}
+
+.tr-next{font-weight:560;font-size:12.5px;padding:4px 10px;border-radius:99px;background:var(--y);color:var(--on-y)}
+
+/* режим тренировки */
+.tr-wk-h{display:flex;flex-direction:column;gap:6px}
+.tr-wk-h>div{display:flex;align-items:baseline;justify-content:space-between}
+.tr-wk-h b{font-variant-numeric:tabular-nums}
+.tr-wxs{display:flex;flex-direction:column;gap:10px}
+.tr-wx{padding:14px 14px 14px 16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);transition:opacity .25s}
+.tr-wx.is-done{background:var(--s1);box-shadow:none}
+.tr-wx.is-done .tr-wx-h b{color:var(--t2)}
+.tr-wx-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;text-align:left;color:var(--t1)}
+.tr-wx-h>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tr-wx-h b{font-weight:600;font-size:16.5px;letter-spacing:-.012em;line-height:1.25}
+.tr-wx-h span span{font-weight:480;font-size:13.5px;color:var(--t2)}
+.tr-wx-h svg{flex:none;width:20px;height:20px;color:var(--t4);margin-top:2px}
+.tr-sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tr-set{min-width:48px;height:48px;padding:0 14px;border-radius:24px;background:var(--bg);color:var(--t1);font-weight:600;font-size:16px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line-2);transition:transform .2s var(--e-out),background .15s;font-variant-numeric:tabular-nums}
+.tr-set.is-down{transform:scale(.92)}
+.tr-set.is-on{background:var(--t1);color:var(--bg);box-shadow:none}
+.tr-set svg{width:20px;height:20px}
+.tr-rest{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"t more skip" "bar bar bar";align-items:center;gap:10px 8px}
+.tr-rest-t{grid-area:t;display:flex;align-items:baseline;gap:10px}
+.tr-rest-t span{font-weight:520;font-size:14px;color:var(--t2)}
+.tr-rest-t b{font-weight:640;font-size:30px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.tr-rest .tr-bar{grid-area:bar;margin:0}
+.tr-rest .tr-bar i{transition:transform .25s linear}
+.tr-rest .btn{margin:0;min-height:44px}
+
+/* итог тренировки */
+.tr-fin{display:flex;flex-direction:column;justify-content:center}
+.tr-fin-c{padding:calc(var(--sat,0px) + 40px) var(--pad) 24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.tr-fin-ok{width:72px;height:72px;border-radius:50%;background:var(--y);color:var(--on-y);display:grid;place-items:center;margin-bottom:14px;box-shadow:var(--shadow-card);animation:tr-pop .5s var(--e-out) both}
+.tr-fin-ok svg{width:34px;height:34px}
+.tr-fin .tr-facts{width:100%;margin-top:18px}
+.tr-fin .tr-pp{width:100%}
+@keyframes tr-pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tr-fin-ok{animation:none}}

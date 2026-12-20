@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#F1F1EE">
+<title>Atletica — сказать клубу</title>
+<link rel="preload" href="../fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Onest";font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest";font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+20BD,U+2122,U+2212}
+:root{--y:#FDDF40;--ink:#141310;--bg:#F1F1EE;--s2:#FFFFFF;--s3:#E6E6E1;--t1:#141310;--t2:#595953;--t3:#6A6A64;--line:rgba(20,19,16,.08);--line-2:rgba(20,19,16,.16);--alert:#C2452B;
+  --shadow:0 0 0 1px rgba(20,19,16,.035),0 1px 2px rgba(40,40,34,.05),0 10px 24px -14px rgba(40,40,34,.22)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);color:var(--t1);font-family:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100dvh;font-weight:500;font-size:16px;line-height:1.4;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:none;outline:none}
+button{cursor:pointer;padding:0}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 20px calc(env(safe-area-inset-bottom,0px) + 120px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top .logo{display:block;color:var(--ink)}.top .logo svg{height:20px;display:block}
+.place{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px 0 10px;border-radius:17px;background:var(--y);font-weight:600;font-size:14.5px;max-width:64%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.place svg{flex:none;width:16px;height:16px}
+h1{font-weight:680;font-size:30px;line-height:1.1;letter-spacing:-.03em;margin-top:28px;text-wrap:balance}
+.lede{color:var(--t2);font-size:15.5px;margin-top:10px;text-wrap:pretty}
+h2{font-weight:600;font-size:15px;margin:24px 0 10px;display:flex;align-items:baseline;gap:8px}
+h2 span{font-weight:480;font-size:13px;color:var(--t3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:42px;padding:0 15px;border-radius:12px;background:var(--s2);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:540;font-size:15px;transition:transform .15s,background .15s,color .15s}
+.chip:active{transform:scale(.95)}
+.chip[aria-checked="true"]{background:var(--ink);color:#fff;box-shadow:none}
+.field{display:block;border-radius:16px;background:var(--s2);box-shadow:inset 0 0 0 1.5px var(--line);padding:14px 16px;transition:box-shadow .15s}
+.field:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.field textarea{display:block;width:100%;min-height:84px;resize:none;font-size:16px;font-weight:480;line-height:1.42}
+.field input{display:block;width:100%;height:28px;font-size:16px;font-weight:520}
+::placeholder{color:var(--t3)}
+.tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tips:empty{display:none}
+.tip{height:32px;padding:0 12px;border-radius:16px;background:var(--s3);font-weight:520;font-size:13.5px}
+.ph{display:flex;gap:10px;margin-top:12px}
+.th{position:relative;flex:none;width:84px;height:84px;border-radius:16px;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th i{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;background:rgba(15,14,12,.72);color:#fff;display:grid;place-items:center;font-style:normal;font-size:14px;line-height:1}
+.add{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:16px;font-weight:560;font-size:15.5px;box-shadow:inset 0 0 0 1.5px var(--line-2)}
+.th~.add{height:84px;flex-direction:column;gap:4px;font-size:13.5px}
+.add svg{width:24px;height:24px}
+.who{display:grid;gap:8px}
+.note{color:var(--t3);font-size:13px;margin-top:10px;line-height:1.4}
+.foot{position:fixed;left:0;right:0;bottom:0;padding:12px 20px calc(max(env(safe-area-inset-bottom,0px),12px) + 4px);background:linear-gradient(to top,var(--bg) 78%,transparent)}
+.foot>div{max-width:480px;margin:0 auto}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:16px;background:var(--ink);color:#fff;font-weight:620;font-size:17px;transition:transform .15s,opacity .15s}
+.btn:active{transform:scale(.975)}
+.btn[disabled]{background:#D5D5CF;color:var(--t3)}
+.btn.is-busy{color:transparent;position:relative;pointer-events:none}
+.btn.is-busy::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2.5px solid #fff;border-top-color:transparent;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{color:var(--alert);font-size:14px;text-align:center;margin-bottom:10px;min-height:0}
+.done{display:none;padding-top:10vh}
+.done .ok{width:68px;height:68px;border-radius:50%;background:var(--y);display:grid;place-items:center}
+.done .ok svg{width:34px;height:34px}
+.done h1{margin-top:24px}
+.steps{list-style:none;padding:0;margin-top:26px;background:var(--s2);border-radius:22px;box-shadow:var(--shadow);counter-reset:n}
+.steps li{counter-increment:n;position:relative;padding:14px 16px 14px 56px}
+.steps li+li{border-top:1px solid var(--line)}
+.steps li::before{content:counter(n);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--s3);font-weight:620;font-size:14px;display:grid;place-items:center}
+.steps b{display:block;font-weight:580}
+.steps span{display:block;font-size:13.5px;color:var(--t2);font-weight:480}
+.app{display:flex;align-items:center;gap:12px;margin-top:22px;padding:14px 16px;border-radius:22px;background:var(--s2);box-shadow:var(--shadow);text-decoration:none;color:inherit}
+.app img{width:44px;height:44px;border-radius:11px;flex:none}
+.app b{display:block;font-weight:600}
+.app span{display:block;font-size:13.5px;color:var(--t2);font-weight:480}
+.again{display:block;margin:18px auto 0;font-weight:560;font-size:15px;color:var(--t2);padding:10px}
+body.is-done .form,body.is-done .foot{display:none}
+body.is-done .done{display:block}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <span class="logo" id="logo"></span>
+    <span class="place" id="place" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.500C5 14.900 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span id="placeT"></span></span>
+  </div>
+
+  <div class="form">
+    <h1>Что-то не так? Скажите нам</h1>
+    <p class="lede">Минута — и управляющий клуба узнает. Без регистрации, можно анонимно.</p>
+
+    <div id="clubPick" hidden>
+      <h2>Клуб</h2>
+      <div class="chips" id="clubs" role="radiogroup"></div>
+    </div>
+    <div id="zonePick" hidden>
+      <h2>Где именно</h2>
+      <div class="chips" id="zones" role="radiogroup"></div>
+    </div>
+
+    <h2>О чём</h2>
+    <div class="chips" id="cats" role="radiogroup"></div>
+
+    <h2>Подробности <span>можно не писать</span></h2>
+    <label class="field"><textarea id="text" rows="3" maxlength="800" placeholder="Напишите своими словами"></textarea></label>
+    <div class="tips" id="tips"></div>
+    <div class="ph" id="ph"></div>
+    <input type="file" accept="image/*" hidden id="file">
+
+    <h2>Хотите ответ? <span>необязательно</span></h2>
+    <div class="who">
+      <label class="field"><input id="name" type="text" autocomplete="given-name" maxlength="40" placeholder="Имя"></label>
+      <label class="field"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Телефон"></label>
+    </div>
+    <p class="note">Оставьте поля пустыми, и замечание уйдёт анонимно. Телефон нужен только чтобы управляющий мог ответить.</p>
+  </div>
+
+  <div class="done" id="done">
+    <span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#141310" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>
+    <h1>Спасибо. Передали управляющему</h1>
+    <p class="lede" id="doneT"></p>
+    <ol class="steps">
+      <li><b>Управляющий уже видит замечание</b><span>Оно пришло ему в кабинет в ту же секунду.</span></li>
+      <li><b>Возьмёт в работу</b><span id="doneA">Если оставили телефон, вам ответят.</span></li>
+    </ol>
+    <a class="app" href="../"><img src="../pwa/icon-192.png" alt="" onerror="this.remove()"><span><b>Открыть приложение Atletica</b><span>Пропуск, запись, пауза абонемента и ответы клуба</span></span></a>
+    <button class="again" id="again">Написать ещё одно</button>
+  </div>
+</main>
+<div class="foot"><div><p class="err" id="err"></p><button class="btn" id="send" disabled>Отправить</button></div></div>
+
+<script type="module">
+import { CLUBS } from '../data/club.js';
+import { pub } from '../js/data/relay.js';
+import { logo } from '../js/core/brand.js';
+document.getElementById('logo').innerHTML = logo('word');
+
+const ZONES = ['Тренажёрный зал', 'Раздевалка', 'Душевые', 'Туалет', 'Ресепшен', 'Групповой зал', 'Другое'];
+const ZONE_ID = { gym: 'Тренажёрный зал', locker: 'Раздевалка', shower: 'Душевые', wc: 'Туалет', desk: 'Ресепшен', group: 'Групповой зал', other: 'Другое' };
+const CATS = [
+  { t: 'Чистота', ph: 'Например: в раздевалке не убрано у шкафчиков', tips: ['Не убрано', 'Нет мыла или бумаги', 'Неприятный запах', 'Мокрый пол'] },
+  { t: 'Сломан тренажёр', ph: 'Какой тренажёр и что с ним', tips: ['Не работает экран', 'Порван трос', 'Шатается', 'Нет фиксатора'] },
+  { t: 'Вода', ph: 'Например: в душе нет горячей воды', tips: ['Нет горячей воды', 'Нет воды совсем', 'Слабый напор', 'Пустой кулер'] },
+  { t: 'Духота, холод', ph: 'Где именно душно или холодно', tips: ['Душно', 'Холодно', 'Не работает кондиционер'] },
+  { t: 'Персонал', ph: 'Что произошло. Можно и поблагодарить', tips: ['Хочу поблагодарить', 'Грубо ответили', 'Не было тренера в зале'] },
+  { t: 'Предложение', ph: 'Что добавить или поменять в клубе', tips: ['Добавить тренажёр', 'Изменить расписание', 'Музыка в зале'] },
+  { t: 'Другое', ph: 'Напишите своими словами', tips: [] },
+];
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const q = new URLSearchParams(location.search);
+const zq = (q.get('zone') || '').trim();
+const st = {
+  club: CLUBS.find(c => c.id === q.get('club'))?.id || '',
+  zone: ZONE_ID[zq] || ZONES.find(z => z.toLowerCase() === zq.toLowerCase()) || zq.slice(0, 40),
+  side: q.get('side') === 'women' ? 'women' : q.get('side') === 'men' ? 'men' : '',
+  cat: '', photos: [], busy: false,
+};
+const fixedClub = !!st.club, fixedZone = !!st.zone;
+const clubOf = id => CLUBS.find(c => c.id === id);
+const CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 8.2c0-.9.7-1.6 1.6-1.6h2.4l1.5-2.2h6l1.5 2.2h2.4c.9 0 1.6.7 1.6 1.6v9.7c0 .9-.7 1.6-1.6 1.6H5.1c-.9 0-1.6-.7-1.6-1.6z"/><circle cx="12" cy="12.9" r="3.7"/></svg>';
+
+function paint() {
+  const c = clubOf(st.club);
+  $('place').hidden = !(fixedClub || fixedZone);
+  $('placeT').textContent = [fixedClub && c ? c.short : '', fixedZone ? st.zone : ''].filter(Boolean).join(' · ');
+  $('clubPick').hidden = fixedClub; $('zonePick').hidden = fixedZone;
+  $('clubs').innerHTML = CLUBS.map(x => `<button class="chip" role="radio" aria-checked="${x.id === st.club}" data-club="${x.id}">${esc(x.short)}</button>`).join('');
+  $('zones').innerHTML = ZONES.map(z => `<button class="chip" role="radio" aria-checked="${z === st.zone}" data-zone="${esc(z)}">${esc(z)}</button>`).join('');
+  $('cats').innerHTML = CATS.map(x => `<button class="chip" role="radio" aria-checked="${x.t === st.cat}" data-cat="${esc(x.t)}">${esc(x.t)}</button>`).join('');
+  const cat = CATS.find(x => x.t === st.cat);
+  $('text').placeholder = cat ? cat.ph : 'Напишите своими словами';
+  $('tips').innerHTML = (cat?.tips || []).map(t => `<button class="tip" data-tip>${esc(t)}</button>`).join('');
+  $('ph').innerHTML = st.photos.map((u, i) => `<button class="th" data-rm="${i}" aria-label="Убрать фото"><img src="${u}" alt=""><i>✕</i></button>`).join('')
+    + (st.photos.length < 2 ? `<button class="add" data-add>${CAMERA}<span>${st.photos.length ? 'Ещё фото' : 'Приложить фото'}</span></button>` : '');
+  ready();
+}
+function ready() { $('send').disabled = !(st.club && (st.cat || $('text').value.trim().length > 2 || st.photos.length)); $('err').textContent = ''; }
+
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      let out = '';
+      for (const [side, qy] of [[1000, .6], [800, .5], [640, .45], [480, .4]]) {
+        const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+        out = c.toDataURL('image/jpeg', qy);
+        if (out.length <= 160000) break;
+      }
+      URL.revokeObjectURL(url); res(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.club) { st.club = b.dataset.club; paint(); }
+  else if (b.dataset.zone) { st.zone = st.zone === b.dataset.zone ? '' : b.dataset.zone; paint(); }
+  else if (b.dataset.cat) { st.cat = st.cat === b.dataset.cat ? '' : b.dataset.cat; paint(); }
+  else if ('tip' in b.dataset) { const ta = $('text'), t = b.textContent; ta.value = ta.value.trim() ? `${ta.value.trim().replace(/[.,;]$/, '')}. ${t}` : t; ready(); }
+  else if ('add' in b.dataset) $('file').click();
+  else if (b.dataset.rm) { st.photos.splice(+b.dataset.rm, 1); paint(); }
+});
+$('text').addEventListener('input', ready);
+$('file').addEventListener('change', async () => {
+  const f = [...$('file').files].find(x => /^image\//.test(x.type)); $('file').value = '';
+  if (!f) return;
+  try { const u = await shrink(f); if (st.photos.length < 2) st.photos.push(u); paint(); } catch { $('err').textContent = 'Не получилось открыть фото'; }
+});
+$('send').addEventListener('click', async () => {
+  if (st.busy) return; st.busy = true; $('send').classList.add('is-busy'); $('err').textContent = '';
+  const c = clubOf(st.club), name = $('name').value.trim(), phone = $('phone').value.trim();
+  const two = st.photos.length > 1 && st.photos[0].length + st.photos[1].length <= 190000;
+  const id = Math.random().toString(36).slice(2, 8);
+  const ok = await pub('fb/' + id, {
+    id, t: new Date().toISOString(), club: c.id, clubName: c.short, zone: st.zone, cat: st.cat, text: $('text').value.trim(),
+    photo: st.photos[0] || '', photo2: two ? st.photos[1] : '', from: name || phone ? { name, phone } : null, src: 'qr', side: st.side,
+  }, { retain: true });
+  st.busy = false; $('send').classList.remove('is-busy');
+  if (!ok) { $('err').textContent = 'Нет связи. Проверьте интернет и нажмите ещё раз — текст сохранён.'; return; }
+  $('doneT').textContent = `${c.short}${st.zone ? ', ' + st.zone.toLowerCase() : ''}${st.cat ? ': ' + st.cat.toLowerCase() : ''}.`;
+  $('doneA').textContent = phone ? 'Управляющий ответит вам по телефону, который вы оставили.' : 'Вы написали анонимно. Чтобы видеть ответ клуба, пишите из приложения.';
+  document.body.classList.add('is-done'); scrollTo(0, 0);
+});
+$('again').addEventListener('click', () => { st.cat = ''; st.photos = []; $('text').value = ''; document.body.classList.remove('is-done'); paint(); });
+paint();
+</script>
+</body>
+</html>
