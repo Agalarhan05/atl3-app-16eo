@@ -1,5 +1,5 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "c8c67112777d";
+const VERSION = "3c92876f859c";
 const CACHE = 'atl3-app-' + VERSION;
 const FILES = [
   "index.html",
@@ -19,6 +19,7 @@ const FILES = [
   "css/kit.css",
   "css/pass.css",
   "css/profile.css",
+  "css/review.css",
   "css/screens.css",
   "css/status.css",
   "css/train.css",
@@ -205,6 +206,7 @@ const FILES = [
   "js/screens/membership.js",
   "js/screens/pass.js",
   "js/screens/profile.js",
+  "js/screens/review.js",
   "js/screens/routes.js",
   "js/screens/status.js",
   "js/screens/today.js",

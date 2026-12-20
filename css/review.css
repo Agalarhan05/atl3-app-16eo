@@ -1,0 +1,50 @@
+/* «Отзыв о тренере»: одна главная вещь на экране — пять звёзд. Остальное тихое и появляется после оценки. */
+.rv-who{display:flex;align-items:center;gap:14px;margin-top:6px}
+.rv-ph{flex:none;width:72px;height:84px;border-radius:20px;overflow:hidden;display:grid;place-items:center;background:var(--y);color:var(--on-y);font-weight:700;font-size:28px;box-shadow:var(--shadow-obj)}
+.rv-ph .ph{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.rv-who-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rv-who-t small{font-size:13px;color:var(--t3)}
+.rv-who-t b{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.rv-who-t span{font-size:14px;color:var(--t2);line-height:1.3}
+
+.rv-rate{margin-top:22px;padding:22px 12px 16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);text-align:center}
+.rv-stars{display:flex;justify-content:center;gap:4px}
+.rv-st{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.rv-st svg{width:46px;height:46px;fill:transparent;stroke:var(--t4,#C9C4B8);stroke-width:1.5;transition:fill .18s,stroke .18s,transform .18s}
+.rv-st:active svg{transform:scale(.86)}
+.rv-st.is-on svg{fill:var(--y);stroke:#141310;stroke-width:1.3}
+.rv-st.pop svg{animation:rvPop .46s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(var(--i) * 55ms)}
+@keyframes rvPop{0%{transform:scale(.4) rotate(-18deg)}60%{transform:scale(1.18) rotate(4deg)}100%{transform:none}}
+.rv-word{margin-top:10px;font-size:15px;color:var(--t3);min-height:1.3em}
+.rv-word.is-set{font-size:20px;font-weight:680;letter-spacing:-.02em;color:var(--t1)}
+
+.rv-sec{margin-top:24px}
+.rv-h{font-size:17px;font-weight:660;letter-spacing:-.02em;margin-bottom:12px}
+.rv-h span{font-weight:480;font-size:13.5px;color:var(--t3);margin-left:6px}
+.rv-chips,.rv-again{display:flex;flex-wrap:wrap;gap:8px}
+.rv .chip.is-on{background:#141310;color:#fff;box-shadow:none}
+[data-more].is-in>*{animation:rvRise .42s cubic-bezier(.2,.8,.2,1) both}
+[data-more].is-in>*:nth-child(2){animation-delay:60ms}[data-more].is-in>*:nth-child(3){animation-delay:120ms}[data-more].is-in>*:nth-child(4){animation-delay:180ms}[data-more].is-in>*:nth-child(5){animation-delay:240ms}
+@keyframes rvRise{from{opacity:0;transform:translateY(14px)}}
+.rv-end{height:24px}
+
+.rv-sum{align-self:stretch;margin-top:6px;padding:16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj)}
+.rv-sum-s{display:flex;gap:4px}
+.rv-sum-s i{display:block;width:30px;height:30px}
+.rv-sum-s svg{width:100%;height:100%;fill:transparent;stroke:var(--t4,#C9C4B8);stroke-width:1.5}
+.rv-sum-s .is-on svg{fill:var(--y);stroke:#141310;animation:rvPop .46s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(var(--i) * 70ms + 300ms)}
+.rv-sum p{margin-top:10px;font-size:14.5px;color:var(--t2);line-height:1.35}
+
+/* карточка на главной */
+.rv-home{margin-top:16px}
+.rv-hc{padding:14px 14px 12px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj)}
+.rv-hc-t{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.rv-hc-ph{flex:none;width:44px;height:44px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:var(--y);color:var(--on-y);font-weight:700}
+.rv-hc-ph .ph{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.rv-hc-t b{display:block;font-size:16.5px;font-weight:660;letter-spacing:-.02em}
+.rv-hc-t small{display:block;margin-top:1px;font-size:13.5px;color:var(--t3)}
+.rv-hc-s{display:flex;justify-content:space-between;margin-top:8px;padding:0 2px}
+.rv-hc-s .rv-st{width:52px;height:48px}
+.rv-hc-s .rv-st svg{width:38px;height:38px}
+@media (prefers-reduced-motion:reduce){.rv-st.pop svg,.rv-sum-s .is-on svg,[data-more].is-in>*{animation:none}}
+.sec.rv-rate{margin-left:var(--pad);margin-right:var(--pad);padding:22px 8px 16px}

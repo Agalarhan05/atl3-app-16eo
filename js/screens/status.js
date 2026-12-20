@@ -137,6 +137,20 @@ sub('ann/+', a => {
   store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: 'news', title: a.title, text: a.text || '', go: null, read: false }); });
   haptic('light'); banner({ title: a.title, body: a.text || '' }, '', 'notes');
 });
+// личные уведомления по сценариям (отзыв о тренере, напоминание, абонемент…): запись в ленте, всплывающая плашка, переход по нажатию
+const NT_SET = { review: 'review', review3: 'review', remind: 'remind', waitlist: 'remind', moved: 'remind', pass: 'pass', freeze: 'pass', pack: 'pass', miss: 'motive', challenge: 'motive', birthday: 'motive' };
+const NT_NOTE = { review: 'support', review3: 'support', remind: 'booking', waitlist: 'booking', moved: 'booking', pass: 'pass', freeze: 'pass', pack: 'pass', miss: 'club', challenge: 'club', birthday: 'news' };
+sub('nt/+', a => {
+  if (!a?.id || !a.title || !me()) return;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('atletica3.nt') || '[]'); } catch { }
+  if (seen.includes(a.id)) return;
+  try { localStorage.setItem('atletica3.nt', JSON.stringify([a.id, ...seen].slice(0, 80))); } catch { }
+  if ((a.club && a.club !== myClub().id) || Date.now() - new Date(a.t).getTime() > 6 * 3600e3) return;
+  const set = store.get().settings || {}, key = NT_SET[a.kind];
+  if (set.push === false || (key && set[key] === false)) return;   // клиент выключил эту категорию
+  store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: NT_NOTE[a.kind] || 'news', title: a.title, text: a.text || '', go: a.go || null, read: false }); });
+  haptic('light'); banner({ title: a.title, body: a.text || '' }, '', a.go || 'notes');
+});
 store.sub(badge); badge(); syncIcon();
 if (canPush() && Notification.permission === 'granted') subscribe().catch(() => { });
 try {

@@ -27,7 +27,7 @@ export const DEFAULTS = {
   goal: 3,               // тренировок в неделю, человек ставит сам
   routeApp: null,        // чем человек строит маршрут
   chat: [],              // разговор с онлайн-помощником [{who:'me'|'a', text, chips?, t}]
-  settings: { push: true, haptics: true, remind: true, crowd: true, news: true, autoPass: true },
+  settings: { push: true, haptics: true, remind: true, review: true, pass: true, motive: true, crowd: true, news: true, autoPass: true },
   secret: Math.random().toString(36).slice(2, 10),
   flags: {},             // мелочи интерфейса: что уже показывали
 };

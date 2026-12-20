@@ -109,6 +109,9 @@ screen('profile', ctx => {
 screen('settings', ctx => {
   const KINDS = [
     { k: 'remind', ic: 'calendar-check', title: 'Записи и напоминания', sub: 'Подтверждение записи и напоминание перед занятием' },
+    { k: 'review', ic: 'star', title: 'Отзывы о тренировках', sub: 'Вопрос «как прошла тренировка» после занятия с тренером' },
+    { k: 'pass', ic: 'qr', title: 'Абонемент и заморозка', sub: 'Когда заканчивается абонемент, пакет или заморозка' },
+    { k: 'motive', ic: 'target', title: 'Цели и поддержка', sub: 'Вызов месяца, достижения, давно не были' },
     { k: 'crowd', ic: 'users', title: 'Загруженность зала', sub: 'Когда в вашем зале становится свободнее' },
     { k: 'news', ic: 'bell', title: 'Новости клуба', sub: 'Что нового в клубах Atletica' },
   ];
@@ -119,7 +122,7 @@ screen('settings', ctx => {
       body: `<div class="st">
         <section class="sec st-first">${group([row({ ic: 'bell', title: 'Присылать уведомления', sub: st.push ? 'Выберите ниже, о чём именно' : 'Сейчас приложение молчит', right: sw(st.push, 'push', 'Присылать уведомления') })])}</section>
         <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">О чём</h2></div>
-          ${group(KINDS.map(x => row({ ic: x.ic, title: x.title, sub: x.sub, right: sw(st.push && st[x.k], 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${st.push ? '' : 'aria-disabled="true"'}`) })))}
+          ${group(KINDS.map(x => row({ ic: x.ic, title: x.title, sub: x.sub, right: sw(st.push && st[x.k] !== false, 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${st.push ? '' : 'aria-disabled="true"'}`) })))}
           <p class="hint st-hint">${esc(typo(st.push ? 'Всё, что пришло, остаётся в разделе «Уведомления» на главной: колокольчик справа вверху.' : 'Включите уведомления, чтобы выбрать, какие присылать.'))}</p>
         </section>
       </div>`,

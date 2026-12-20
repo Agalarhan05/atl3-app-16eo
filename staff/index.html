@@ -93,6 +93,50 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 .foot{margin-top:34px;font-size:12.5px;color:var(--t3);line-height:1.5}
 .foot a{color:var(--t2)}
 @media (max-width:560px){.fb{grid-template-columns:1fr}.fb-ph,.fb-no{width:100%;height:170px}.fx-row{flex-direction:column;gap:3px}}
+
+/* сценарии уведомлений и отзывы о тренерах */
+.lead{color:var(--t2);font-size:14.5px;line-height:1.45;margin:-6px 0 14px;max-width:760px}
+.sc-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.sc-top select{padding:10px 12px;border-radius:12px;background:var(--p2);color:var(--t1);font-size:14.5px}
+.sc-top .devs{color:var(--t3);font-size:13px}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:14px}
+.sc{background:var(--p);border-radius:var(--r);padding:14px;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;gap:10px}
+.sc.is-main{box-shadow:inset 0 0 0 1.5px var(--y)}
+.sc-when{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;font-weight:620}
+.sc-when i{width:7px;height:7px;border-radius:50%;background:var(--y);flex:none}
+.sc-ph{background:#2B2B28;border-radius:14px;padding:11px 12px;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.sc-ph .ic{width:34px;height:34px;border-radius:9px;background:var(--y);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:17px}
+.sc-ph small{display:flex;justify-content:space-between;color:var(--t3);font-size:11.5px;letter-spacing:.03em;text-transform:uppercase}
+.sc-ph b{display:block;font-size:14.5px;font-weight:640;line-height:1.25;margin-top:1px}
+.sc-ph span{display:block;font-size:13.5px;color:var(--t2);line-height:1.3;margin-top:2px}
+.sc-b{display:flex;align-items:center;gap:10px;margin-top:auto}
+.sc-b em{font-style:normal;font-size:12.5px;color:var(--t3);flex:1;line-height:1.3}
+.sc-b button{padding:9px 14px;border-radius:11px;background:var(--p2);color:var(--t1);font-weight:640;font-size:14px;white-space:nowrap;transition:.2s}
+.sc.is-main .sc-b button,.sc-b button:hover{background:var(--y);color:var(--ink)}
+.sc.is-sent .sc-b button{background:var(--ok);color:var(--ink)}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:34px}
+.rules span{padding:8px 12px;border-radius:999px;background:var(--p);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--t2)}
+.rv-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:12px}
+.rv-t{background:var(--p);border-radius:var(--r);padding:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.rv-t.is-low{box-shadow:inset 0 0 0 1.5px #E5695B}
+.rv-t b{font-size:15.5px;font-weight:640;display:block}
+.rv-t .num{font-size:34px;font-weight:720;letter-spacing:-.03em;line-height:1.1;margin-top:6px;color:var(--y)}
+.rv-t .num small{font-size:13px;color:var(--t3);font-weight:500;letter-spacing:0;margin-left:6px}
+.rv-t .bar{display:flex;gap:3px;margin-top:8px}
+.rv-t .bar i{height:5px;border-radius:3px;background:var(--p2);flex:1}
+.rv-t .bar i.on{background:var(--y)}
+.rv-list{display:grid;gap:10px;margin-bottom:34px}
+.rv{background:var(--p);border-radius:var(--r);padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:6px}
+.rv.is-low{box-shadow:inset 0 0 0 1.5px #E5695B}
+.rv-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rv-h .st{color:var(--y);letter-spacing:2px;font-size:16px}
+.rv-h .st s{color:var(--p2);text-decoration:none}
+.rv-h time{margin-left:auto;color:var(--t3);font-size:12.5px}
+.rv-tags{display:flex;flex-wrap:wrap;gap:6px}
+.rv-tags span{padding:4px 9px;border-radius:999px;background:var(--p2);font-size:12.5px;color:var(--t2)}
+.rv p{font-size:14.5px;line-height:1.4}
+.rv .who{font-size:12.5px;color:var(--t3)}
+.rv-empty{color:var(--t3);font-size:14px;padding:16px;background:var(--p);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:34px}
 </style>
 </head>
 <body>
@@ -110,6 +154,7 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
     <span class="link" id="link"><i></i><span>нет связи</span></span>
   </header>
 
+  <p class="lead" style="margin:0 0 4px"><a href="#sch">Сценарии уведомлений</a> · <a href="#rvh">Отзывы о тренерах</a> · <a href="#fbh">Замечания посетителей</a></p>
   <h2>Перебои</h2>
   <div class="clubs" id="clubs"></div>
 
@@ -122,6 +167,16 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
     <div class="ann-row"><span class="devs" id="annHint">Придёт уведомлением на телефон и останется в ленте приложения</span><span class="sp"></span><button class="send" id="annSend">Отправить</button></div>
     <div id="annLog"></div>
   </section>
+
+  <h2 id="sch">Уведомления клиенту: сценарии</h2>
+  <p class="lead">Эти уведомления система отправляет сама, по событию. Кнопка «Отправить сейчас» нужна, чтобы показать, как оно выглядит на телефоне клиента: приходит на экран, остаётся в ленте, по нажатию открывает нужный раздел.</p>
+  <div class="sc-top"><select id="scClub" aria-label="Клуб"><option value="beybulatova">Бейбулатова</option><option value="etazhi">«Этажи»</option><option value="mirkato">«Миркато»</option></select><select id="scSide" aria-label="Зал"><option value="men">мужской зал</option><option value="women">женский зал</option></select><select id="scTr" aria-label="Тренер"></select><span class="devs" id="scDevs"></span></div>
+  <div class="sc-grid" id="scGrid"></div>
+  <div class="rules"><span>не больше двух уведомлений в день</span><span>тишина с 22:00 до 09:00</span><span>клиент сам выключает любую категорию в приложении</span><span>оценка 1–3 сразу видна управляющему</span><span>тренер видит оценку без имени клиента</span></div>
+
+  <h2 id="rvh">Отзывы о тренерах</h2>
+  <div class="rv-sum" id="rvSum"></div>
+  <div id="rvList"></div>
 
   <h2 id="fbh">Замечания посетителей</h2>
   <div class="cols" id="inbox"></div>
@@ -193,7 +248,7 @@ $('#clubs').addEventListener('change', e => {
   if (v) { v.note = inp.value.trim(); commit('Комментарий обновлён у посетителей'); }
 });
 sub('state', s => { if (s && s.t > state.t) { state = s; save('atl3.staff.state', state); paint(); } });
-sub('push/+', o => { if (o?.dev) { devs[o.dev] = o.club; paint(); } });
+sub('push/+', o => { if (o?.dev) { devs[o.dev] = o.club; paint(); try { paintSc(); } catch { } } });
 
 /* ───────── замечания ───────── */
 const ST = [['seen', 'Принято'], ['work', 'В работе'], ['done', 'Исправлено']];
@@ -246,6 +301,58 @@ $('#annSend').addEventListener('click', () => {
   pub('ann/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи'); anns.unshift(a); anns = anns.slice(0, 10); save('atl3.staff.ann', anns); $('#annTitle').value = ''; $('#annText').value = ''; paintAnn(); toast('Объявление ушло посетителям'); });
 });
 paintAnn();
+
+
+/* ───────── сценарии уведомлений ───────── */
+import { TRAINERS } from '../data/club.js';
+const SC = [
+  { k: 'review', main: 1, when: 'через 3 часа после персональной тренировки', title: tr => `${tr}: как прошла тренировка?`, text: () => 'Оцените занятие. Это займёт 10 секунд.', go: id => 'review:' + id, why: 'Каждая тренировка получает оценку, пока впечатление свежее' },
+  { k: 'review3', main: 1, when: 'после третьей тренировки с тренером', title: tr => `Три тренировки позади. Как вам тренер ${tr}?`, text: () => 'Напишите замечания и пожелания. Их увидит управляющий клуба.', go: id => 'review:' + id + '.3', why: 'Развёрнутый отзыв: остаётся ли клиент с тренером и что изменить' },
+  { k: 'remind', when: 'за 2 часа до тренировки', title: tr => 'Сегодня тренировка в 17:00', text: tr => `Тренер ${tr} ждёт вас. Не получается прийти — отмените запись, время освободится.`, go: () => 'book', why: 'Меньше пропусков и пустых слотов у тренера' },
+  { k: 'moved', when: 'тренер перенёс или отменил тренировку', title: tr => `Тренер ${tr} перенёс тренировку`, text: () => 'Новое время — в ваших записях. Подтвердите или выберите другое.', go: () => 'book', why: 'Клиент узнаёт сразу, а не у стойки' },
+  { k: 'waitlist', when: 'в групповом занятии освободилось место', title: () => 'Освободилось место на занятии', text: () => 'Вы были в листе ожидания. Подтвердите запись, пока место свободно.', go: () => 'book', why: 'Зал заполняется сам, без звонков администратора' },
+  { k: 'pass', when: 'за 7 дней до конца абонемента', title: () => 'Абонемент заканчивается через 7 дней', text: () => 'Продлите в приложении, чтобы не прерывать тренировки.', go: () => 'pass', why: 'Продление без напоминаний менеджера' },
+  { k: 'pack', when: 'в пакете осталась одна тренировка с тренером', title: tr => 'Осталась одна тренировка в пакете', text: tr => `Чтобы не прерываться, продлите занятия с тренером ${tr}.`, go: () => 'trainers', why: 'Тренер не теряет клиента между пакетами' },
+  { k: 'freeze', when: 'за день до конца заморозки', title: () => 'Завтра заканчивается заморозка', text: () => 'С завтрашнего дня абонемент снова действует. Ждём вас в зале.', go: () => 'pass', why: 'Клиент возвращается в первый же день' },
+  { k: 'miss', when: '10 дней без визита', title: () => 'Давно вас не было в зале', text: () => 'Вернуться проще с короткой тренировки. Готовые программы — в приложении.', go: () => 'train', why: 'Возвращаем до того, как человек бросил' },
+  { k: 'challenge', when: 'до цели месяца осталась одна тренировка', title: () => 'До цели месяца одна тренировка', text: () => 'Ещё один визит — и вызов выполнен.', go: () => 'achieve', why: 'Лишний визит в конце месяца' },
+  { k: 'birthday', when: 'в день рождения клиента', title: () => 'С днём рождения!', text: () => 'Команда Atletica поздравляет вас. Сильных тренировок и хорошего дня.', go: () => 'notes', why: 'Внимание без участия менеджера' },
+];
+const scTrainers = () => TRAINERS.filter(t => t.clubId === $('#scClub').value && t.side === $('#scSide').value);
+const scTr = () => TRAINERS.find(t => t.id === $('#scTr').value) || scTrainers()[0] || { id: '', name: 'тренер' };
+function paintSc() {
+  const tr = scTr();
+  $('#scGrid').innerHTML = SC.map(x => `<article class="sc ${x.main ? 'is-main' : ''}" data-k="${x.k}"><div class="sc-when"><i></i>${esc(x.when)}</div>
+    <div class="sc-ph"><div class="ic">A</div><div><small><span>Atletica</span><span>сейчас</span></small><b>${esc(x.title(tr.name))}</b><span>${esc(x.text(tr.name))}</span></div></div>
+    <div class="sc-b"><em>${esc(x.why)}</em><button type="button">Отправить сейчас</button></div></article>`).join('');
+  const n = Object.values(devs).filter(c => c === $('#scClub').value).length;
+  $('#scDevs').textContent = n ? `телефонов с уведомлениями в этом клубе: ${n}` : 'открытое приложение получит уведомление сразу; на заблокированный экран — после «Включить уведомления» в приложении';
+}
+function fillTr() { const l = scTrainers(); $('#scTr').innerHTML = l.map(t => `<option value="${esc(t.id)}">${esc(t.name)}${t.role ? ' · ' + esc(String(t.role).toLowerCase().slice(0, 26)) : ''}</option>`).join(''); paintSc(); }
+$('#scClub').addEventListener('change', fillTr); $('#scSide').addEventListener('change', fillTr); $('#scTr').addEventListener('change', paintSc);
+$('#scGrid').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const card = b.closest('.sc'), x = SC.find(s => s.k === card.dataset.k), tr = scTr();
+  const a = { id: 'n' + Date.now().toString(36), kind: x.k, club: $('#scClub').value, title: x.title(tr.name), text: x.text(tr.name), go: x.go(tr.id), t: new Date().toISOString() };
+  pub('nt/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи'); card.classList.add('is-sent'); b.textContent = 'Отправлено'; toast('Уведомление ушло на телефон'); setTimeout(() => { card.classList.remove('is-sent'); b.textContent = 'Отправить сейчас'; }, 2600); });
+});
+fillTr();
+
+/* ───────── отзывы о тренерах ───────── */
+let rvs = load('atl3.staff.rv', {});
+const stars = n => '★'.repeat(n) + '<s>' + '★'.repeat(5 - n) + '</s>';
+const AGAIN = { yes: 'продолжит с этим тренером', think: 'пока думает', other: 'хочет другого тренера' };
+function paintRv() {
+  const list = Object.values(rvs).sort((a, b) => String(b.t).localeCompare(String(a.t)));
+  $('#rvh').textContent = list.length ? `Отзывы о тренерах · ${list.length}` : 'Отзывы о тренерах';
+  if (!list.length) { $('#rvSum').innerHTML = ''; $('#rvList').innerHTML = '<div class="rv-empty">Отзывов пока нет. Отправьте клиенту сценарий «как прошла тренировка» — оценка появится здесь через пару секунд.</div>'; return; }
+  const by = {}; for (const r of list) { const k = r.trainer?.id || r.trainer?.name; (by[k] ||= { name: r.trainer?.name || 'Тренер', club: r.clubName || CLUB_NAME[r.club] || '', a: [] }).a.push(+r.stars || 0); }
+  $('#rvSum').innerHTML = Object.values(by).map(t => { const avg = t.a.reduce((x, y) => x + y, 0) / t.a.length, low = t.a.filter(x => x <= 3).length; return `<div class="rv-t ${avg < 4 ? 'is-low' : ''}"><b>${esc(t.name)}</b><span class="who">${esc(t.club)}</span><div class="num">${avg.toFixed(1).replace('.', ',')}<small>${t.a.length} ${t.a.length === 1 ? 'оценка' : t.a.length < 5 ? 'оценки' : 'оценок'}${low ? ` · ниже 4: ${low}` : ''}</small></div><div class="bar">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(avg) ? 'on' : ''}"></i>`).join('')}</div></div>`; }).join('');
+  $('#rvList').innerHTML = '<div class="rv-list">' + list.slice(0, 12).map(r => `<article class="rv ${r.stars <= 3 ? 'is-low' : ''}"><div class="rv-h"><b>${esc(r.trainer?.name || 'Тренер')}</b><span class="st">${stars(Math.max(0, Math.min(5, +r.stars || 0)))}</span>${r.n === 3 ? '<span class="who">после 3-й тренировки</span>' : ''}<time>${esc(new Date(r.t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</time></div>
+    ${(r.tags || []).length ? `<div class="rv-tags">${r.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${r.text ? `<p>${esc(r.text)}</p>` : ''}${r.change ? `<p><span class="who">Что изменить:</span> ${esc(r.change)}</p>` : ''}
+    <span class="who">${esc([r.from?.name || 'Клиент', r.clubName || CLUB_NAME[r.club] || '', r.again ? AGAIN[r.again] : '', r.anon ? 'тренеру имя не показываем' : '', r.stars <= 3 ? 'нужно связаться с клиентом' : ''].filter(Boolean).join(' · '))}</span></article>`).join('') + '</div>';
+}
+sub('rv/+', r => { if (!r?.id || rvs[r.id]) return; rvs[r.id] = r; save('atl3.staff.rv', rvs); paintRv(); toast(`Новый отзыв: ${r.trainer?.name || 'тренер'}, ${r.stars} из 5`); });
+paintRv();
 
 setInterval(() => { const l = $('#link'), on = linked(); l.classList.toggle('is-on', on); l.lastElementChild.textContent = on ? 'на связи' : 'нет связи'; }, 800);
 paint(); paintInbox();

@@ -9,6 +9,7 @@ import { toast } from '../core/sheet.js';
 import { store, me, side, myClub, membership, hallStatus, statusLine, loadToday, loadWord, rhythm, todayFocus, hallLabel, now, untilWord, nextBooking, unread, clubHero, trainersFor, news, access, singleFor, priceFrom, hasClasses, classesOn, club, hhmm } from '../data/model.js';
 import { go } from './routes.js';
 import { outageLine, pushLine, enablePush } from './status.js';
+import { reviewCard, openReview } from './review.js';
 
 const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const days = n => plural(n, 'день', 'дня', 'дней');
@@ -134,6 +135,7 @@ function render(ctx, first) {
     <div class="sec ogl-sec ${ogNew ? 'is-in' : ''}">${og}</div>
     <div class="sec home-card" style="--gl:-${((performance.now() / 1000) % 9).toFixed(2)}s">${cardOf(m, st)}</div>
     ${cta}
+    ${reviewCard()}
     ${m && m.state !== 'expired' ? `<div class="sec" style="margin-top:20px">${pockets(m)}</div>` : ''}
     ${!m && !a.ok ? guestBlock(c) : ''}
     ${!m && a.ok ? `<div class="sec" style="margin-top:16px"><button class="btn btn-line" data-act="buy">Выбрать абонемент</button></div>` : ''}
@@ -167,7 +169,7 @@ screen('today', ctx => {
     guest: b => (b.classList.contains('is-off') ? toast('Гостевые визиты закончились') : go('guest')), cocktail: b => (b.classList.contains('is-off') ? toast('Коктейли по абонементу закончились') : go('cocktail')),
     club: () => go('club:' + myClub().id), bookings: () => go('bookings'), book: () => go('book'), trainers: () => go('trainers'), trainer: b => go('trainer:' + b.dataset.id),
     form: () => go('form'), news: b => go('news:' + b.dataset.id),
-    outage: () => go('outage'), pushon: () => enablePush(), train: () => go('train'), feedback: () => go('feedback'), feedbacks: () => go('feedbacks'),
+    outage: () => go('outage'), review: b => openReview(b.dataset.id, b.dataset.s), pushon: () => enablePush(), train: () => go('train'), feedback: () => go('feedback'), feedbacks: () => go('feedbacks'),
   });
   const quick = () => { const q = $('.quick-sec', ctx.el); if (q) q.outerHTML = quickBlock(); };
   onTrainMod = quick;
