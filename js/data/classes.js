@@ -117,3 +117,31 @@ const DEFAULT = {
 export const LEVEL_WORD = ['', 'лёгкая', 'спокойная', 'средняя', 'высокая', 'очень высокая'];
 /** Описание вида занятия по его названию */
 export const classInfo = title => KINDS.find(k => k.match.test(String(title || ''))) || DEFAULT;
+
+/* ───── оформление карточки: рисунок обложки, ход занятия, какие мышцы работают (общие сведения о виде тренировки) ───── */
+const LOOKS = [
+  { match: /сайкл|cycle|велотрен/i, art: 'spin', mood: 'power', flow: [['Разгон', 8], ['Подъёмы и ускорения', 42], ['Заминка', 10]], mus: [['quads', 'glutes', 'calves'], ['hams', 'abs']] },
+  { match: /интенсив|функционал|табата|кроссфит|hiit/i, art: 'pulse', mood: 'power', flow: [['Разминка', 10], ['Интервалы', 40], ['Заминка', 10]], mus: [['quads', 'glutes', 'abs'], ['delts', 'chest', 'hams', 'lats']] },
+  { match: /зумба|zumba/i, art: 'rhythm', mood: 'power', flow: [['Разогрев', 8], ['Связки под музыку', 44], ['Растяжка', 8]], mus: [['quads', 'calves', 'glutes'], ['abs', 'hams']] },
+  { match: /восточн|bellydance|танец живота/i, art: 'rhythm', mood: 'calm', flow: [['Разминка', 10], ['Движения и связка', 42], ['Растяжка', 8]], mus: [['abs', 'lower'], ['glutes', 'quads']] },
+  { match: /танц|dance|бачат|латин/i, art: 'rhythm', mood: 'power', flow: [['Разминка', 10], ['Связка под музыку', 42], ['Растяжка', 8]], mus: [['quads', 'calves', 'glutes'], ['abs', 'hams']] },
+  { match: /аэростретч|аэро-стретч|стретч|растяж/i, art: 'wave', mood: 'calm', flow: [['Разогрев', 10], ['Растяжка по зонам', 40], ['Расслабление', 10]], mus: [['hams', 'lower', 'lats'], ['delts', 'glutes', 'calves']] },
+  { match: /спин/i, art: 'wave', mood: 'calm', flow: [['Разогрев', 10], ['Укрепление и вытяжение', 40], ['Расслабление', 10]], mus: [['lats', 'lower'], ['abs', 'delts', 'glutes']] },
+  { match: /пилатес|body\s*balance|бодибаланс|баланс|йога|yoga|женск/i, art: 'wave', mood: 'calm', flow: [['Дыхание и разогрев', 10], ['Основная часть', 40], ['Расслабление', 10]], mus: [['abs', 'lower', 'glutes'], ['lats', 'hams']] },
+];
+const LOOK_DEFAULT = { art: 'pulse', mood: 'power', flow: [['Разминка', 10], ['Основная часть', 40], ['Заминка', 10]], mus: [['quads', 'abs'], ['glutes', 'lats']] };
+/** Оформление карточки по названию занятия; flow пересчитан на длительность dur минут */
+export function classLook(title, dur = 60) {
+  const l = LOOKS.find(k => k.match.test(String(title || ''))) || LOOK_DEFAULT, sum = l.flow.reduce((a, f) => a + f[1], 0);
+  let left = dur;
+  const flow = l.flow.map(([t, m], i) => { const v = i === l.flow.length - 1 ? left : Math.max(5, Math.round(m / sum * dur / 5) * 5); left -= v; return { t, min: v }; });
+  return { ...l, flow };
+}
+
+/** Рисунок обложки (340×190): волны, ритм, обороты, пульс */
+export function classArt(art) {
+  if (art === 'wave') return `<svg class="cx-art cx-wave" viewBox="0 0 340 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle class="cx-sun" cx="262" cy="58" r="62"/><g class="cx-drift" fill="none" stroke="currentColor" stroke-linecap="round">${[0, 1, 2, 3, 4, 5].map(i => `<path stroke-width="${i === 2 ? 2.6 : 1.4}" opacity="${(.22 + i * .12).toFixed(2)}" d="M-60 ${78 + i * 20} C 10 ${48 + i * 20}, 70 ${108 + i * 20}, 140 ${78 + i * 20} S 270 ${48 + i * 20}, 340 ${78 + i * 20} S 470 ${108 + i * 20}, 540 ${78 + i * 20}"/>`).join('')}</g></svg>`;
+  if (art === 'rhythm') { const hs = [34, 62, 48, 96, 70, 128, 84, 54, 112, 150, 92, 66, 120, 78, 44, 104, 138, 72, 58, 90, 40, 64]; return `<svg class="cx-art cx-rhythm" viewBox="0 0 340 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${hs.map((h, i) => `<rect x="${6 + i * 15.2}" y="${190 - h}" width="8" height="${h}" rx="4" fill="currentColor" opacity="${(.35 + (h / 150) * .65).toFixed(2)}" style="animation-delay:${(-(i * 137) % 1900) / 1000}s"/>`).join('')}</svg>`; }
+  if (art === 'spin') return `<svg class="cx-art cx-spin" viewBox="0 0 340 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="cx-turn" fill="none" stroke="currentColor" stroke-linecap="round">${[34, 58, 82, 106, 130, 154].map((r, i) => `<circle cx="258" cy="64" r="${r}" stroke-width="${i === 1 ? 7 : i === 3 ? 3.5 : 1.5}" opacity="${i === 1 ? 1 : (.75 - i * .1).toFixed(2)}" stroke-dasharray="${i % 2 ? `${r * 2.4} ${r * 1.1}` : `${r * .9} ${r * .5}`}" transform="rotate(${i * 47} 258 64)"/>`).join('')}</g><circle cx="258" cy="64" r="9" fill="currentColor"/></svg>`;
+  return `<svg class="cx-art cx-pulse" viewBox="0 0 340 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path opacity=".25" stroke-width="1.5" d="M0 58 H340 M0 96 H340 M0 134 H340"/><path class="cx-beat" pathLength="100" stroke-width="3.4" d="M-10 96 H70 l11 -22 l10 34 l13 -86 l14 128 l11 -66 l8 12 H196 l10 -18 l9 26 l12 -70 l13 104 l10 -52 l7 10 H350"/></g></svg>`;
+}

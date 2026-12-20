@@ -240,3 +240,158 @@
 .tr-fin-map .tr-map-t em{font-size:13px;line-height:1.35;margin-top:6px}
 .tr-h-ic{display:inline-block}
 .tr-fin .tr-facts b,.tr-week-n b{font-variant-numeric:normal}
+
+/* ═════════ Фото вместо схемы: живой показ упражнения, обложки, миниатюры ═════════
+   Снимки из открытой базы разные по фону — приводим к одной серии: чёрно-белые, с тёплой вуалью бумаги. */
+.tx-th,.tx-demo,.tx-tile,.tx-hero,.tx-prog-ph,.tx-entry{position:relative;overflow:hidden;background:#E7E3D8;isolation:isolate}
+.tx-th img,.tx-demo img,.tx-tile img,.tx-hero img,.tx-prog-ph img,.tx-entry img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.08) brightness(1.03);-webkit-user-drag:none}
+.tx-th::after,.tx-demo::after,.tx-entry::after{content:"";position:absolute;inset:0;background:#F7EFD6;mix-blend-mode:multiply;pointer-events:none;z-index:1}
+.is-none>img{display:none}
+
+/* миниатюра */
+.tx-th{flex:none;display:block;width:58px;height:58px;border-radius:15px}
+.tx-th i{position:absolute;inset:0;display:none;place-items:center;font-style:normal;font-weight:700;font-size:20px;color:var(--t3)}
+.tx-th.is-none i{display:grid}
+.tx-th.is-m{width:48px;height:48px;border-radius:13px}
+.tx-th.is-s{width:64px;height:64px;border-radius:14px}
+.tx-th.is-l{width:100%;height:auto;aspect-ratio:4/3;border-radius:16px}
+.tx-th.is-xl{width:104px;height:124px;border-radius:18px}
+.tx-row{gap:13px;padding-left:11px;min-height:76px}
+.tx-entry{padding:0!important;width:56px!important;height:64px!important}
+
+/* живой показ */
+.tx-demo{display:block;width:100%;aspect-ratio:4/3;border-radius:26px;box-shadow:var(--shadow-obj);text-align:left;-webkit-tap-highlight-color:transparent}
+.tx-demo.is-compact{aspect-ratio:16/10;border-radius:22px}
+.tx-demo-b{animation:tx-b 4s cubic-bezier(.45,0,.2,1) infinite}
+@keyframes tx-b{0%,22%{opacity:0}50%,72%{opacity:1}100%{opacity:0}}
+@keyframes tx-a{0%,22%{opacity:1}50%,72%{opacity:0}100%{opacity:1}}
+.tx-demo-bars{position:absolute;z-index:3;top:12px;left:14px;right:14px;display:flex;gap:6px}
+.tx-demo-bars i{flex:1;height:3.5px;border-radius:2px;background:rgba(20,19,16,.16);position:relative;overflow:hidden}
+.tx-demo-bars i::before{content:"";position:absolute;inset:0;background:var(--ink);border-radius:2px}
+.tx-demo-bars .is-a::before,.tx-demo-l.is-a{animation:tx-a 4s cubic-bezier(.45,0,.2,1) infinite}
+.tx-demo-bars .is-b::before,.tx-demo-l.is-b{animation:tx-b 4s cubic-bezier(.45,0,.2,1) infinite;opacity:0}
+.tx-demo-l{position:absolute;z-index:3;left:14px;bottom:14px;padding:7px 13px;border-radius:20px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:620;letter-spacing:-.005em}
+.tx-demo-l.is-b{background:var(--y);color:var(--on-y)}
+.tx-demo-p{position:absolute;z-index:3;right:12px;bottom:14px;display:none;align-items:center;gap:6px;padding:7px 12px 7px 9px;border-radius:20px;background:rgba(255,255,255,.9);font-size:12.5px;font-weight:600;color:var(--t1)}
+.tx-demo-p svg{width:14px;height:14px}
+.tx-demo[data-st="a"] *,.tx-demo[data-st="b"] *,.tx-demo[data-st="a"] .tx-demo-bars i::before,.tx-demo[data-st="b"] .tx-demo-bars i::before{animation:none}
+.tx-demo[data-st="a"] .tx-demo-b,.tx-demo[data-st="a"] .tx-demo-l.is-b,.tx-demo[data-st="a"] .is-b::before{opacity:0}
+.tx-demo[data-st="a"] .tx-demo-l.is-a,.tx-demo[data-st="a"] .is-a::before{opacity:1}
+.tx-demo[data-st="b"] .tx-demo-b,.tx-demo[data-st="b"] .tx-demo-l.is-b,.tx-demo[data-st="b"] .is-b::before{opacity:1}
+.tx-demo[data-st="b"] .tx-demo-l.is-a,.tx-demo[data-st="b"] .is-a::before{opacity:0}
+.tx-demo[data-st="a"] .tx-demo-p,.tx-demo[data-st="b"] .tx-demo-p{display:flex}
+.tx-demo-fb{display:none;position:absolute;inset:0;z-index:2;place-items:center;padding:20px;text-align:center;font-size:20px;font-weight:680;color:var(--t2)}
+.tx-demo.is-none{display:block}
+.tx-demo.is-none .tx-demo-fb{display:grid}
+.tx-demo.is-none .tx-demo-bars,.tx-demo.is-none .tx-demo-l,.tx-demo.is-none .tx-demo-p{display:none!important}
+.tx-tempo,.tx-rest{display:flex;align-items:center;gap:9px;margin:12px 2px 0;font-size:14.5px;line-height:1.35;color:var(--t2)}
+.tx-tempo svg,.tx-rest svg{flex:none;width:18px;height:18px;color:var(--t1)}
+.tx-rest b{color:var(--t1);font-weight:650}
+
+/* подходы и повторы: два табло */
+.tx-dose{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tx-board{padding:15px 16px 14px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);display:flex;flex-direction:column;gap:2px}
+.tx-board:first-child{background:var(--y);color:var(--on-y);box-shadow:var(--shadow-card)}
+.tx-board>span{font-size:13px;font-weight:600;opacity:.72}
+.tx-board b{font-size:34px;font-weight:720;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx-board b i{font-style:normal;font-weight:500;opacity:.45;margin:0 3px;font-size:26px}
+.tx-board b.is-text{font-size:20px;white-space:normal;letter-spacing:-.02em;line-height:1.2}
+.tx-board em{font-style:normal;font-size:12.5px;opacity:.62}
+
+/* техника по шагам */
+.tx-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tx-steps li{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:13px;padding:16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj)}
+.tx-steps li>i{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px}
+.tx-steps li:last-child>i{background:var(--y);color:var(--on-y)}
+.tx-steps p{margin:5px 0 0;font-size:16px;line-height:1.42;color:var(--t1);text-wrap:pretty}
+.tx-step-ph{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tx-step-ph em{font-style:normal;font-size:11.5px;color:var(--t3)}
+
+/* ошибки */
+.tx-errs{list-style:none;margin:0;padding:4px 16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj)}
+.tx-errs li{display:flex;align-items:flex-start;gap:12px;padding:13px 0;font-size:15.5px;line-height:1.38}
+.tx-errs li+li{box-shadow:inset 0 1px 0 var(--line)}
+.tx-errs li>i{flex:none;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--alert) 13%,transparent);color:var(--alert);display:grid;place-items:center;margin-top:-1px}
+.tx-errs li>i svg{width:12px;height:12px}
+
+/* мышцы полосами */
+.tx-muscles{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj)}
+.tx-mus{display:grid;grid-template-columns:112px 1fr auto;align-items:center;gap:10px;font-size:15px}
+.tx-mus span{font-weight:620}
+.tx-mus i{height:10px;border-radius:5px;background:var(--bg);overflow:hidden}
+.tx-mus i b{display:block;height:100%;border-radius:5px;transform-origin:left;animation:tx-grow .9s cubic-bezier(.2,.8,.2,1) both .15s}
+.tx-mus.is-1 i b{background:var(--y);box-shadow:inset 0 0 0 1px rgba(150,118,0,.25);width:100%}
+.tx-mus.is-2 i b{background:var(--s4);width:52%}
+.tx-mus em{font-style:normal;font-size:12.5px;color:var(--t3);min-width:64px;text-align:right}
+@keyframes tx-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* замены */
+.tx-swaps{display:flex;gap:10px;overflow-x:auto;margin:0 calc(var(--pad) * -1);padding:2px var(--pad) 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.tx-swaps::-webkit-scrollbar{display:none}
+.tx-swap{flex:none;width:156px;display:flex;flex-direction:column;gap:3px;text-align:left;scroll-snap-align:start}
+.tx-swap b{margin-top:7px;font-size:14.5px;font-weight:640;line-height:1.22;letter-spacing:-.01em}
+.tx-swap span{font-size:12.5px;color:var(--t3);line-height:1.25}
+
+/* раздел: неделя, плитки, программы */
+.tx-week{padding:18px;border-radius:var(--r-xl);background:var(--s2);box-shadow:var(--shadow-obj)}
+.tx-week-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.tx-week-say{font-size:23px;font-weight:700;letter-spacing:-.03em;line-height:1.1;max-width:55%;text-wrap:balance}
+.tx-week-n{display:flex;gap:16px}
+.tx-week-n div{display:flex;flex-direction:column;align-items:flex-end}
+.tx-week-n b{font-size:30px;font-weight:720;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.tx-week-n span{font-size:12.5px;color:var(--t3)}
+.tx-week-k{display:block;margin:18px 0 9px;font-size:13px;color:var(--t3)}
+.tx-load{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin-bottom:14px}
+.tx-load-g{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;text-align:left;font-size:13.5px;color:var(--t3);min-height:26px}
+.tx-load-g.is-on{color:var(--t1);font-weight:620}
+.tx-load-g i{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.tx-load-g i b{display:block;height:100%;width:calc(var(--v) * 100%);border-radius:4px;background:var(--s4);transform-origin:left;animation:tx-grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 60ms + .1s)}
+.tx-load-g.is-on i b{background:var(--y);box-shadow:inset 0 0 0 1px rgba(150,118,0,.25)}
+.tx-week .tr-week-p{margin-top:2px}
+.tx-week.is-empty{display:flex;gap:16px;align-items:center}
+.tx-week-e{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.tx-week-e b{font-size:18px;font-weight:680;letter-spacing:-.02em}
+.tx-week-e span{font-size:14px;line-height:1.35;color:var(--t2)}
+.tx-week-e .btn{margin-top:6px}
+
+.tx-tile{display:block;aspect-ratio:1/1.08;border-radius:var(--r-l);background:#2B2924;text-align:left;box-shadow:var(--shadow-obj)}
+.tx-tile::after,.tx-hero::after,.tx-prog-ph::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(20,19,16,.02) 30%,rgba(20,19,16,.82) 100%);pointer-events:none}
+.tx-tile-t{position:absolute;z-index:2;left:14px;right:12px;bottom:13px;display:flex;flex-direction:column;gap:1px;color:#fff}
+.tx-tile-t b{font-size:21px;font-weight:700;letter-spacing:-.025em}
+.tx-tile-t span{font-size:13px;opacity:.78}
+.tx-tile.tap.is-down img{transform:scale(1.04)}
+.tx-tile img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.tr-progs{display:flex;flex-direction:column;gap:12px}
+.tx-prog{display:block;width:100%;border-radius:var(--r-xl);overflow:hidden;background:var(--s2);box-shadow:var(--shadow-obj);text-align:left}
+.tx-prog-ph{display:block;height:132px;background:#2B2924}
+.tx-prog-ph img{object-position:50% 30%}
+.tx-prog-n{position:absolute;z-index:2;left:16px;right:16px;bottom:13px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;color:#fff}
+.tx-prog-n b{font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.tx-prog-n .tr-lvl i{background:rgba(255,255,255,.35)}
+.tx-prog-n .tr-lvl i.is-on{background:var(--y)}
+.tx-prog-b{display:flex;flex-direction:column;gap:9px;padding:13px 16px 16px}
+.tx-hero{aspect-ratio:16/10;border-radius:26px;background:#2B2924;box-shadow:var(--shadow-obj)}
+.tx-hero-t{position:absolute;z-index:2;left:18px;right:18px;bottom:16px;display:flex;flex-direction:column;gap:2px;color:#fff}
+.tx-hero-t span{font-size:13px;opacity:.75}
+.tx-hero-t b{font-size:20px;font-weight:680;letter-spacing:-.02em;line-height:1.2}
+.tx-hero-t em{font-style:normal;font-size:13px;opacity:.75;margin-top:2px}
+
+/* тренировка: что делаем сейчас */
+.tx-now{display:flex;flex-direction:column;gap:10px}
+.tx-now.is-off{display:none}
+.tx-now-t{display:flex;flex-direction:column;gap:1px;padding:0 2px}
+.tx-now-t span{font-size:13px;color:var(--t3)}
+.tx-now-t b{font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.tx-now-t em{font-style:normal;font-size:14.5px;color:var(--t2)}
+.tr-wx-h{gap:12px}
+.tx-fin-m{width:100%;padding:16px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);text-align:left;display:flex;flex-direction:column;gap:10px}
+.tx-fin-m>span{font-size:13px;color:var(--t3)}
+.tx-fin-m div{display:flex;flex-wrap:wrap;gap:6px}
+.tx-fin-m i{font-style:normal;padding:7px 12px;border-radius:20px;background:var(--y);color:var(--on-y);font-size:14px;font-weight:620}
+.tx-fin-m em{font-style:normal;font-size:13.5px;line-height:1.35;color:var(--t2)}
+
+@media (prefers-reduced-motion:reduce){
+  .tx-demo-b,.tx-demo-bars i::before,.tx-demo-l,.tx-mus i b,.tx-load-g i b{animation:none!important}
+  .tx-demo:not([data-st="b"]) .tx-demo-b,.tx-demo:not([data-st="b"]) .tx-demo-l.is-b,.tx-demo:not([data-st="b"]) .is-b::before{opacity:0}
+  .tx-demo:not([data-st="b"]) .tx-demo-l.is-a,.tx-demo:not([data-st="b"]) .is-a::before{opacity:1}
+}

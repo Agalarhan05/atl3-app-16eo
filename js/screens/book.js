@@ -2,7 +2,7 @@
 // Расписание и тренеры лежат на телефоне: экран открывается сразу и без сети. Сеть нужна только чтобы записаться.
 // Экраны: book (вкладка), trainers {clubId?}, trainer {id}, bookings. Переход: go('trainers:etazhi').
 import { screen, nav } from '../core/nav.js';
-import { page, icon, row, group, photo, segmented } from '../core/ui.js';
+import { page, icon, row, group, photo, segmented, countUp } from '../core/ui.js';
 import { $, $$, esc, count, plural, typo, fmt, iso, addDays, daysBetween, cap, acts, el as make } from '../core/dom.js';
 import { openSheet, actionSheet } from '../core/sheet.js';
 import { motion } from '../core/spring.js';
@@ -10,7 +10,8 @@ import { pan } from '../core/gesture.js';
 import { haptic, online, share, env } from '../core/platform.js';
 import { store, side, me, myClub, club, clubs, now, today, hhmm, classesOn, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
-import { classInfo, LEVEL_WORD } from '../data/classes.js';
+import { classInfo, classLook, classArt, LEVEL_WORD } from '../data/classes.js';
+import { MUSCLE_NAMES } from '../data/exercises.js';
 import { route, go } from './routes.js';
 
 /* ───────── состояние вида (не данные): выбранный день, клуб, сегмент. Переживает перезагрузку страницы. ───────── */
@@ -190,10 +191,11 @@ const trainerOfClass = c => { const xs = trainersFor(c.clubId).filter(t => t.nam
 /** Лист с описанием занятия. onTrainer: id тренера, со страницы которого открыли (тогда переход к нему не нужен) */
 export function openClass(c0, { onTrainer = null } = {}) {
   if (!c0) return null;
-  const info = classInfo(c0.title), dur = c0.durationMin || 60;
+  const info = classInfo(c0.title), dur = c0.durationMin || 60, look = classLook(c0.title, dur);
+  let firstPaint = true;
   const fresh = () => classesOn(c0.date, { clubId: c0.clubId }).find(x => x.key === c0.key) || c0;
   return openSheet({
-    detents: ['auto'], className: 'bk-ci',
+    detents: ['auto'], className: 'bk-ci bk-cx',
     render(ctx) {
       const paint = () => {
         const c = fresh(), st = stateOf(c), tr = trainerOfClass(c), cl = club(c.clubId), fl = freeLine(), mineSt = st.s === 'booked' || st.s === 'waiting';
@@ -212,42 +214,61 @@ export function openClass(c0, { onTrainer = null } = {}) {
           : st.s === 'queued' ? `<button class="btn btn-line" data-act="book">${icon('offline')}Ждёт сети</button>`
           : `<button class="btn btn-y" data-act="book">${st.s === 'full' ? 'Встать в лист ожидания' : 'Записаться'}</button>`;
         const keep = $('.sheet-body', ctx.el)?.scrollTop || 0;
-        ctx.el.innerHTML = `<div class="sheet-head ci-head">
-            <span class="ci-kind">${esc(info.kind)}</span>
-            <h2 class="t-title2">${esc(c.title)}</h2>
-            <p class="ci-when">${esc(`${dayTitle(c.date)}, ${c.time}–${endTime(c.time, dur)}`)}</p>
-          </div>
-          <div class="sheet-body">
-            <div class="ci-facts">
-              <div><b>${dur}<small> мин</small></b><span>длительность</span></div>
-              <div>${lvl}<span>${esc(`нагрузка ${LEVEL_WORD[info.level] || ''}`)}</span></div>
-              <div><b>${info.kcal[0]}–${info.kcal[1]}</b><span>ккал, примерно</span></div>
+        const arc = (i, on) => { const a0 = (180 + i * 36 + 3) * Math.PI / 180, a1 = (180 + (i + 1) * 36 - 3) * Math.PI / 180, P = a => `${(40 + 30 * Math.cos(a)).toFixed(1)} ${(42 + 30 * Math.sin(a)).toFixed(1)}`; return `<path class="${on ? 'is-on' : ''}" style="animation-delay:${.18 + i * .07}s" d="M${P(a0)} A30 30 0 0 1 ${P(a1)}"/>`; };
+        const capN = Math.max(0, c.cap || 0), meIdx = st.s === 'booked' ? Math.min(taken, capN - 1) : -1, freeN = Math.max(0, c.left - (st.s === 'booked' && c.left > 0 ? 1 : 0));
+        const dots = capN && capN <= 40 && !c.past ? `<div class="cx-dots" ${capN > 13 ? `style="display:grid;grid-template-columns:repeat(${Math.ceil(capN / 2)},19px)"` : ''} role="img" aria-label="${esc(`Занято ${taken} из ${capN}`)}">${Array.from({ length: capN }, (_, i) => `<i class="${i === meIdx ? 'is-me' : i < taken ? 'is-on' : ''}" style="animation-delay:${(.1 + i * .018).toFixed(3)}s"></i>`).join('')}</div>` : '';
+        const open = !c.past && !mineSt && st.s !== 'queued' && st.s !== 'full';
+        const lead = String(info.about).split(/(?<=[.!?])\s+/)[0], who = String(info.forWho).split(/(?<=[.!?])\s+/)[0];
+        const short = t => String(t).split(/[:,;]/)[0];
+        ctx.el.innerHTML = `<div class="sheet-head cx-head"></div>
+          <div class="sheet-body cx-body">
+            <div class="cx-hero is-${look.mood}">${classArt(look.art)}
+              <span class="cx-kind">${esc(info.kind)}</span>
+              <div class="cx-hero-t"><h2>${esc(c.title)}</h2><p>${esc(`${dayTitle(c.date)}, ${c.time}–${endTime(c.time, dur)}`)}</p></div>
             </div>
-            <p class="ci-about">${esc(typo(info.about))}</p>
-            ${seats}
-            <div class="ci-rows">
-              <button class="ci-row" data-act="trainer" ${tr && tr.id !== onTrainer ? '' : 'aria-disabled="true"'}>
-                <span class="ci-ava">${tr?.photo ? photo(tr.photo, tr.name, '', false) : esc((c.trainer || 'A')[0])}</span>
-                <span class="ci-row-t"><b>${esc(c.trainer)}</b><span>${esc(typo(tr ? roleShort(tr) || 'Тренер' : 'Ведёт занятие'))}</span></span>${tr && tr.id !== onTrainer ? icon('right', 'row-ch') : ''}
-              </button>
-              <button class="ci-row" data-act="place">
-                <span class="ci-ava is-ic">${icon('pin')}</span>
-                <span class="ci-row-t"><b>${esc(`Atletica ${cl.short}`)}</b><span>${esc([cap(hallName(c.clubId, c.hallId)), cl.address].filter(Boolean).join(', '))}</span></span>${icon('right', 'row-ch')}
-              </button>
+            <div class="cx-dials">
+              <div class="cx-dial"><svg viewBox="0 0 80 48" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => arc(i, i < info.level)).join('')}</svg><b class="cx-dial-in">${info.level}<small>/5</small></b><span>${esc(`нагрузка ${LEVEL_WORD[info.level] || ''}`)}</span></div>
+              <div class="cx-dial"><svg viewBox="0 0 80 80" class="is-ring" aria-hidden="true"><circle cx="40" cy="40" r="32"/><circle class="is-on" cx="40" cy="40" r="32" pathLength="100" stroke-dasharray="${Math.min(100, Math.round(dur / 60 * 100))} 100" transform="rotate(-90 40 40)"/><path class="cx-hand" d="M40 40V22"/></svg><b class="cx-dial-in is-mid" data-n="${dur}">${dur}</b><span>минут</span></div>
+              <div class="cx-dial"><i class="cx-fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.6c.5 3.2-1 4.9-2.6 6.7C8.300 11 6.800 12.700 6.800 15.300a5.200 5.200 0 0 0 10.400 0c0-1.900-.8-3.400-1.900-4.700-.3 1.300-.9 2.100-1.800 2.600.4-3.600-.3-7.600-1.100-10.600Z" fill="currentColor"/><path d="M12 20.300a2.700 2.700 0 0 0 2.700-2.700c0-1.500-1.200-2.400-2.200-3.700-.5 1.500-3.200 1.900-3.200 3.900a2.700 2.700 0 0 0 2.700 2.500Z" fill="#FDDF40"/></svg></i><b class="cx-kcal">${info.kcal[0]}–${info.kcal[1]}</b><span>ккал, примерно</span></div>
             </div>
-            <h3 class="ci-h">Кому подойдёт</h3>
-            <p class="ci-text">${esc(typo(info.forWho))}</p>
-            <h3 class="ci-h">На что нагрузка</h3>
-            <div class="tr-tags ci-tags">${info.focus.map(f => `<span>${esc(f)}</span>`).join('')}</div>
-            <h3 class="ci-h">Что взять с собой</h3>
-            <ul class="ci-bring">${info.bring.map(b => `<li>${icon(b.ic)}<span>${esc(typo(b.t))}</span></li>`).join('')}</ul>
-            ${info.tip ? `<p class="ci-tip">${icon('sparkle')}<span>${esc(typo(info.tip))}</span></p>` : ''}
+            <p class="cx-lead">${esc(typo(lead))}</p>
+            ${open || c.past || !dots ? '' : seats}
+            <section class="cx-sec">
+              <div class="cx-sec-h"><h3>Места</h3><span>${esc(c.past ? 'занятие прошло' : freeN > 0 ? `свободно ${freeN} из ${capN}` : 'все заняты')}</span></div>
+              ${dots || seats}
+              ${dots ? `<div class="cx-legend"><span><i class="is-on"></i>занято</span><span><i></i>свободно</span>${st.s === 'booked' ? '<span><i class="is-me"></i>ваше</span>' : ''}</div>` : ''}
+            </section>
+            <section class="cx-sec">
+              <div class="cx-sec-h"><h3>Как проходит</h3><span>${dur} минут</span></div>
+              <div class="cx-flow">${look.flow.map((f, i) => `<i style="flex:${f.min};animation-delay:${.15 + i * .18}s" class="${i === 1 ? 'is-main' : ''}"></i>`).join('')}</div>
+              <div class="cx-steps">${look.flow.map((f, i) => `<div class="${i === 1 ? 'is-main' : ''}"><b>${f.min} мин</b><span>${esc(f.t)}</span></div>`).join('')}</div>
+            </section>
+            <section class="cx-sec">
+              <div class="cx-sec-h"><h3>Что работает</h3></div>
+              <div class="cx-body-map"><div class="cx-bars">${[...look.mus[0].map(m => [m, 1]), ...look.mus[1].map(m => [m, 0])].slice(0, 6).map(([m, p], i) => `<div class="cx-bar ${p ? 'is-1' : ''}" style="--i:${i}"><span>${esc(cap(MUSCLE_NAMES[m] || m))}</span><i><b style="--w:${p ? 94 - i * 6 : 52 - i * 3}%"></b></i><em>${p ? 'основная' : 'помогает'}</em></div>`).join('')}</div>
+                <div class="cx-focus">${info.focus.map(f => `<span>${esc(f)}</span>`).join('')}</div></div>
+            </section>
+            <button class="cx-coach" data-act="trainer" ${tr && tr.id !== onTrainer ? '' : 'aria-disabled="true"'}>
+              <span class="cx-coach-ph">${tr?.photo ? photo(tr.photo, tr.name, '', false) : esc((c.trainer || 'A')[0])}</span>
+              <span class="cx-coach-t"><small>Ведёт занятие</small><b>${esc(c.trainer)}</b><span>${esc(typo(tr ? [roleShort(tr), (tr.experience || '').replace(/^Стаж\s*/i, 'стаж ')].filter(Boolean).join(', ') : ''))}</span></span>${tr && tr.id !== onTrainer ? icon('right', 'row-ch') : ''}
+            </button>
+            <button class="cx-place" data-act="place">${icon('pin')}<span><b>${esc(`Atletica ${cl.short}`)}</b>${esc([cap(hallName(c.clubId, c.hallId)), cl.address].filter(Boolean).join(', '))}</span>${icon('right', 'row-ch')}</button>
+            <section class="cx-sec">
+              <div class="cx-sec-h"><h3>Возьмите с собой</h3></div>
+              <div class="cx-bring">${info.bring.map(b => `<div><i>${icon(b.ic)}</i><span>${esc(typo(short(b.t)))}</span></div>`).join('')}</div>
+            </section>
+            <section class="cx-sec">
+              <div class="cx-sec-h"><h3>Кому подойдёт</h3></div>
+              <p class="cx-who">${esc(typo(who))}</p>
+              ${info.tip ? `<blockquote class="cx-tip">${esc(typo(info.tip))}</blockquote>` : ''}
+            </section>
             ${terms}
           </div>
-          <div class="sheet-foot ci-foot">
+          <div class="sheet-foot cx-foot">
             ${cta}
-            ${c.past ? '' : `<div class="ci-more"><button data-act="cal">${icon('calendar-plus')}<span>В календарь</span></button><button data-act="share">${icon('share')}<span>Позвать с собой</span></button></div>`}
+            ${c.past ? '' : `<button class="cx-round" data-act="cal" aria-label="В календарь">${icon('calendar-plus')}</button><button class="cx-round" data-act="share" aria-label="Позвать с собой">${icon('share')}</button>`}
           </div>`;
+        if (firstPaint) { firstPaint = false; const n = $('[data-n]', ctx.el); if (n) countUp(n, +n.dataset.n, { ms: 800 }); } else ctx.el.classList.add('cx-still');
         const b = $('.sheet-body', ctx.el); if (b) b.scrollTop = keep;
       };
       paint();

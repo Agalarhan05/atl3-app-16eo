@@ -2,6 +2,7 @@
 // Техника — общепринятая, без привязки к конкретному клубу: какие тренажёры стоят в каком зале, здесь не утверждается.
 // Мышцы на схеме: chest abs delts biceps triceps forearms lats lower glutes quads hams calves
 
+import { MEDIA } from './exmedia.js';
 export const MUSCLE_NAMES = {
   chest: 'грудные', abs: 'пресс', delts: 'дельты', biceps: 'бицепс', triceps: 'трицепс', forearms: 'предплечья',
   lats: 'широчайшие и верх спины', lower: 'поясница', glutes: 'ягодичные', quads: 'квадрицепс', hams: 'задняя поверхность бедра', calves: 'икры',
@@ -373,5 +374,5 @@ export function trainEntry(sd = 'men') {
   const s = trainState(), live = s.live && program(s.live.pid);
   const pid = Object.keys(s.progs).sort((a, b) => (s.progs[b].last || '').localeCompare(s.progs[a].last || ''))[0], p = pid && program(pid);
   const sub = live ? `Продолжить: ${live.name}, ${live.days[s.live.day]?.name}` : p && s.progs[pid].done < totalOf(p) ? `${p.name}: ${s.progs[pid].done} из ${totalOf(p)} тренировок` : `${EXERCISES.length} упражнений с техникой и ${programsFor(sd).length} программы`;
-  return `<section class="sec"><button class="tr-entry tap" data-act="train"><span class="tr-entry-fig">${figure(sd === 'women' ? 'back' : 'front', sd === 'women' ? ['glutes', 'hams'] : ['chest', 'delts', 'abs'])}</span><span class="tr-entry-t"><b>Тренировки</b><span>${sub}</span></span><svg class="ic row-ch" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></button></section>`;
+  return `<section class="sec"><button class="tr-entry tap" data-act="train">${(id => `<span class="tr-entry-fig tx-entry ${id ? '' : 'is-none'}" data-ph>${id ? `<img src="${MEDIA[id].b}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.closest('[data-ph]').classList.add('is-none')">` : ''}</span>`)((sd === 'women' ? ['hip-thrust', 'glute-bridge', 'squat', 'bench'] : ['bench', 'squat', 'lat-pull']).find(id => MEDIA[id]) || Object.keys(MEDIA)[0])}<span class="tr-entry-t"><b>Тренировки</b><span>${sub}</span></span><svg class="ic row-ch" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></button></section>`;
 }
