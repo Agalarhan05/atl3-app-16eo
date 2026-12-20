@@ -9,7 +9,7 @@ import { haptic } from '../core/platform.js';
 import { toast } from '../core/sheet.js';
 import { side, visits } from '../data/model.js';
 import { route, go } from './routes.js';
-import { MEDIA } from '../data/exmedia.js';
+import { MEDIA, CREDIT } from '../data/exmedia.js';
 import { GROUPS, EXERCISES, LEVELS, MUSCLE_NAMES, exercise, group, exercisesOf, program, programsFor, figure, trainState, trainSave, totalOf } from '../data/exercises.js';
 
 const T = s => esc(typo(s));
@@ -34,11 +34,11 @@ const TEMPO = { chest: 'Вниз 2 секунды, вверх 1. Без рывк
 /** Живой показ: два кадра плавно сменяют друг друга; касание — пауза и смена кадра вручную */
 function demo(e, cls = '') {
   const m = media(e.id);
-  if (!m) return `<div class="tx-demo is-none ${cls}"><b class="tx-demo-fb">${esc(e.name)}</b></div>`;
+  if (!m) return `<div class="tx-demo is-none ${cls}"><b class="tx-demo-fb"><span>${esc(e.gear)}</span><em>Техника по шагам — ниже</em></b></div>`;
   return `<button class="tx-demo ${cls}" data-demo data-ph aria-label="Показ упражнения. Коснитесь, чтобы остановить и листать кадры">
     <img class="tx-demo-a" src="${m.a}" alt="Исходное положение" decoding="async" draggable="false" ${MISS}>
     <img class="tx-demo-b" src="${m.b}" alt="Пик движения" decoding="async" draggable="false" ${MISS}>
-    <b class="tx-demo-fb">${esc(e.name)}</b>
+    <b class="tx-demo-fb"><span>${esc(e.gear)}</span><em>Техника по шагам — ниже</em></b>
     <span class="tx-demo-bars"><i class="is-a"></i><i class="is-b"></i></span>
     <span class="tx-demo-l is-a">Старт</span><span class="tx-demo-l is-b">Пик движения</span>
     <span class="tx-demo-p">${icon('pause-fill')}кадр за кадром</span></button>`;
@@ -120,13 +120,13 @@ function renderTrain(ctx) {
   const body = `${liveCard(s)}${weekCard(s)}
       <section class="sec tr-find"><label class="tr-search">${icon('search')}<input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Найти упражнение или тренажёр" value="${esc(query)}" data-q aria-label="Поиск упражнения"></label><div class="tr-found" data-found>${found(query)}</div></section>
       <section class="sec"><div class="sec-h"><h2 class="t-head">Что тренируем</h2></div>
-        <div class="tr-grid">${gs.map((g, i) => (c => `<button class="tx-tile tap ${c ? '' : 'is-none'}" style="--i:${i}" data-act="muscle" data-id="${g.id}" data-ph>${c ? `<img src="${media(c.id).b}" alt="" loading="lazy" decoding="async" draggable="false" ${MISS}>` : ''}<span class="tx-tile-t"><b>${esc(g.name)}</b><span>${exWord(exercisesOf(g.id).length)}</span></span></button>`)(coverOf(g.id))).join('')}</div>
+        <div class="tr-grid">${gs.map((g, i) => (c => `<button class="tx-tile tap ${c ? '' : 'is-none'}" style="--i:${i}" data-act="muscle" data-id="${g.id}" data-ph>${c ? `<img src="${media(c.id).b}" alt="" loading="lazy" decoding="async" draggable="false" ${MISS}>` : ''}${c ? '' : `<span class="tx-tile-ic">${icon(g.cardio ? 'pulse' : 'form')}</span>`}<span class="tx-tile-t"><b>${esc(g.name)}</b><span>${exWord(exercisesOf(g.id).length)}</span></span></button>`)(coverOf(g.id))).join('')}</div>
       </section>
       <section class="sec"><div class="sec-h"><h2 class="t-head">Программы</h2></div>
         <div class="tr-progs">${programsFor(sd).map(p => programCard(p, s)).join('')}</div>
       </section>
       <section class="sec"><button class="tr-help tap" data-act="trainers"><span class="row-ic">${icon('headset')}</span><span><b>Нужен свой план?</b><span>${T('Тренер клуба составит программу под вашу цель и покажет технику в зале')}</span></span>${icon('right', 'row-ch')}</button>
-        <p class="t-foot c-3 tr-note">${T('Техника описана в общем виде. Если есть травмы, боль или сомнения — начните с тренера.')}</p></section>`;
+        <p class="t-foot c-3 tr-note">${T('Техника описана в общем виде. Если есть травмы, боль или сомнения — начните с тренера.')}</p><p class="tx-credit">${esc(CREDIT)}</p></section>`;
   const dyn = $('.tr-dyn', ctx.el);
   if (dyn) dyn.innerHTML = body;
   else ctx.el.innerHTML = page({ title: 'Тренировки', sub: 'Упражнения с техникой и готовые программы', cls: 'tr', body: `<div class="tr-dyn is-first">${body}</div>` });
@@ -183,7 +183,7 @@ screen('exercise', ctx => {
   const bar = (k, main) => `<div class="tx-mus ${main ? 'is-1' : 'is-2'}"><span>${esc(MUSCLE_NAMES[k])}</span><i><b></b></i><em>${main ? 'основная' : 'помогает'}</em></div>`;
   ctx.el.innerHTML = page({
     title: e.name, sub: `${e.gear} · ${LEVELS[e.level]}`, cls: 'tr',
-    body: `<section class="sec" style="margin-top:4px">${demo(e)}<p class="tx-tempo">${icon('timer')}<span>${T(TEMPO[e.g] || TEMPO.chest)}</span></p></section>
+    body: `<section class="sec" style="margin-top:4px">${demo(e)}<p class="tx-tempo">${icon('timer')}<span>${T(TEMPO[e.g] || TEMPO.chest)}</span></p>${media(e.id) ? `<p class="tx-credit">${esc(CREDIT)}</p>` : ''}</section>
       <section class="sec" style="margin-top:14px"><div class="tx-dose">${doseBoard('Новичку', e.easy)}${doseBoard('Опытным', e.hard)}</div>${e.rest ? `<p class="tx-rest">${icon('clock')}<span>Отдых между подходами — <b>${e.rest >= 120 ? `${e.rest / 60} мин` : `${e.rest} сек`}</b></span></p>` : ''}</section>
       <section class="sec"><div class="sec-h"><h2 class="t-head">Техника</h2></div><ol class="tx-steps">${e.steps.map((s, i) => `<li><i>${i + 1}</i><p>${T(s)}</p>${media(e.id) && (i === 0 || i === last) ? `<span class="tx-step-ph">${thumb(e, i === 0 ? 'a' : 'b', 'is-s')}<em>${i === 0 ? 'старт' : 'пик'}</em></span>` : ''}</li>`).join('')}</ol></section>
       <section class="sec"><div class="sec-h"><h2 class="t-head">Частые ошибки</h2></div><ul class="tx-errs">${e.errors.map(s => `<li><i>${icon('x')}</i><span>${T(s)}</span></li>`).join('')}</ul></section>

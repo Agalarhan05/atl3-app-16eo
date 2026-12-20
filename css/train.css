@@ -395,3 +395,47 @@
   .tx-demo:not([data-st="b"]) .tx-demo-b,.tx-demo:not([data-st="b"]) .tx-demo-l.is-b,.tx-demo:not([data-st="b"]) .is-b::before{opacity:0}
   .tx-demo:not([data-st="b"]) .tx-demo-l.is-a,.tx-demo:not([data-st="b"]) .is-a::before{opacity:1}
 }
+
+/* Рисунки упражнений — линейные, на белом: кладём на белую плашку целиком, без фильтров и затемнений */
+.tx-th,.tx-demo,.tx-tile,.tx-hero,.tx-prog-ph,.tx-entry{background:#fff}
+.tx-th img,.tx-demo img,.tx-tile img,.tx-hero img,.tx-prog-ph img,.tx-entry img{filter:none;object-fit:contain}
+.tx-th::after,.tx-demo::after,.tx-entry::after,.tx-tile::after,.tx-hero::after,.tx-prog-ph::after{display:none}
+.tx-th{box-shadow:inset 0 0 0 1px var(--line)}
+.tx-th img{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+.tx-th.is-none{background:var(--bg)}
+.tx-demo{aspect-ratio:1/.92;box-shadow:var(--shadow-obj)}
+.tx-demo img{inset:26px 10px 34px;width:calc(100% - 20px);height:calc(100% - 60px)}
+.tx-demo.is-compact{aspect-ratio:16/11}
+.tx-demo.is-none{aspect-ratio:16/7;background:var(--y)}
+.tx-demo.is-none .tx-demo-fb{color:var(--on-y);font-size:24px;letter-spacing:-.03em;justify-items:start;text-align:left;padding:22px}
+.tx-credit{margin:8px 2px 0;font-size:11.5px;color:var(--t4)}
+/* плитка группы: рисунок сверху, название тёмным под ним */
+.tx-tile{aspect-ratio:auto;display:flex;flex-direction:column;padding:0 0 13px;background:#fff}
+.tx-tile img{position:static;width:100%;height:auto;aspect-ratio:1/.8;padding:10px 10px 0;box-sizing:border-box}
+.tx-tile-t{position:static;padding:6px 14px 0;color:var(--t1)}
+.tx-tile-t b{font-size:19px}
+.tx-tile-t span{color:var(--t3);opacity:1}
+.tx-tile-ic{display:grid;place-items:center;width:100%;aspect-ratio:1/.8}
+.tx-tile-ic svg{width:64px;height:64px;padding:16px;box-sizing:border-box;border-radius:50%;background:var(--y);color:var(--on-y)}
+/* программа: название слева, рисунок справа */
+.tx-prog-ph{height:128px;box-shadow:inset 0 -1px 0 var(--line)}
+.tx-prog-ph img{left:auto;right:6px;top:6px;width:150px;height:116px}
+.tx-prog-n{color:var(--t1);right:160px;bottom:auto;top:18px;flex-direction:column;align-items:flex-start;gap:10px}
+.tx-prog-ph.is-none .tx-prog-n{right:16px}
+.tx-prog-n b{font-size:23px}
+.tx-prog-n .tr-lvl i{background:var(--s3)}
+.tx-prog-n .tr-lvl i.is-on{background:var(--ink)}
+/* шапка группы */
+.tx-hero{aspect-ratio:auto;min-height:170px;display:flex;align-items:flex-end}
+.tx-hero img{left:auto;right:4px;top:8px;width:54%;height:calc(100% - 16px)}
+.tx-hero-t{position:relative;left:auto;right:auto;bottom:auto;width:46%;padding:18px 0 18px 18px;color:var(--t1)}
+.tx-hero.is-none .tx-hero-t{width:auto;padding-right:18px}
+.tx-hero-t span,.tx-hero-t em{color:var(--t3);opacity:1}
+.tx-hero-t b{font-size:19px}
+.tx-week.is-empty .tx-th{box-shadow:inset 0 0 0 1px var(--line)}
+.tx-demo.is-none .tx-demo-fb{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:4px}
+.tx-demo-fb em{font-style:normal;font-size:14px;font-weight:500;letter-spacing:0;opacity:.7}
+.tx-demo.is-compact.is-none{display:none}
+.tr-wx-h>span:not(.tx-th){flex:1;min-width:0;text-align:left}
+.tx-swaps{padding-left:var(--pad)!important;padding-right:var(--pad)!important;scroll-padding-left:var(--pad)}
+.tx-row .tx-th{width:64px;height:64px}

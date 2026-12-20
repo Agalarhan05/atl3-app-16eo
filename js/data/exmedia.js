@@ -17,6 +17,19 @@ export const MEDIA = {
   'barbell-curl': { a: 'img/ex/barbell-curl-0.jpg', b: 'img/ex/barbell-curl-1.jpg' },
   'french': { a: 'img/ex/french-0.jpg', b: 'img/ex/french-1.jpg' },
   'crunch': { a: 'img/ex/crunch-0.jpg', b: 'img/ex/crunch-1.jpg' },
+  'pushup': { a: 'img/ex/pushup-0.jpg', b: 'img/ex/pushup-1.jpg' },
+  'db-row': { a: 'img/ex/db-row-0.jpg', b: 'img/ex/db-row-1.jpg' },
+  'squat': { a: 'img/ex/squat-0.jpg', b: 'img/ex/squat-1.jpg' },
+  'leg-press': { a: 'img/ex/leg-press-0.jpg', b: 'img/ex/leg-press-1.jpg' },
+  'leg-ext': { a: 'img/ex/leg-ext-0.jpg', b: 'img/ex/leg-ext-1.jpg' },
+  'rdl': { a: 'img/ex/rdl-0.jpg', b: 'img/ex/rdl-1.jpg' },
+  'bulgarian': { a: 'img/ex/bulgarian-0.jpg', b: 'img/ex/bulgarian-1.jpg' },
+  'rear-delt': { a: 'img/ex/rear-delt-0.jpg', b: 'img/ex/rear-delt-1.jpg' },
+  'face-pull': { a: 'img/ex/face-pull-0.jpg', b: 'img/ex/face-pull-1.jpg' },
+  'pushdown': { a: 'img/ex/pushdown-0.jpg', b: 'img/ex/pushdown-1.jpg' },
+  'dips': { a: 'img/ex/dips-0.jpg', b: 'img/ex/dips-1.jpg' },
+  'leg-raise': { a: 'img/ex/leg-raise-0.jpg', b: 'img/ex/leg-raise-1.jpg' },
+  'cable-crunch': { a: 'img/ex/cable-crunch-0.jpg', b: 'img/ex/cable-crunch-1.jpg' },
 };
 export const CREDIT = 'Рисунки: Everkinetic, CC BY-SA 3.0';
 export const media = id => MEDIA[id] || null;

@@ -420,3 +420,8 @@ html[data-side] .cx-bar i{background:var(--bg)}
 @keyframes cxbar{from{transform:scaleX(0)}}
 .cx-focus{flex-direction:row;flex-wrap:wrap;gap:8px 16px;padding-top:14px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.cx-bar i b{animation:none}}
+
+/* обложка спокойных занятий: солнечная, а не бежевая */
+.cx-hero.is-calm{background:linear-gradient(140deg,#FDDF40 0%,#FBE680 52%,#F5E9BE 100%)}
+.cx-hero.is-calm::after{background:linear-gradient(180deg,rgba(250,230,130,0) 22%,rgba(249,232,150,.9) 80%)}
+.is-calm .cx-rhythm{opacity:.62}
