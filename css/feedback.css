@@ -94,7 +94,7 @@
 .fbk-steps i.is-on:nth-child(2)::after{animation-delay:.12s}.fbk-steps i.is-on:nth-child(3)::after{animation-delay:.24s}.fbk-steps i.is-on:nth-child(4)::after{animation-delay:.36s}
 .fbk-steps i.is-now::after{background:linear-gradient(90deg,var(--t1) 60%,var(--y))}
 .fbk-steps-l{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
-.fbk-steps-l span{font-weight:500;font-size:11.5px;color:var(--t4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbk-steps-l span{font-weight:500;font-size:12px;color:var(--t4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fbk-steps-l span.is-now{color:var(--t1);font-weight:600}
 .fbk-reply{position:relative;margin-top:14px;margin-left:38px;padding:12px 14px;border-radius:16px 16px 16px 5px;background:var(--bg);animation:fbkRise .45s cubic-bezier(.3,1.3,.5,1) both}
 .fbk-reply::before{content:"A";position:absolute;left:-38px;bottom:0;width:30px;height:30px;border-radius:50%;background:var(--y);color:var(--on-y);font-weight:760;font-size:14px;display:grid;place-items:center}

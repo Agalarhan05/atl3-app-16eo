@@ -183,7 +183,7 @@ function hoursBlock(F) {
   return `<section class="sec fm-hours">
     <h2 class="t-head fm-h">Ваши часы</h2>
     <p class="t-title2">${T(h.persona)}</p>
-    <p class="fm-read t-call c-2" data-read="hours">${T(h.top ? `Чаще всего ${WD_N[h.top.wd - 1]}, ${hh(h.top.h)}` : '')}</p>
+    <p class="fm-read t-call c-2" data-read="hours">${T(h.top ? `Чаще всего ${WD_PO[h.byWd.indexOf(Math.max(...h.byWd))]}, обычно в ${hh(h.top.h)}` : '')}</p>
     <div class="fm-dial" data-chart="dial"><span class="fm-dial-c"><b>${h.top ? hh(h.top.h) : ''}</b><em>чаще всего</em></span></div>
     <div class="fm-wds" data-chart="wds"></div>
   </section>`;

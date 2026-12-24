@@ -515,7 +515,7 @@ screen('trainer', ctx => {
   };
   const slotsBlock = () => {
     const f = firstFree(t.id); if (!f) return '';
-    return `<div class="sec"><div class="sec-h"><h2 class="t-head">Свободное время</h2><span class="t-foot c-2">${esc(dayTitle(f.d).toLowerCase())}</span></div>
+    return `<div class="sec"><div class="sec-h"><h2 class="t-head">Когда вам удобно</h2><span class="t-foot c-2">${esc(dayTitle(f.d).toLowerCase())}</span></div>
       <div class="bk-quick" data-scroll>${f.xs.slice(0, 8).map(s => `<button class="bk-slot" data-act="slot" data-d="${f.d}" data-t="${s.time}">${s.time}</button>`).join('')}<button class="bk-slot is-more" data-act="pt">Другой день</button></div></div>`;
   };
   const groupBlock = () => {
@@ -569,7 +569,7 @@ export function openPT(t, preset) {
         if (st.time && !free.some(x => x.time === st.time)) st.time = null;
         const parts = [['Утро', x => +x.time.slice(0, 2) < 12], ['День', x => { const h = +x.time.slice(0, 2); return h >= 12 && h < 17; }], ['Вечер', x => +x.time.slice(0, 2) >= 17]];
         const grid = slots.length ? parts.map(([name, f]) => { const xs = slots.filter(f); return xs.length ? `<div class="bk-part"><h3>${name}</h3><div class="bk-slots">${xs.map(x => `<button class="bk-slot ${x.free ? '' : 'is-busy'} ${x.time === st.time ? 'is-on' : ''}" data-act="time" data-t="${x.time}" ${x.free ? '' : 'aria-disabled="true"'}>${x.time}</button>`).join('')}</div></div>` : ''; }).join('')
-          : `<p class="t-call c-2 bk-noslot">${esc(typo('В этот день свободного времени нет. Выберите другой день.'))}</p>`;
+          : `<p class="t-call c-2 bk-noslot">${esc(typo('В этот день записаться нельзя. Выберите другой день.'))}</p>`;
         const off = !online();
         ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Когда вам удобно</h2><p class="t-foot c-2" style="margin-top:4px">${esc(`${t.name}, ${club(t.clubId).short}, ${hallName(t.clubId, t.hallId)}`)}</p></div>
           <div class="sheet-body">

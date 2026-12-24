@@ -9,8 +9,8 @@ import { has } from './features.js';
 import { payload, digits, newKey, newId } from './passcode.js';
 
 export const DATA = D;
-export const DEMO_USER = { name: 'Тимур', phone: '+7 928 555-01-42', side: 'men', email: 'timur@example.com' };
-export const DEMO_USER_W = { name: 'Амина', phone: '+7 928 555-01-87', side: 'women', email: 'amina@example.com' };
+export const DEMO_USER = { name: 'Тимур', phone: '+7 928 555-01-42', side: 'men', email: 'timur@atleticafit.ru' };
+export const DEMO_USER_W = { name: 'Амина', phone: '+7 928 555-01-87', side: 'women', email: 'amina@atleticafit.ru' };
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 
 export const DEFAULTS = {
@@ -266,12 +266,12 @@ export const awayText = t => { const d = awayTill(t); return !d ? '' : t.away_te
 /** Вид клубной карты: какие есть у человека и какая выбрана (отдаёт сервер) */
 export const clubCards = () => { const c = S().clubCards; return c.have.includes(c.on) ? c : { ...c, on: 'core' }; };
 export const trainer = id => D.TRAINERS.find(t => t.id === id);
-/** Свободные часы тренера на дату (в прототипе модельные): [{time, free}] */
+/** Часы, на которые можно отправить заявку: все часы зала, кроме занятых своей записью. Настоящую занятость тренера отдаст сервер: [{time, free}] */
 export function ptSlots(trainerId, date) {
   const t = trainer(trainerId), hrs = hallById(t.hallId)?.hours[wdOf(date)];
   if (!hrs || iso(date) <= awayTill(t)) return [];
   const o = Math.max(8, +hrs.open.slice(0, 2)), c = Math.min(22, hrs.close === '00:00' ? 24 : +hrs.close.slice(0, 2)), d = iso(date), nowH = d === today() ? now().getHours() + 1 : 0, out = [];
-  for (let h = o; h < c; h++) { if (h < nowH) continue; const hh = String(h).padStart(2, '0'); out.push({ time: `${hh}:00`, free: rnd(`${trainerId}${d}${h}`) > .45 && !S().bookings.some(b => b.kind === 'pt' && b.date === d && b.time.startsWith(hh)) }); }
+  for (let h = o; h < c; h++) { if (h < nowH) continue; const hh = String(h).padStart(2, '0'); out.push({ time: `${hh}:00`, free: !S().bookings.some(b => b.kind === 'pt' && b.date === d && b.time.startsWith(hh)) }); }
   return out;
 }
 
@@ -315,15 +315,16 @@ export const ledger = () => S().ledger;
 
 /** Одна главная мысль на сегодня: что человеку важно прямо сейчас. Экран «Сегодня» строится от неё.
  *  → {kind, title, sub, cta?:{label, go}} */
+const ZAL = { beybulatova: 'на Бейбулатова', etazhi: 'в «Этажах»', mirkato: 'в «Миркато»' };
 export function todayFocus(d = now()) {
   const m = membership(), u = me(), sd = side(), cid = myClub().id, st = hallStatus(cid, sd, d), ld = loadToday(cid, sd, d), nb = nextBooking();
   if (!m && S().single?.date === iso(d)) return { kind: 'single', title: st.open ? `Разовое посещение на сегодня` : statusLine(cid, sd, d), sub: st.open ? `Пропуск работает, зал открыт ${untilWord(st.closeAt)}` : 'Разовое посещение действует сегодня', cta: { label: 'Выбрать абонемент', go: 'buy' } };
-  if (!m) return { kind: 'guest', title: st.open ? `${club(cid).short} открыт ${untilWord(st.closeAt)}` : statusLine(cid, sd, d), sub: has('buy') ? 'Абонемент оформляется здесь' : 'Абонемент оформит клуб', cta: { label: 'Выбрать абонемент', go: 'buy' } };
+  if (!m) return { kind: 'guest', title: st.open ? `Зал ${ZAL[cid] || ''} открыт ${untilWord(st.closeAt)}` : statusLine(cid, sd, d), sub: has('buy') ? 'Абонемент оформляется здесь' : 'Абонемент оформит клуб', cta: { label: 'Выбрать абонемент', go: 'buy' } };
   if (m.state === 'expired') return { kind: 'expired', title: 'Абонемент закончился', sub: 'Продлите здесь, и пропуск заработает снова', cta: { label: 'Продлить', go: 'renew' } };
   if (m.state === 'frozen') return { kind: 'frozen', title: `Абонемент на паузе ещё ${m.frozenLeft} ${['день', 'дня', 'дней'][(m.frozenLeft % 10 === 1 && m.frozenLeft % 100 !== 11) ? 0 : (m.frozenLeft % 10 >= 2 && m.frozenLeft % 10 <= 4 && (m.frozenLeft % 100 < 12 || m.frozenLeft % 100 > 14)) ? 1 : 2]}`, sub: 'Срок сдвинулся, дни не сгорают', cta: { label: 'Вернуться раньше', go: 'unfreeze' } };
   const inNow = S().visits.find(v => iso(v.t) === iso(d) && !v.min && d - new Date(v.t) < 3 * 3600e3 && d - new Date(v.t) >= 0);
   if (inNow) return { kind: 'inclub', title: `Вы в зале с ${fmt.time(inNow.t)}`, sub: st.open ? `Хорошей тренировки. Зал открыт ${untilWord(st.closeAt)}` : 'Хорошей тренировки' };
-  if (nb && nb.date === iso(d)) return { kind: 'booking', title: `В ${nb.time} ${nb.kind === 'pt' ? 'тренировка с тренером' : nb.title.toLowerCase()}`, sub: `${nb.trainer ? nb.trainer + ', ' : ''}${club(nb.clubId).short}`, booking: nb };
+  if (nb && nb.date === iso(d)) return { kind: 'booking', title: nb.kind === 'pt' ? `Ждём ответа тренера на ${nb.time}` : `В ${nb.time} ${nb.title.toLowerCase()}`, sub: `${nb.trainer ? nb.trainer + ', ' : ''}${club(nb.clubId).short}`, booking: nb };
   if (m.freezePlanned && m.frozen.from === iso(addDays(d, 1))) return { kind: 'freeze-soon', title: 'Завтра абонемент встанет на паузу', sub: `По ${fmt.day(m.frozenLast)}. Сегодня пропуск работает` };
   if (!st.open) return { kind: 'closed', title: statusLine(cid, sd, d), sub: st.shared && !st.mineToday ? 'Залы на Бейбулатова открыты каждый день' : 'Можно спланировать завтрашнюю тренировку' };
   if (!has('crowd') && m.state !== 'soon') return { kind: 'open', title: `Зал открыт ${untilWord(st.closeAt)}`, sub: 'Пропуск работает' };

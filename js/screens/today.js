@@ -136,7 +136,7 @@ function render(ctx, first) {
       ${has('ask') ? `<button class="ibtn" data-act="ask" aria-label="Спросить клуб">${icon('chat')}</button>` : ''}
       <button class="ibtn bellb ${unread() ? 'has-dot' : ''}" data-bell data-act="notes" aria-label="Уведомления">${icon('bell')}</button>
     </header>
-    <button class="say" data-act="ask"><h1 class="t-title">${esc(typo(f.title))}<span> ${esc(typo(f.sub))}</span></h1></button>
+    <${has('ask') ? 'button class="say" data-act="ask"' : 'div class="say"'}><h1 class="t-title">${esc(typo(f.title))}<span> ${esc(typo(f.sub))}</span></h1></${has('ask') ? 'button' : 'div'}>
     <div class="sec ogl-sec ${ogNew ? 'is-in' : ''}">${og}</div>
     <div class="sec home-card" style="--gl:-${((performance.now() / 1000) % 9).toFixed(2)}s">${cardOf(m, st)}</div>
     ${cta}

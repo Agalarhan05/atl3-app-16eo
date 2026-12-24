@@ -22,12 +22,12 @@ const times = n => `${n} ${plural(n, 'раз', 'раза', 'раз')} в нед�
 (function seed() {
   try {
     if (localStorage.getItem('atletica3.train') != null || (visits() || []).length < 6) return;
-    const p = program(side() === 'women' ? 'start-w' : 'start'), KG = { 'leg-press': 60, 'lat-pull': 35, 'chest-press': 30, 'lateral-machine': 15, 'leg-curl': 25, 'seated-row': 35, 'db-press': 12, pushdown: 20, goblet: 14, 'row-machine': 40, 'pec-deck': 25, curl: 8, 'lat-close': 25, abduct: 35, 'db-rdl': 10, 'leg-curl-seated': 25, 'press-machine': 15, adduct: 35 };
+    const p = program(side() === 'women' ? 'two' : 'ppl'), KG = { bench: 60, 'db-ohp': 16, lateral: 8, 'rope-pushdown': 22, 'overhead-ext': 12, 'db-row': 24, 'face-pull': 20, 'barbell-curl': 27.5, hammer: 14, squat: 75, rdl: 60, calf: 60, 'db-bench': 12, 'rear-fly-machine': 20, 'db-press': 20, 'leg-press': 110, 'lat-pull': 50, 'chest-press': 30, 'lateral-machine': 15, 'leg-curl': 25, 'seated-row': 35, pushdown: 20, goblet: 14, 'row-machine': 40, 'pec-deck': 25, curl: 8, 'lat-close': 25, abduct: 35, 'db-rdl': 10, 'leg-curl-seated': 25, 'press-machine': 15, adduct: 35 };
     const wd = (new Date().getDay() + 6) % 7, at = n => { const x = new Date(); x.setDate(x.getDate() - n); x.setHours(19, 10, 0, 0); return x.toISOString(); };
     const ago = [...new Set([Math.min(wd, 1), Math.min(wd, 3)])].concat([wd + 2, wd + 4, wd + 7]).sort((a, b) => a - b), n = ago.length;
     const log = ago.map((a, i) => {
       const day = (n - 1 - i) % p.days.length, late = i < 3;
-      const ex = p.days[day].items.map(([id, pl]) => { const q = plan(pl), e = exercise(id), kg = KG[id] ? KG[id] * (side() === 'women' ? .8 : 1) : 0, st = stepOf(e), k = kg ? Math.round(kg / st) * st + (late ? st : 0) : 0; return [id, Array.from({ length: q.sets }, (_, j) => [e.kind === 'w' ? k : 0, late || q.unit === 'sec' ? Math.max(q.lo, q.hi - (j === q.sets - 1 && i % 2 ? 1 : 0)) : q.lo])]; });
+      const ex = p.days[day].items.map(([id, pl]) => { const q = plan(pl), e = exercise(id), kg = KG[id] ? KG[id] * (side() === 'women' ? .45 : 1) : 0, st = stepOf(e), k = kg ? Math.round(kg / st) * st + (late ? st : 0) : 0; return [id, Array.from({ length: q.sets }, (_, j) => [e.kind === 'w' ? k : 0, late || q.unit === 'sec' ? Math.max(q.lo, q.hi - (j === q.sets - 1 && i % 2 ? 1 : 0)) : q.lo])]; });
       return { t: at(a), pid: p.id, day, name: p.days[day].name, mins: 46 + ((i * 7) % 11), sets: ex.reduce((x, [, s]) => x + s.length, 0), vol: ex.reduce((x, [id, s]) => x + volume(exercise(id), s), 0), ex };
     });
     trainSave({ progs: { [p.id]: { done: n, last: log[0].t } }, cur: p.id, log, live: null, mine: [], shown: {}, demo: true });
@@ -51,7 +51,7 @@ function todayCard(s) {
   const total = totalOf(p), done = passed(p), i = nextDay(p), d = p.days[i], es = exs(d.items);
   return `<section class="sec tr-first"><div class="tr-day"><span class="tr-day-k">${done >= total ? 'Программа пройдена, можно ещё круг' : `Следующая тренировка, ${done + 1} из ${total}`}</span><b class="tr-day-n">${esc(d.name)}${d.focus ? `<i>${esc(d.focus)}</i>` : ''}</b>
     <span class="tr-day-x">${es.slice(0, 6).map(e => thumb(e, 'is-m')).join('')}</span>
-    <span class="tr-day-m">${esc(p.name)} · ${exWord(es.length)} · около ${mins5(p)} мин</span>
+    <span class="tr-day-m">${esc(p.name)} · ${exWord(es.length)} · около&nbsp;${mins5(p)}&nbsp;мин</span>
     <button class="btn btn-y" data-act="start" data-id="${p.id}.${i}">${icon('play-fill')}Начать</button>
     <span class="tr-day-l"><button data-act="program" data-id="${p.id}">Вся программа</button><button data-act="free">Без программы</button></span></div></section>`;
 }
@@ -62,7 +62,7 @@ function weekLine(s) {
   return `<section class="sec"><div class="sec-h"><h2 class="t-head">Эта неделя</h2><button class="more" data-act="history">История</button></div>
     <div class="tr-wkl"><p>${w.length ? T(`${w.length} ${plural(w.length, 'тренировка', 'тренировки', 'тренировок')}, ${sets} ${plural(sets, 'подход', 'подхода', 'подходов')}`) : 'Тренировок пока не было'}</p>
     <div class="tr-load">${load.map(({ g, n }) => `<button class="${n ? 'is-on' : ''}" data-act="muscle" data-id="${g.id}"><span>${esc(g.name)}</span><i><b style="transform:scaleX(${Math.min(1, n / 12).toFixed(2)})"></b></i><em>${n || '–'}</em></button>`).join('')}</div>
-    <p class="t-foot c-3">${T('Подходы с понедельника. Для роста мышцы обычно хватает 10–12 в неделю.')}</p></div></section>`;
+    <p class="t-foot c-3">${T('Подходы с понедельника; один может нагружать две группы мышц. Для роста мышцы обычно хватает 10–12 в неделю.')}</p></div></section>`;
 }
 /* Поиск: сначала имя, потом группа, потом мышцы и вторые названия; прощает опечатку и разговорные слова */
 const SAY = { бицуха: 'бицепс', банки: 'бицепс', трицуха: 'трицепс', попа: 'ягодиц', жопа: 'ягодиц', кубики: 'пресс', бабочка: 'бабочк', bench: 'жим штанги лежа', squat: 'приседания', deadlift: 'становая', curl: 'бицепс', plank: 'планка', pullup: 'подтягивания', lunge: 'выпады', row: 'тяга', бег: 'дорожка', дельты: 'плечи', крылья: 'широчайшие', икры: 'икр' };

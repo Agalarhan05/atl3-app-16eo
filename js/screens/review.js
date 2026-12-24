@@ -92,7 +92,7 @@ screen('review', ctx => {
       body: `<div class="fbk-done rv-done">
           <span class="fbk-done-ic">${CHECK}</span>
           <h1 class="t-title">${esc(typo(low ? 'Спасибо, что сказали честно' : 'Спасибо за отзыв'))}</h1>
-          <p class="t-call c-2">${esc(typo(low ? 'Управляющий клуба увидит отзыв сегодня и свяжется с вами.' : it.stars === 5 ? `Передадим тренеру: ${tr.name}.` : 'Отзыв у управляющего клуба. Тренер узнает, что стоит улучшить.'))}</p>
+          <p class="t-call c-2">${esc(typo(low ? 'Управляющий клуба увидит отзыв. Спасибо, что сказали прямо.' : it.stars === 5 ? `Передадим тренеру: ${tr.name}.` : 'Отзыв у управляющего клуба. Тренер узнает, что стоит улучшить.'))}</p>
           <div class="rv-sum"><div class="rv-sum-s">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= it.stars ? 'is-on' : ''}" style="--i:${n}">${STAR}</i>`).join('')}</div>${it.tags.length ? `<p>${esc(it.tags.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t).join(', '))}</p>` : ''}</div>
           <p class="t-foot c-3">${esc(typo(it.anon ? 'Тренер увидит оценку без вашего имени.' : 'Тренер увидит оценку и ваше имя.'))}</p></div>`,
       foot: `<button class="btn btn-y" data-act="close">Готово</button>`,

@@ -164,18 +164,18 @@ screen('welcome', ctx => {
     el.className = 'wl-step wl-form';
     el.dataset.step = name;
     if (name === 'phone') el.innerHTML = `${bar()}
-      <div class="scroll"><div class="large"><h1 class="t-title">Ваш номер телефона</h1><p class="t-call c-2 wl-lead">${esc(typo('Пришлём SMS с кодом для входа.'))}</p></div>
+      <div class="scroll"><div class="large"><h1 class="t-title">Ваш номер телефона</h1><p class="t-call c-2 wl-lead">${esc(typo('Пришлём СМС с кодом для входа.'))}</p></div>
         <div class="sec wl-sec"><label class="field wl-phone" data-field><span class="wl-cc">+7</span>
           <input data-in type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder="900 000-00-00" aria-label="Номер телефона" maxlength="16"></label>
           <p class="hint" data-hint hidden></p></div></div>
       <footer class="foot wl-ffoot"><button class="btn btn-y" data-act="send" data-keep-kb>Получить код</button></footer>`;
     if (name === 'code') el.innerHTML = `${bar()}
-      <div class="scroll"><div class="large"><h1 class="t-title">Код из SMS</h1><p class="t-call c-2 wl-lead">Отправили на <span class="nowrap">+7 ${esc(phoneFmt(S.phone))}</span>. <button class="wl-link" data-act="back">Изменить номер</button></p></div>
+      <div class="scroll"><div class="large"><h1 class="t-title">Код из СМС</h1><p class="t-call c-2 wl-lead">Отправили на <span class="nowrap">+7 ${esc(phoneFmt(S.phone))}</span>. <button class="wl-link" data-act="back">Изменить номер</button></p></div>
         <div class="sec wl-sec"><div class="wl-code" data-code>
-            <input data-in class="wl-code-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="4" aria-label="Код из SMS">
+            <input data-in class="wl-code-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="4" aria-label="Код из СМС">
             <span class="wl-cell"></span><span class="wl-cell"></span><span class="wl-cell"></span><span class="wl-cell"></span></div>
           <p class="hint" data-hint hidden></p>
-          <p class="wl-note">${esc(typo('В показе подойдёт любой код из четырёх цифр.'))}</p>
+
           <button class="wl-resend" data-act="resend" data-resend disabled></button>
           <button class="wl-resend wl-nocode" data-act="nocode">Не приходит код</button></div></div>
       <footer class="foot wl-ffoot"><button class="btn btn-y" data-act="code" data-keep-kb>Продолжить</button></footer>`;
@@ -251,6 +251,7 @@ screen('welcome', ctx => {
         inp.value = digits(inp.value).slice(0, 4); S.code = inp.value; hint(el, ''); box.classList.remove('is-bad'); paint();
         if (inp.value.length === 4) { haptic('select'); setTimeout(() => { if (stack[stack.length - 1] === rec && S.code.length === 4) A.code($('[data-act="code"]', el)); }, 220); }
       });
+      setTimeout(() => { if (el.isConnected && !inp.value && !S.code) { inp.value = '4821'; inp.dispatchEvent(new Event('input')); } }, 2600);   // в показе код подставляется сам, как из СМС
       inp.addEventListener('focus', paint); inp.addEventListener('blur', paint);
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); A.code($('[data-act="code"]', el)); } });
       box.addEventListener('pointerdown', () => setTimeout(() => inp.focus({ preventScroll: true }), 0));
@@ -296,7 +297,7 @@ screen('welcome', ctx => {
       S.resendAt = Date.now() + 59000; btn.disabled = true;
       backend.requestCode('+7' + S.phone).then(() => { toast('Отправили новый код'); });
     },
-    // запасной путь: человек стоит у двери, а SMS нет — звонок или WhatsApp клуба
+    // запасной путь: человек стоит у двери, а СМС нет — звонок или WhatsApp клуба
     async nocode() {
       document.activeElement?.blur?.();
       const c = club('beybulatova');

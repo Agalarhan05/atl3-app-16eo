@@ -19,7 +19,7 @@ import { cardTitle } from './card.js';
 const VERSION = '2.0.0';
 const S = () => store.get();
 const sw = (on, act, label) => `<button type="button" class="sw" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(label)}" data-act="${act}"></button>`;
-const cardName = c => `${c.brand} •• ${c.last4}`;
+const cardName = c => `${c.brand} ·· ${c.last4}`;
 const methodName = id => (id === 'sbp' ? 'СБП' : (S().cards.find(c => c.id === id) ? cardName(S().cards.find(c => c.id === id)) : 'СБП'));
 /** Вошёл «посмотреть без входа»: имя «Гость», номера нет */
 const isAnon = u => !!u && u.name === 'Гость' && !u.phone;
@@ -79,7 +79,7 @@ screen('profile', ctx => {
         ].filter(Boolean))}</section>
         ${anon ? '' : `<section class="sec">${group([row({ ic: 'signout', title: 'Выйти', act: 'out', danger: true })])}</section>
         <button class="pf-del" type="button" data-act="del">Удалить аккаунт</button>`}
-        <p class="pf-ver" data-ver>Atletica ${VERSION}</p>
+        <p class="pf-ver" data-ver>Atletica</p>
       </div>`,
     });
     ctx.el.querySelector('.scroll').scrollTop = keep;
@@ -162,7 +162,7 @@ screen('cards', ctx => {
       sub: 'Основной способ подставится при оплате. Поменять его можно и перед покупкой.',
       body: `<div class="cd">
         <section class="sec cd-first">${group([
-          `<div class="row has-ic cd-r ${sel === 'sbp' ? 'is-sel' : ''}"><button class="cd-pick" data-act="pick" data-id="sbp" aria-label="Сделать основным: СБП"></button><span class="row-ic cd-ic is-sbp">${icon('bolt')}</span><span class="row-main"><span class="row-t">СБП</span><span class="row-s">Оплата в приложении банка</span></span>${radio(sel === 'sbp')}</div>`,
+          `<div class="row has-ic cd-r ${sel === 'sbp' ? 'is-sel' : ''}"><button class="cd-pick" data-act="pick" data-id="sbp" aria-label="Сделать основным: СБП"></button><span class="row-ic cd-ic is-sbp">${icon('bank')}</span><span class="row-main"><span class="row-t">СБП</span><span class="row-s">Оплата в приложении банка</span></span>${radio(sel === 'sbp')}</div>`,
           ...s.cards.map(c => `<div class="row has-ic cd-r ${sel === c.id ? 'is-sel' : ''}"><button class="cd-pick" data-act="pick" data-id="${c.id}" aria-label="Сделать основной: ${esc(cardName(c))}"></button><span class="row-ic cd-ic">${icon('card')}</span><span class="row-main"><span class="row-t">${esc(cardName(c))}</span><span class="row-s">${sel === c.id ? 'Основная' : 'Банковская карта'}</span></span>
             <button class="cd-del ${armed === c.id ? 'is-armed' : ''}" data-act="del" data-id="${c.id}" aria-label="Удалить карту">${armed === c.id ? '<span>Удалить</span>' : icon('trash')}</button>${radio(sel === c.id)}</div>`),
           `<button class="row has-ic cd-add" type="button" data-act="add"><span class="row-ic">${icon('plus')}</span><span class="row-main"><span class="row-t">Добавить карту</span></span></button>`,

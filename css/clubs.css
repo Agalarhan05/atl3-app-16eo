@@ -38,7 +38,7 @@ html[data-side] .cl-cb{background:var(--s2);box-shadow:inset 0 0 0 1px var(--lin
 .cl-compass.is-on,html[data-side] .cl-compass.is-on{transform:none;opacity:1;pointer-events:auto;background:var(--s2);color:var(--t1)}
 .cl-compass.is-on.is-down{transform:scale(.9)}
 .cl:not(.has-map) .cl-cbs{display:none}
-.cl-osm{font-weight:500;font-size:10px;color:var(--t3);opacity:.85;pointer-events:none;padding-bottom:2px}
+.cl-osm{font-weight:500;font-size:11px;color:var(--t3);opacity:.85;pointer-events:none;padding-bottom:2px}
 .cl.no-map .cl-osm{display:none}
 
 /* маркеры клубов */
@@ -139,7 +139,7 @@ html[data-side] .cl-sheet .darea-fill.is-past{fill:var(--s4)}
 html[data-side] .cl-day{background:var(--s3)}
 .cl-day-w{font-weight:540;font-size:12px;color:var(--t2)}
 .cl-day b{font-weight:620;font-size:17px;letter-spacing:-.02em;}
-.cl-day-h{font-weight:500;font-size:10.5px;line-height:1.25;color:var(--t2);text-align:center;font-variant-numeric:tabular-nums;min-height:26px;display:grid;place-items:center}
+.cl-day-h{font-weight:500;font-size:11.5px;line-height:1.25;color:var(--t2);text-align:center;font-variant-numeric:tabular-nums;min-height:26px;display:grid;place-items:center}
 .cl-day-h svg{width:15px;height:15px}
 .cl-day.is-off,html[data-side] .cl-day.is-off{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
 .cl-day.is-off b,.cl-day.is-off .cl-day-w,.cl-day.is-off .cl-day-h{color:var(--t3)}

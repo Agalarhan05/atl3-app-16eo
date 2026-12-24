@@ -133,7 +133,7 @@ export async function buy({ tariffId, start = today(), method = S().payMethod })
   });
   return { ok: true, payment: p };
 }
-/** Продлить: новый срок прибавляется к концу текущего, остатки переносятся → {ok, payment} */
+/** Продлить: новый срок прибавляется к концу текущего; остатки старого срока действуют до его конца, бонусы нового начнутся вместе с ним → {ok, payment} */
 export async function renew({ tariffId, method = S().payMethod }) {
   await lag(700, 1100);
   const t = tariff(tariffId); let p;
@@ -143,7 +143,7 @@ export async function renew({ tariffId, method = S().payMethod }) {
     const m = s.membership, live = !!m && daysBetween(today(), m.end) > 0, base = live ? m.end : today();
     const months = (live ? m.months || 0 : 0) + t.months, carry = live ? { freeze: m.freezeLeft || 0, guest: m.guestLeft || 0, cocktails: m.cocktailsLeft || 0 } : { freeze: 0, guest: 0, cocktails: 0 };
     s.membership = { ...(m || {}), id: m?.id || uid('m'), tariffId: t.id, clubId: t.clubId, hallId: t.hallId, title: live ? monthsWord(months) : t.title, months, price: t.price, day: isDayTariff(t), start: live ? m.start : today(), end: iso(addMonths(base, t.months)),
-      freezeLeft: carry.freeze + (t.freezeDays || 0), freezeTotal: carry.freeze + (t.freezeDays || 0), guestLeft: carry.guest + (t.guestVisits || 0), guestTotal: carry.guest + (t.guestVisits || 0), cocktailsLeft: carry.cocktails + (t.cocktails || 0), cocktailsTotal: carry.cocktails + (t.cocktails || 0),
+      freezeLeft: live ? carry.freeze : t.freezeDays || 0, freezeTotal: live ? m.freezeTotal : t.freezeDays || 0, guestLeft: live ? carry.guest : t.guestVisits || 0, guestTotal: live ? m.guestTotal : t.guestVisits || 0, cocktailsLeft: live ? carry.cocktails : t.cocktails || 0, cocktailsTotal: live ? m.cocktailsTotal : t.cocktails || 0,
       carry, frozen: live ? m.frozen || null : null, log: [...(m?.log || []), { t: today(), what: 'Продлён' }] };
     keepMethod(s, method);
     p = payment(s, { kind: 'renew', title: `Продление на ${monthsWord(t.months)}`, sub: `${club(t.clubId).short}, ${hallById(t.hallId).name.toLowerCase()}`, amount: t.price, method: methodName(method) });
@@ -298,8 +298,10 @@ export function demo(preset, sd) {
     const start = addDays(t, -243), m = mk(start, { guestLeft: Math.max(0, (t12.guestVisits || 0) - 1), cocktailsLeft: Math.max(0, (t12.cocktails || 0) - 8), freezeLeft: Math.max(0, (t12.freezeDays || 0) - 14), log: [{ t: iso(start), what: 'Куплен' }, { t: iso(addDays(t, -120)), what: 'Заморозка на 14 дн.' }] });
     m.end = iso(addDays(m.end, 14));
     if (preset === 'frozen') { m.frozen = { from: iso(addDays(t, -3)), days: 10, to: iso(addDays(t, 7)) }; m.end = iso(addDays(m.end, 10)); m.freezeLeft -= 10; }
-    const visits = demoVisits(243, clubId).filter(v => preset !== 'frozen' || daysBetween(v.t, t) > 3);
+    const visits = demoVisits(243, clubId).filter(v => { const n = daysBetween(v.t, t); return (preset !== 'frozen' || n > 3) && !(n > 105 && n <= 120); });   // на паузе в зал не ходят
     if (preset === 'regular') { const a = addDays(t, -1); a.setHours(19, 12, 0, 0); if (!visits.some(v => iso(v.t) === iso(a))) visits.unshift({ t: a.toISOString(), clubId, min: 74 }); }
+    // траты в баре и солярии — в те дни и часы, когда человек был в клубе
+    for (const o of acc) if (o.kind === 'spend') { const v = visits.reduce((b, x) => (!b || Math.abs(new Date(x.t) - new Date(o.t)) < Math.abs(new Date(b.t) - new Date(o.t)) ? x : b), null); if (v) o.t = new Date(+new Date(v.t) + Math.max(10, (v.min || 60) - 8) * 6e4).toISOString(); }
     const bookings = [];
     if (preset === 'regular' && side0 === 'women') { for (let i = 0; i < 4 && !bookings.length; i++) { const c = classesOn(addDays(t, i), { clubId, sd: 'women' }).find(x => !x.past && x.left > 0); if (c) bookings.push({ id: c.key, kind: 'class', date: c.date, time: c.time, title: c.title, trainer: c.trainer, clubId: c.clubId, hallId: c.hallId, classId: c.id, durationMin: 60, wait: 0 }); } }
     return store.reset({ ...base, membership: m, visits, bookings, payments: payOf(start), account: acc, people: kin, guests: [{ id: uid('g'), name: side0 === 'women' ? 'Мадина' : 'Руслан', phone: '+7 928 555-03-14', date: iso(addDays(t, -40)), clubId, code: '553201', status: 'used' }], notes: notesBase });

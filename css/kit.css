@@ -52,7 +52,7 @@
 .dial-bar.l1{stroke:var(--t2)}
 .dial-bar.l2{stroke:var(--t1)}
 .dial-bar.is-past{stroke:var(--t4)}
-.dial-t{font-size:11px;font-weight:540;fill:var(--t3);text-anchor:middle;font-variant-numeric:tabular-nums}
+.dial-t{font-size:12px;font-weight:540;fill:var(--t3);text-anchor:middle;font-variant-numeric:tabular-nums}
 .dial-needle{stroke:var(--t1);stroke-width:2;stroke-linecap:round}
 .dial-knob{fill:var(--y);stroke:var(--bg);stroke-width:3}
 html[data-side] .dial-knob{stroke:var(--ink);stroke-width:2}
@@ -74,7 +74,7 @@ html[data-side] .darea-fill.is-past{fill:var(--s4)}
 .darea-dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--y);box-shadow:0 0 0 3px var(--bg)}
 html[data-side] .darea-dot{box-shadow:0 0 0 2px var(--ink)}
 .darea-x{position:absolute;left:0;right:0;bottom:0;height:16px}
-.darea-x span{position:absolute;transform:translateX(-50%);font-size:11px;font-weight:540;color:var(--t3);font-variant-numeric:tabular-nums}
+.darea-x span{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:540;color:var(--t3);font-variant-numeric:tabular-nums}
 .darea-x span:first-child{transform:none}.darea-x span:last-child{transform:translateX(-100%)}
 
 /* ── кольцо */
@@ -102,10 +102,13 @@ html[data-side] .ask{background:var(--s3)}
 
 /* неделя точками */
 .wk{display:flex;gap:6px;align-items:center}
-.wk i{width:26px;height:26px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:560;color:var(--t3)}
+.wk i{width:26px;height:26px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:560;color:var(--t3)}
 html[data-side] .wk i{background:var(--s3)}
 .wk i.is-on,html[data-side] .wk i.is-on{background:var(--t1);color:var(--bg)}
 .wk i.is-today{box-shadow:inset 0 0 0 1.5px var(--t2)}
 .wk i.is-on.is-today{box-shadow:none;background:var(--y);color:var(--ink)}
 
 .ava::before{content:"";position:absolute;inset:-4px}
+/* выбор одного из списка */
+.radio{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--t4);transition:box-shadow .18s}
+.radio.is-on{box-shadow:inset 0 0 0 7px var(--t1)}

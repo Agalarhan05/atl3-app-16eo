@@ -92,7 +92,7 @@ html[data-side] .sh-ic{background:var(--s3)}
 html[data-side] .ds-d{background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
 .ds-d span{font-weight:520;font-size:12px;color:var(--t2)}
 .ds-d b{font-weight:600;font-size:20px;letter-spacing:-.02em;line-height:1.15}
-.ds-d em{font-style:normal;font-weight:520;font-size:10.5px;color:var(--t3);min-height:13px}
+.ds-d em{font-style:normal;font-weight:520;font-size:11.5px;color:var(--t3);min-height:13px}
 .ds-d.is-on,html[data-side] .ds-d.is-on{background:var(--t1);color:var(--bg);box-shadow:none}
 .ds-d.is-on span,.ds-d.is-on em{color:var(--bg);opacity:.7}
 .ds-d.is-off{opacity:.32}

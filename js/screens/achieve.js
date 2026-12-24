@@ -62,12 +62,13 @@ function badges(F) {
   let m12 = null, bestMonth = 0; for (const [k, n] of [...F.byMonth].sort()) { if (n > bestMonth) bestMonth = n; if (n >= 12 && !m12) m12 = F.days.filter(x => x.startsWith(k))[11]; }
   const first = F.days[0] || null, monthsIn = first ? Math.floor((F.d - new Date(first + 'T12:00:00')) / (30.44 * 864e5)) : 0;
   const taken = Object.keys(cfg.feted || {}).length + (F.done && !cfg.feted?.[F.key + ':' + F.goal] ? 1 : 0);
+  const runDate = k => { let last = null, n = 0; for (const v of vs) { const w = Math.floor((Date.parse(iso(v.t)) / 864e5 + 3) / 7); if (w === last) continue; n = w === last + 1 ? n + 1 : 1; last = w; if (n === k) return iso(v.t); } return null; };
   const B = (id, ic, title, how, have, need, date, unit) => ({ id, ic, title, how, have: Math.min(have, need), need, done: have >= need, date: have >= need ? date : null, unit });
   return [
     B('first', 'flag', 'Первый шаг', 'Первая тренировка в Atletica. С неё всё началось.', F.days.length ? 1 : 0, 1, first),
     B('goalweek', 'target', 'Неделя по плану', `Взять свою цель недели: ${goalW} ${tren(goalW)} с понедельника по воскресенье.`, firstGoal ? 1 : 0, 1, firstGoal),
     B('goal4', 'trend', 'Месяц по плану', 'Четыре недели подряд с выполненной целью недели.', bestRun, 4, run4, ['неделя', 'недели', 'недель']),
-    B('streak8', 'shield', 'Восемь недель', 'Восемь недель подряд без единой пропущенной: хотя бы одна тренировка в каждую.', r.best, 8, null, ['неделя', 'недели', 'недель']),
+    B('streak8', 'shield', 'Восемь недель', 'Восемь недель подряд без единой пропущенной: хотя бы одна тренировка в каждую.', r.best, 8, runDate(8), ['неделя', 'недели', 'недель']),
     B('early', 'sunrise', 'Ранняя пташка', 'Пять тренировок, начатых до 9 утра. Зал в это время почти ваш.', early.n, 5, early.date),
     B('late', 'moon', 'Вечерняя смена', 'Десять тренировок, начатых после 20:00.', late.n, 10, late.date),
     B('weekend', 'calendar-check', 'Выходные в зале', 'Восемь тренировок в субботу или воскресенье.', wkend.n, 8, wkend.date),

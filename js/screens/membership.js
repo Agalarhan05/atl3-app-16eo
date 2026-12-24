@@ -196,7 +196,7 @@ function render(ctx, st) {
   const [t1, t2] = sayOf(m), urgent = m.state === 'expired' || m.left <= 30;
   const hist = historyRows(m);
   const actions = [
-    !urgent && m.state !== 'expired' ? row({ ic: 'refresh', title: 'Продлить заранее', sub: tariff(m.tariffId) ? `Ещё ${monthsWord(m.months)} за ${rub(tariff(m.tariffId).price)}` : `Новый срок начнётся ${fmt.dayY(m.end)}`, act: 'renew', chev: true }) : '',
+    !urgent && m.state !== 'expired' ? row({ ic: 'refresh', title: 'Продлить заранее', sub: tariff(m.tariffId) ? `Ещё ${monthsWord(tariff(m.tariffId).months)} за ${rub(tariff(m.tariffId).price)}` : `Новый срок начнётся ${fmt.dayY(m.end)}`, act: 'renew', chev: true }) : '',
     row({ ic: 'swap', title: 'Передать другому человеку', sub: 'Через администратора клуба', act: 'transfer', chev: true }),
   ].filter(Boolean);
   ctx.el.innerHTML = page({

@@ -172,7 +172,7 @@ screen('buy', ctx => {
       if (m.cocktailsLeft) carry.push(count(m.cocktailsLeft, 'коктейль', 'коктейля', 'коктейлей'));
     }
     return `<p class="t-call bphrase">${T(p.live ? `Новый срок начнётся после текущего: с ${fmt.dayY(p.start)} по ${fmt.dayY(p.end)}` : `Абонемент закончился ${fmt.day(m.end)}. Новый срок начнётся сегодня: с ${fmt.dayY(p.start)} по ${fmt.dayY(p.end)}`)}</p>
-      ${p.live ? `<p class="t-foot c-2">${T(carry.length ? `Остатки переносятся: ${carry.join(', ')}` : 'Остатков по текущему абонементу нет: пауза, гостевые визиты и коктейли использованы')}</p>` : ''}`;
+      ${p.live ? `<p class="t-foot c-2">${T(carry.length ? `До ${fmt.day(m.end)} можно использовать остатки: ${carry.join(', ')}. Новые бонусы начнутся с новым сроком` : 'Новые бонусы начнутся с новым сроком')}</p>` : ''}`;
   };
   const renewBlock = () => `<div class="sec-h"><h2 class="t-head">Новый срок</h2></div><div class="bnote" data-renew>${renewText()}</div>`;
 
@@ -579,7 +579,7 @@ screen('payments', ctx => {
     }
     const groups = []; for (const p of ps) { const k = monthKey(p.t); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, t: p.t, list: [] }); g.list.push(p); }
     ctx.el.innerHTML = page({
-      title: 'Платежи', sub: inYear.length ? `В ${y} году ${count(inYear.length, 'платёж', 'платежа', 'платежей')} на ${rub(sum)}` : '',
+      title: 'Платежи', sub: inYear.length ? `Абонементы и разовые посещения, в ${y} году ${rub(sum)}. Пополнения видны в разделе «Счёт»` : '',
       body: `<div class="pays rise">${groups.map(g => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(monthLabel(g.t))}</h2><span class="t-foot c-2 tnum">${rub(g.list.reduce((a, p) => a + p.amount, 0))}</span></div>
         <div class="group">${g.list.map(p => `<button class="row has-ic pay-row" data-act="open" data-id="${p.id}"><span class="pay-row-ic">${icon(KIND_IC[p.kind] || 'card')}</span>
           <span class="row-main"><span class="row-t">${esc(p.title)}</span><span class="row-s">${esc(p.sub)}</span><span class="row-s">${esc(`${fmt.day(p.t)}, ${p.method}`)}</span></span>

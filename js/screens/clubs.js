@@ -22,7 +22,7 @@ import {
 } from '../data/model.js';
 
 /* ───────── слова ───────── */
-const LOC = { beybulatova: 'на Бейбулатова', etazhi: 'в Этажах', mirkato: 'в Миркато' };
+const LOC = { beybulatova: 'на Бейбулатова', etazhi: 'в «Этажах»', mirkato: 'в «Миркато»' };
 const loc = id => LOC[id] || `в клубе ${club(id).short}`;
 const ROUTE_IN = { yandex: 'в Яндекс Картах', '2gis': 'в 2ГИС', google: 'в Google Картах', apple: 'в Картах Apple' };
 const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
