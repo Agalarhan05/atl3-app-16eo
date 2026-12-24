@@ -29,7 +29,7 @@ export function clubCard({ kind = 'black', name = '', line = '', big = '', unit 
   return `<div class="ccard ccard-${kind} ${state ? 'is-' + state : ''}" ${act ? `data-act="${act}"` : ''}>
     <div class="ccard-top">${logo('full')}${note ? `<span class="ccard-note">${esc(note)}</span>` : ''}</div>
     <div class="ccard-bot">
-      <div class="ccard-who"><b>${esc(name)}</b><span>${esc(line)}</span></div>
+      <div class="ccard-who"><b${String(name).split(/\s+/).some(w => w.length > 11) ? ' class="is-long"' : ''}>${esc(name)}</b><span>${esc(line)}</span></div>
       ${big !== '' ? `<div class="ccard-num"><b>${esc(big)}</b><span>${esc(unit)}</span></div>` : ''}
     </div>
     ${pct != null ? `<i class="ccard-bar"><i style="transform:scaleX(${Math.max(.02, Math.min(1, pct)).toFixed(3)})"></i></i>` : ''}

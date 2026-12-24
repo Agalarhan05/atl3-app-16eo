@@ -8,8 +8,12 @@ import { $, $$, esc, num, rub, count, plural, typo, fmt, iso, addDays, daysBetwe
 import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { scrub } from '../core/gesture.js';
 import { haptic, share, online } from '../core/platform.js';
-import { store, me, side, membership, myClub, club, hallLabel, hallOf, includedNames, payments, now, today, DATA, wdOf, singleFor, clubHero, tariff, monthsWord } from '../data/model.js';
+import { RULES } from '../data/rules.js';
+import { pub, sub as listen } from '../data/relay.js';
+import { has } from '../data/features.js';
+import { store, me, side, membership, myClub, club, hallLabel, hallOf, includedNames, payments, now, today, DATA, wdOf, singleFor, clubHero, tariff, monthsWord, guestState } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
+import { wirePhone } from './account.js';
 
 const days = n => plural(n, 'день', 'дня', 'дней');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -122,10 +126,10 @@ function pocketsHtml(m) {
   const fr = m.frozenNow ? pocket({ ic: 'snow', title: 'Пауза', n: m.freezeLeft, total: m.freezeTotal, unit: days, text: 'Срок сдвигается на дни паузы', note: `Сейчас абонемент на паузе по ${fmt.day(addDays(m.frozen.to, -1))}.`, btn: 'Вернуться', act: 'unfreeze' })
     : m.freezePlanned ? pocket({ ic: 'snow', title: 'Пауза', n: m.freezeLeft, total: m.freezeTotal, unit: days, text: 'Срок сдвигается на дни паузы', note: `Пауза запланирована с ${span(m.frozen.from, addDays(m.frozen.to, -1))}.`, btn: 'Изменить', act: 'unfreeze' })
     : pocket({ ic: 'snow', title: 'Пауза', n: m.freezeLeft, total: m.freezeTotal, unit: days, text: 'Срок сдвигается на дни паузы', btn: m.freezeLeft ? 'Поставить' : '', act: 'freeze', note: m.freezeTotal && !m.freezeLeft ? 'Дни паузы закончились. Новые добавятся, когда продлите абонемент.' : !m.freezeTotal ? 'В этом абонементе паузы нет.' : '', off: !m.freezeLeft });
-  const gs = store.get().guests.filter(g => g.status === 'sent').length;
+  const gs = store.get().guests.filter(g => ['sent', 'ok'].includes(guestState(g))).length;
   const gu = pocket({ ic: 'user-plus', title: 'Гостевые визиты', n: m.guestLeft, total: m.guestTotal, unit: null, text: bonusText('guestVisits'), btn: m.guestLeft ? 'Позвать' : store.get().guests.length ? 'Гости' : '', act: 'guest', note: gs ? `Ждём ${count(gs, 'гостя', 'гостей', 'гостей')}.` : !m.guestTotal ? 'В этом абонементе гостевых визитов нет.' : !m.guestLeft ? 'Гостевые визиты закончились.' : '', off: !m.guestLeft });
   const ck = pocket({ ic: 'glass', title: 'Коктейли', n: m.cocktailsLeft, total: m.cocktailsTotal, unit: null, text: bonusText('cocktails'), btn: m.cocktailsLeft ? 'Показать' : '', act: 'cocktail', note: !m.cocktailsTotal ? 'В этом абонементе коктейлей нет.' : !m.cocktailsLeft ? 'Коктейли закончились.' : '', off: !m.cocktailsLeft });
-  return `<div class="pks">${fr}${gu}${ck}</div>`;
+  return `<div class="pks">${fr}${gu}${has('cocktail') ? ck : ''}</div>`;
 }
 
 /* ───────── история: события абонемента и платежи одной лентой ───────── */
@@ -140,6 +144,7 @@ function historyRows(m) {
       return { t: l.t, ic: kind === 'buy' ? 'receipt' : 'refresh', title: kind === 'buy' ? 'Абонемент куплен' : 'Абонемент продлён', sub: [fmt.dayY(l.t), p?.title?.replace(/^Абонемент /, '').replace(/^Продление /, '')].filter(Boolean).join(', '), value: p ? rub(p.amount) : '' };
     }
     if (k) return { t: l.t, ic: 'snow', title: `Пауза на ${count(+k[1], 'день', 'дня', 'дней')}`, sub: fmt.dayY(l.t), value: '' };
+    if (/^Друг купил/.test(l.what)) return { t: l.t, ic: 'gift', title: 'Друг купил абонемент', sub: fmt.dayY(l.t), value: l.what.split(': ')[1] || '' };
     if (l.what === 'Разморозка') return { t: l.t, ic: 'play', title: 'Вернулись с паузы', sub: fmt.dayY(l.t), value: '' };
     return { t: l.t, ic: 'info', title: l.what, sub: fmt.dayY(l.t), value: '' };
   });
@@ -180,7 +185,7 @@ function render(ctx, st) {
       title: 'Абонемент', large: false,
       body: `<div class="mb ${st.first ? 'rise' : ''}">
         <div class="sec mb-card">${clubCard({ kind: 'ghost', name: 'Абонемента пока нет', line: 'Карта появится здесь сразу после оплаты', act: 'buy' })}</div>
-        <div class="sec mb-say"><h1 class="t-title2">${esc(typo('Абонемент оформляется здесь'))}<span> ${esc(typo('Выберите клуб и срок, оплатите, и пропуск заработает сразу'))}</span></h1></div>
+        <div class="sec mb-say"><h1 class="t-title2">${esc(typo(has('buy') ? 'Абонемент оформляется здесь' : 'Абонемент оформит клуб'))}<span> ${esc(typo(has('buy') ? 'Выберите клуб и срок, оплатите, и пропуск заработает сразу' : 'Напишите нам, и пропуск появится в приложении сам'))}</span></h1></div>
         ${includedHtml(c.id, st.incOpen)}
       </div>`,
       foot: `<button class="btn btn-y" data-act="buy">Выбрать абонемент</button>${sg ? `<button class="btn btn-quiet" data-act="single">Разовое посещение, ${rub(sg.price)}</button>` : ''}`,
@@ -275,13 +280,15 @@ export function openFreeze() {
   if (!m.freezeTotal) return infoSheet({ ic: 'snow', title: 'В этом абонементе паузы нет', text: bonusText('freeze'), btn: 'Продлить', then: () => go('renew'), quiet: 'Закрыть' });
   if (!m.freezeLeft) return infoSheet({ ic: 'snow', title: 'Дни паузы закончились', text: `Все ${count(m.freezeTotal, 'день', 'дня', 'дней')} паузы уже использованы. Новые добавятся, когда продлите абонемент.`, btn: 'Продлить', then: () => go('renew'), quiet: 'Закрыть' });
 
-  const L = m.freezeLeft, first = m.state === 'planned' ? m.start : today();
-  let n = Math.min(7, L), from = first;
-  const quick = [[7, 'неделя'], [14, 'две недели'], [L, `все ${L}`]].filter(([d], i, a) => d <= L && a.findIndex(x => x[0] === d) === i);
+  const L = m.freezeLeft, MIN = RULES.freezeMin;
+  if (L < MIN) return infoSheet({ ic: 'snow', title: `В запасе ${count(L, 'день', 'дня', 'дней')}`, text: `Пауза ставится самое меньшее на ${MIN === 7 ? 'неделю' : count(MIN, 'день', 'дня', 'дней')}. Новые дни добавятся, когда продлите абонемент.`, btn: 'Продлить', then: () => go('renew'), quiet: 'Закрыть' });
+  const first = m.state === 'planned' ? m.start : today();
+  let n = MIN, from = first;
+  const quick = [[7, 'неделя'], [14, 'две недели'], [30, 'месяц'], [L, `все ${L}`]].filter(([d], i, a) => d <= L && a.findIndex(x => x[0] === d) === i);
   return openSheet({
     detents: ['auto'], className: 'sh-freeze',
     render(ctx) {
-      ctx.el.innerHTML = `${head('Пауза', `Пока абонемент на паузе, срок стоит на месте. В запасе ${count(L, 'день', 'дня', 'дней')}`)}
+      ctx.el.innerHTML = `${head('Пауза', `Пока абонемент на паузе, срок стоит на месте. В запасе ${count(L, 'день', 'дня', 'дней')}, самое меньшее — неделя`)}
         <div class="sheet-body">
           <h3 class="fz-h t-foot c-2">С какого дня</h3>
           ${stripHtml(first, 14, from, d => (d >= m.end ? 'Абонемент к этому дню уже закончится' : ''))}
@@ -300,13 +307,13 @@ export function openFreeze() {
       const upd = () => {
         big.textContent = n; unit.textContent = days(n);
         $$('.fz-q .chip', ctx.el).forEach(c => c.classList.toggle('is-on', +c.dataset.q === n));
-        $('[data-act="minus"]', ctx.el).disabled = n <= 1; $('[data-act="plus"]', ctx.el).disabled = n >= L;
+        $('[data-act="minus"]', ctx.el).disabled = n <= MIN; $('[data-act="plus"]', ctx.el).disabled = n >= L;
         const last = addDays(from, n - 1), back = addDays(from, n), end2 = addDays(m.end, n);
         endEl.textContent = endDay(end2, m.end); wasEl.textContent = typo(`вместо ${endDay(m.end, end2)}`);
         sum.textContent = typo(`${n === 1 ? `${cap(fmt.day(from))} пропуск работать не будет` : `С ${span(from, last)} пропуск работать не будет`}, снова заработает ${fmt.day(back)}. Вернётесь раньше — лишние дни вернутся в запас`);
         if (!goBtn.disabled) goBtn.textContent = `Поставить на паузу на ${count(n, 'день', 'дня', 'дней')}`;
       };
-      const set = (v, tick = true) => { v = clamp(Math.round(v), 1, L); if (v === n) return; n = v; if (tick) haptic('select'); upd(); };
+      const set = (v, tick = true) => { v = clamp(Math.round(v), MIN, L); if (v === n) return; n = v; if (tick) haptic('select'); upd(); };
       acts(ctx.el, {
         minus: () => set(n - 1), plus: () => set(n + 1),
         go: b => { if (!needNet()) return; busy(b, async () => {
@@ -359,10 +366,54 @@ export function openUnfreeze() {
 }
 
 /* ───────── гость ───────── */
-const guestStatus = { sent: 'ждём', used: 'был', cancelled: 'отменено' };
+const guestWord = { sent: 'ждём ответа', ok: 'придёт', used: 'был', bought: 'теперь с нами', cancelled: 'отменено', expired: 'не пришёл' };
+/** Страница гостя открывается в браузере, приложение ему не нужно. На сервере клуба это короткий адрес /g/<код>. */
+function guestLink(g) {
+  const d = JSON.stringify({ i: g.id, n: g.name, h: me()?.name || '', d: g.date, c: g.clubId, k: g.code, s: side() });
+  const b = btoa(String.fromCharCode(...new TextEncoder().encode(d))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return new URL('g/', location.href.split(/[?#]/)[0]).href + '#' + b;
+}
 function guestText(g) {
   const c = club(g.clubId), u = me() || {};
-  return `${u.name || 'Ваш друг'} приглашает вас в Atletica.\nКогда: ${fmt.wd(g.date)}, ${fmt.day(g.date)}.\nКуда: ${c.short}, ${c.address}, ${hallLabel(g.clubId).toLowerCase()}.\nКод гостя: ${g.code}.`;
+  return `${u.name || 'Ваш друг'} приглашает вас в Atletica: ${fmt.wd(g.date)}, ${fmt.day(g.date)}, ${c.short}, ${hallLabel(g.clubId).toLowerCase()}.\nКод для входа и дорога: ${guestLink(g)}`;
+}
+/** Почему пригласить нельзя. Клиент ли человек и был ли он раньше, хозяину не сообщаем: это чужие данные. */
+const GUEST_NO = {
+  own: 'Это ваш номер. Нужен номер гостя',
+  member: 'По этому номеру гостевой визит не оформить: он только для тех, кто у нас ещё не был',
+  already: 'По этому номеру гостевой визит не оформить: он только для тех, кто у нас ещё не был',
+  twice: 'Этого гостя вы уже пригласили, он в списке ниже',
+  none: 'Гостевые визиты закончились',
+};
+// гость нажал «Приду» или «Не смогу» на своей странице
+listen('gst/+', a => { if (a?.id && ['ok', 'no'].includes(a.s)) backend.guestEvent(a.id, a.s); });
+/** Один гость: код, что с приглашением, отправить ещё раз, отменить */
+function openGuestCard(id) {
+  return openSheet({
+    detents: ['auto'], className: 'sh-guest',
+    render(ctx) {
+      const paint = () => {
+        const g = store.get().guests.find(x => x.id === id); if (!g) return ctx.close();
+        const st = guestState(g), live = st === 'sent' || st === 'ok', step = { sent: 1, ok: 2, used: 3, bought: 3 }[st] || 0;
+        ctx.el.innerHTML = `${head(g.name, `${cap(fmt.wd(g.date))}, ${fmt.day(g.date)}, ${club(g.clubId).short}`)}
+          <div class="sheet-body">${step ? `<div class="gd-steps">${['Приглашён', 'Придёт', 'Был в клубе'].map((x, i) => `<span class="${i < step ? 'is-on' : ''}">${x}</span>`).join('')}</div>` : ''}
+            ${live ? `<div class="gu-card" style="margin-top:18px">${clubCard({ kind: 'yellow', name: g.name, line: 'Код гостя', note: 'гость', big: g.code, unit: '' })}</div>` : ''}
+            ${st === 'bought' ? `<p class="gu-gift">${icon('gift')}<span>${esc(typo('Друг купил абонемент, вам добавили 2 недели'))}</span></p>` : st === 'used' && RULES.friendDays ? `<p class="gu-sum">${esc(typo(`Купит абонемент от ${RULES.friendFromMonths} месяцев — вам добавится 2 недели.`))}</p>` : ''}
+            ${st === 'expired' ? '<p class="gu-sum">Гость не пришёл, визит вернулся в запас.</p>' : st === 'cancelled' ? `<p class="gu-sum">${g.declined ? 'Гость не сможет прийти' : 'Вы отменили приглашение'}, визит вернулся в запас.</p>` : ''}</div>
+          <div class="sheet-foot">${live ? `<button class="btn btn-y" data-act="send">${icon('share')}Отправить ещё раз</button><button class="btn btn-quiet" data-act="cancel">Отменить приглашение</button>` : '<button class="btn btn-quiet" data-act="x">Закрыть</button>'}</div>`;
+        requestAnimationFrame(() => $('.gu-card .ccard', ctx.el)?.classList.add('is-in'));
+      };
+      paint(); const off = store.sub(() => { paint(); ctx.refresh(); });
+      acts(ctx.el, {
+        x: () => ctx.close(), send: () => sendGuest(store.get().guests.find(x => x.id === id)),
+        cancel: async () => {
+          const g = store.get().guests.find(x => x.id === id), y = await actionSheet({ title: 'Отменить приглашение?', note: esc(`${g.name} не сможет прийти по нему, а гостевой визит вернётся в запас.`), items: [{ id: 'yes', title: 'Отменить приглашение', danger: true }], cancel: 'Оставить' });
+          if (y !== 'yes' || !needNet()) return; await backend.cancelGuest(id); pub('gst/' + id, { id, s: 'off', t: Date.now() }, { retain: true }); haptic('success'); ctx.close(); toast('Приглашение отменили, визит вернулся');
+        },
+      });
+      return off;
+    },
+  });
 }
 async function sendGuest(g) {
   const r = await share({ title: 'Приглашение в Atletica', text: guestText(g) });
@@ -375,15 +426,15 @@ export function openGuest() {
   const c = m.club, sd = side(), hall = hallOf(m.clubId, sd);
   const dis = d => (d >= m.end ? 'Абонемент к этому дню уже закончится' : !hall.hours[wdOf(d)] ? `В этот день ${c.short} не работает для ${sd === 'women' ? 'женщин' : 'мужчин'}` : '');
   let date = null; for (let i = 0; i < 14 && !date; i++) { const d = iso(addDays(now(), i)); if (!dis(d)) date = d; }
-  let name = '', mode = 'form', made = null;
+  let name = '', phone = '', mode = 'form', made = null;
   return openSheet({
     detents: ['auto'], className: 'sh-guest',
     render(ctx) {
       const paint = () => {
         const mm = membership() || m, gs = store.get().guests;
-        const list = gs.length ? `<h3 class="gu-h t-head">Ваши гости</h3>${group(gs.map(g => row({ ic: 'user', title: g.name, sub: `${fmt.day(g.date)}, ${club(g.clubId).short}${g.status === 'sent' ? ', ждём' : ''}`, right: g.status === 'sent' ? `<button class="btn btn-s btn-line gu-x" data-act="cancel" data-id="${g.id}">Отменить</button>` : `<span class="gu-st is-${g.status}">${guestStatus[g.status] || ''}</span>` })))}` : '';
+        const list = gs.length ? `<h3 class="gu-h t-head">Ваши гости</h3>${group(gs.map(g => row({ ic: guestState(g) === 'bought' ? 'gift' : 'user', title: g.name, sub: `${fmt.day(g.date)}, ${club(g.clubId).short}`, act: 'one', data: `data-id="${g.id}"`, chev: true, right: `<span class="gu-st is-${guestState(g)}">${guestWord[guestState(g)] || ''}</span>` })))}` : '';
         if (mode === 'card' && made) {
-          ctx.el.innerHTML = `${head('Гость приглашён', 'Отправьте приглашение: в нём дата, адрес клуба и код гостя.')}
+          ctx.el.innerHTML = `${head('Гость приглашён', 'Отправьте приглашение: по ссылке гость подтвердит визит и получит код. Приложение ему не нужно.')}
             <div class="sheet-body">
               <div class="gu-card">${clubCard({ kind: 'yellow', name: made.name, line: `${fmt.wd(made.date)}, ${fmt.day(made.date)}, ${c.short}`, note: 'гость', big: made.code, unit: '' })}</div>
               <p class="gu-left t-foot c-2">${esc(mm.guestLeft ? `Осталось ${count(mm.guestLeft, 'гостевой визит', 'гостевых визита', 'гостевых визитов')}.` : 'Гостевые визиты на этот абонемент закончились.')}</p>
@@ -397,17 +448,20 @@ export function openGuest() {
         ctx.el.innerHTML = `${head('Пригласить гостя', bonusText('guestVisits') + '.')}
           <div class="sheet-body">
             ${can ? `<label class="field gu-f"><input type="text" data-name placeholder="Имя гостя" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="40" value="${esc(name)}"></label>
+            <label class="field gu-f"><input type="tel" inputmode="tel" data-phone placeholder="Номер телефона гостя" autocomplete="off" enterkeyhint="done" maxlength="18" value="${esc(phone)}"></label>
             <p class="hint" data-hint></p>
             <h3 class="fz-h t-foot c-2">Когда придёт</h3>
             ${stripHtml(now(), 14, date, dis)}
             <div class="gu-club">${photo(clubHero(m.clubId, sd), '', 'gu-ph', false)}<span><b>${esc(c.short)}</b><span>${esc(`${c.address}, ${hallLabel(m.clubId).toLowerCase()}`)}</span></span></div>
-            <p class="gu-sum">${esc(typo(`Спишется один гостевой визит, ${mm.guestLeft - 1 ? `останется ${num(mm.guestLeft - 1)} из ${num(mm.guestTotal)}` : 'это последний'}. Если гость не сможет прийти, отмените приглашение, и визит вернётся.`))}</p>`
+            <p class="gu-sum">${esc(typo(`Спишется один гостевой визит, ${mm.guestLeft - 1 ? `останется ${num(mm.guestLeft - 1)} из ${num(mm.guestTotal)}` : 'это последний'}. Не придёт — визит вернётся.`))}</p>
+            ${RULES.friendDays ? `<p class="gu-gift">${icon('gift')}<span>${esc(typo(`Друг купит абонемент от ${RULES.friendFromMonths} месяцев — вам 2 недели в подарок`))}</span></p>` : ''}`
             : `<p class="gu-none">${esc(typo(mm.state === 'expired' ? 'Абонемент закончился, приглашать гостей по нему уже нельзя.' : mm.guestTotal ? 'Гостевые визиты на этот абонемент закончились.' : 'В этом абонементе гостевых визитов нет.'))}</p>`}
             ${list}
           </div>
           ${can ? `<div class="sheet-foot"><button class="btn btn-y" data-act="invite">Пригласить</button></div>` : `<div class="sheet-foot"><button class="btn btn-quiet" data-act="x">Закрыть</button></div>`}`;
         const inp = $('[data-name]', ctx.el);
-        if (inp) inp.addEventListener('input', () => { name = inp.value; inp.closest('.field').classList.remove('is-bad'); $('[data-hint]', ctx.el).textContent = ''; });
+        const ph = $('[data-phone]', ctx.el), ok = f => { f.closest('.field').classList.remove('is-bad'); const h = $('[data-hint]', ctx.el); h.textContent = ''; h.classList.remove('is-bad'); };
+        if (inp) { inp.addEventListener('input', () => { name = inp.value; ok(inp); }); wirePhone(ph); ph.addEventListener('input', () => { phone = ph.value; ok(ph); }); }
         wireStrip(ctx.el, d => { date = d; });
       };
       paint();
@@ -416,24 +470,19 @@ export function openGuest() {
         send: () => made && sendGuest(made),
         invite: b => {
           const nm = (name || '').trim().replace(/\s+/g, ' ');
-          if (nm.length < 2) { haptic('warning'); const f = $('.gu-f', ctx.el); f?.classList.add('is-bad'); $('[data-hint]', ctx.el).textContent = 'Напишите, как зовут гостя: имя будет в приглашении'; f?.querySelector('input').focus(); return; }
+          const bad = (sel, t) => { haptic('warning'); const i = $(sel, ctx.el), h = $('[data-hint]', ctx.el); i.closest('.field').classList.add('is-bad'); h.textContent = t; h.classList.add('is-bad'); i.focus(); };
+          if (nm.length < 2) return bad('[data-name]', 'Напишите, как зовут гостя: имя будет в приглашении');
+          if (phone.replace(/\D/g, '').length !== 11) return bad('[data-phone]', 'Нужен номер гостя: десять цифр после +7');
           if (!date) { toast('Выберите день визита'); return; }
           if (!needNet()) return;
           busy(b, async () => {
             document.activeElement?.blur?.();
-            const r = await backend.inviteGuest({ name: cap(nm), date, clubId: m.clubId });
-            if (!r.ok) { haptic('error'); toast('Не получилось пригласить. Попробуйте ещё раз'); return; }
-            haptic('success'); made = r.guest; mode = 'card'; name = ''; paint(); ctx.refresh();
+            const r = await backend.inviteGuest({ name: cap(nm), phone, date, clubId: m.clubId });
+            if (!r.ok) return bad('[data-phone]', GUEST_NO[r.error] || 'Не получилось пригласить. Попробуйте ещё раз');
+            haptic('success'); made = r.guest; mode = 'card'; name = ''; phone = ''; paint(); ctx.refresh();
           });
         },
-        cancel: async b => {
-          const g = store.get().guests.find(x => x.id === b.dataset.id); if (!g) return;
-          const id = await actionSheet({ title: 'Отменить приглашение?', note: esc(`${g.name} не сможет прийти по нему, а гостевой визит вернётся в запас.`), items: [{ id: 'yes', title: 'Отменить приглашение', danger: true }], cancel: 'Оставить' });
-          if (id !== 'yes' || !needNet()) return;
-          await backend.cancelGuest(g.id); haptic('success'); toast('Приглашение отменили, визит вернулся');
-          if (made?.id === g.id) { made = null; mode = 'form'; }
-          paint(); ctx.refresh();
-        },
+        one: b => { const id = b.dataset.id; ctx.close(); setTimeout(() => openGuestCard(id), 200); },
       });
     },
   });

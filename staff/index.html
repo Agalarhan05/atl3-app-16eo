@@ -92,7 +92,7 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 .zoom img{max-width:94vw;max-height:92vh;border-radius:14px}
 .foot{margin-top:34px;font-size:12.5px;color:var(--t3);line-height:1.5}
 .foot a{color:var(--t2)}
-@media (max-width:560px){.fb{grid-template-columns:1fr}.fb-ph,.fb-no{width:100%;height:170px}.fx-row{flex-direction:column;gap:3px}}
+@media (max-width:560px){header .sp{display:none}header select{flex:1;min-width:0}.fb{grid-template-columns:1fr}.fb-ph,.fb-no{width:100%;height:170px}.fx-row{flex-direction:column;gap:3px}}
 
 /* сценарии уведомлений и отзывы о тренерах */
 .lead{color:var(--t2);font-size:14.5px;line-height:1.45;margin:-6px 0 14px;max-width:760px}
@@ -137,6 +137,8 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 .rv p{font-size:14.5px;line-height:1.4}
 .rv .who{font-size:12.5px;color:var(--t3)}
 .rv-empty{color:var(--t3);font-size:14px;padding:16px;background:var(--p);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:34px}
+.who{margin:0 0 12px}
+.lead a{color:var(--y)}
 </style>
 </head>
 <body>
@@ -154,7 +156,7 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
     <span class="link" id="link"><i></i><span>нет связи</span></span>
   </header>
 
-  <p class="lead" style="margin:0 0 4px"><a href="notify.html"><b>Карта всех уведомлений (30)</b></a> · <a href="#sch">Сценарии уведомлений</a> · <a href="#rvh">Отзывы о тренерах</a> · <a href="#fbh">Замечания посетителей</a></p>
+  <p class="lead" style="margin:0 0 4px"><a href="notify.html"><b>Карта всех уведомлений<span data-n></span></b></a> · <a href="#sch">Сценарии уведомлений</a> · <a href="#rvh">Отзывы о тренерах</a> · <a href="#fbh">Замечания посетителей</a></p>
   <h2>Перебои</h2>
   <div class="clubs" id="clubs"></div>
 
@@ -164,16 +166,16 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
       <div class="chips" id="annT"><button class="chip" data-t="Сегодня работаем по сокращённому графику|Уточните время закрытия у администратора.">сокращённый день</button><button class="chip" data-t="Санитарный день|Клуб закрыт на уборку, ждём вас завтра.">санитарный день</button><button class="chip" data-t="Занятие перенесено|Новое время — в расписании приложения.">перенос занятия</button></div></div>
     <input id="annTitle" placeholder="Заголовок: коротко, что случилось" maxlength="70">
     <input id="annText" placeholder="Пояснение одной фразой" maxlength="160">
-    <div class="ann-row"><span class="devs" id="annHint">Придёт уведомлением на телефон и останется в ленте приложения</span><span class="sp"></span><button class="send" id="annSend">Отправить</button></div>
+    <div class="ann-row"><select id="annWho" aria-label="Кому сообщить"><option value="aim">только тем, кто обычно ходит в это время</option><option value="">всем посетителям клуба</option></select><span class="devs" id="annHint">Остальные увидят запись в ленте, без звука</span><span class="sp"></span><button class="send" id="annSend">Отправить</button></div>
     <div id="annLog"></div>
   </section>
 
   <h2 id="sch">Уведомления клиенту: сценарии</h2>
   <p class="lead">Эти уведомления система отправляет сама, по событию. Кнопка «Отправить сейчас» нужна, чтобы показать, как оно выглядит на телефоне клиента: приходит на экран, остаётся в ленте, по нажатию открывает нужный раздел.</p>
-  <p class="lead">Здесь главные. <a href="notify.html">Все 30 уведомлений по группам: тренер, занятия, абонемент, возвращение, клуб, сотрудникам →</a></p>
+  <p class="lead">Здесь главные. <a href="notify.html">Все уведомления по группам: счёт, гости, абонемент, тренер, занятия, клуб, сотрудникам →</a></p>
   <div class="sc-top"><select id="scClub" aria-label="Клуб"><option value="beybulatova">Бейбулатова</option><option value="etazhi">«Этажи»</option><option value="mirkato">«Миркато»</option></select><select id="scSide" aria-label="Зал"><option value="men">мужской зал</option><option value="women">женский зал</option></select><select id="scTr" aria-label="Тренер"></select><span class="devs" id="scDevs"></span></div>
   <div class="sc-grid" id="scGrid"></div>
-  <div class="rules"><span>не больше двух уведомлений в день</span><span>тишина с 22:00 до 09:00</span><span>клиент сам выключает любую категорию в приложении</span><span>оценка 1–3 сразу видна управляющему</span><span>тренер видит оценку без имени клиента</span></div>
+  <div class="rules" id="scRules"></div>
 
   <h2 id="rvh">Отзывы о тренерах</h2>
   <div class="rv-sum" id="rvSum"></div>
@@ -216,7 +218,8 @@ function paint() {
     const first = list[0], m = first ? message(id, first.id, true, first) : null;
     return `<section class="club ${list.length ? 'is-bad' : ''}" data-club="${id}">
       <div class="club-h">${appIcon(first?.id || '', 52)}<div><b>${esc(CLUB_NAME[id])}</b><span class="pill">${list.length ? 'Сейчас: ' + list.map(k => k.what).join(', ') : 'Работает как обычно'}</span></div></div>
-      <p class="devs">${n ? `Уведомления на телефон включены у ${n} ${plural(n, 'посетителя', 'посетителей', 'посетителей')}` : 'Уведомление придёт всем, кто включил их в приложении'}</p>
+      <p class="devs">${n ? `Уведомления на телефон включены у ${n} ${plural(n, 'посетителя', 'посетителей', 'посетителей')}` : 'Уведомление придёт тем, кто обычно ходит в это время'}</p>
+      <div class="chips who"><button class="chip ${c.all ? '' : 'is-on'}" data-all="0">тем, кто ходит в это время</button><button class="chip ${c.all ? 'is-on' : ''}" data-all="1">всем посетителям</button></div>
       ${KINDS.map(k => { const v = c[k.id] || {}; return `<button class="tg ${v.on ? 'is-on' : ''}" data-kind="${k.id}" role="switch" aria-checked="${!!v.on}">
           <span class="tg-ic">${glyph(k.id)}</span><span class="tg-t"><b>${k.label}</b><span>${v.on ? `включено в ${hm(v.since)} · посетители уже знают` : 'всё в порядке'}</span></span><i class="sw"></i></button>
         <div class="more"><div class="chips">${UNTIL.map(u => `<button class="chip ${(v.until || '') === u ? 'is-on' : ''}" data-until="${u}" data-kind="${k.id}">${u || 'срок неизвестен'}</button>`).join('')}</div>
@@ -236,6 +239,7 @@ function commit(text) {
 $('#clubs').addEventListener('click', e => {
   const club = e.target.closest('[data-club]')?.dataset.club; if (!club) return;
   const c = state.clubs[club] || (state.clubs[club] = {});
+  const al = e.target.closest('[data-all]'); if (al) { c.all = al.dataset.all === '1'; commit(c.all ? 'Уведомления о перебоях получат все' : 'Уведомления получат те, кто ходит в это время'); return; }
   const ch = e.target.closest('[data-until]');
   if (ch) { const v = c[ch.dataset.kind]; if (v) { v.until = ch.dataset.until; commit('Срок обновлён у посетителей'); } return; }
   const tg = e.target.closest('.tg'); if (!tg) return;
@@ -298,7 +302,7 @@ const paintAnn = () => { $('#annLog').innerHTML = anns.slice(0, 3).map(a => `<di
 $('#annT').addEventListener('click', e => { const c = e.target.closest('[data-t]'); if (!c) return; const [t, x] = c.dataset.t.split('|'); $('#annTitle').value = t; $('#annText').value = x; $('#annTitle').focus(); });
 $('#annSend').addEventListener('click', () => {
   const title = $('#annTitle').value.trim(), text = $('#annText').value.trim(); if (!title) { toast('Напишите заголовок'); $('#annTitle').focus(); return; }
-  const a = { id: 'a' + Date.now().toString(36), club: $('#annClub').value, title, text, t: new Date().toISOString() };
+  const a = { id: 'a' + Date.now().toString(36), club: $('#annClub').value, title, text, aim: $('#annWho').value ? 1 : 0, t: new Date().toISOString() };
   pub('ann/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи'); anns.unshift(a); anns = anns.slice(0, 10); save('atl3.staff.ann', anns); $('#annTitle').value = ''; $('#annText').value = ''; paintAnn(); toast('Объявление ушло посетителям'); });
 });
 paintAnn();
@@ -306,19 +310,8 @@ paintAnn();
 
 /* ───────── сценарии уведомлений ───────── */
 import { TRAINERS } from '../data/club.js';
-const SC = [
-  { k: 'review', main: 1, when: 'через 3 часа после персональной тренировки', title: tr => `${tr}: как прошла тренировка?`, text: () => 'Оцените занятие. Это займёт 10 секунд.', go: id => 'review:' + id, why: 'Каждая тренировка получает оценку, пока впечатление свежее' },
-  { k: 'review3', main: 1, when: 'после третьей тренировки с тренером', title: tr => `Три тренировки позади. Как вам тренер ${tr}?`, text: () => 'Напишите замечания и пожелания. Их увидит управляющий клуба.', go: id => 'review:' + id + '.3', why: 'Развёрнутый отзыв: остаётся ли клиент с тренером и что изменить' },
-  { k: 'remind', when: 'за 2 часа до тренировки', title: tr => 'Сегодня тренировка в 17:00', text: tr => `Тренер ${tr} ждёт вас. Не получается прийти — отмените запись, время освободится.`, go: () => 'book', why: 'Меньше пропусков и пустых слотов у тренера' },
-  { k: 'moved', when: 'тренер перенёс или отменил тренировку', title: () => 'Тренировка перенесена', text: tr => `Тренер ${tr}. Новое время — в ваших записях: подтвердите или выберите другое.`, go: () => 'book', why: 'Клиент узнаёт сразу, а не у стойки' },
-  { k: 'waitlist', when: 'в групповом занятии освободилось место', title: () => 'Освободилось место на занятии', text: () => 'Вы были в листе ожидания. Подтвердите запись, пока место свободно.', go: () => 'book', why: 'Зал заполняется сам, без звонков администратора' },
-  { k: 'pass', when: 'за 7 дней до конца абонемента', title: () => 'Абонемент заканчивается через 7 дней', text: () => 'Продлите в приложении, чтобы не прерывать тренировки.', go: () => 'pass', why: 'Продление без напоминаний менеджера' },
-  { k: 'pack', when: 'в пакете осталась одна тренировка с тренером', title: tr => 'Осталась одна тренировка в пакете', text: tr => `Чтобы не прерываться, продлите занятия с тренером ${tr}.`, go: () => 'trainers', why: 'Тренер не теряет клиента между пакетами' },
-  { k: 'freeze', when: 'за день до конца заморозки', title: () => 'Завтра заканчивается заморозка', text: () => 'С завтрашнего дня абонемент снова действует. Ждём вас в зале.', go: () => 'pass', why: 'Клиент возвращается в первый же день' },
-  { k: 'miss', when: '10 дней без визита', title: () => 'Давно вас не было в зале', text: () => 'Вернуться проще с короткой тренировки. Готовые программы — в приложении.', go: () => 'train', why: 'Возвращаем до того, как человек бросил' },
-  { k: 'challenge', when: 'до цели месяца осталась одна тренировка', title: () => 'До цели месяца одна тренировка', text: () => 'Ещё один визит — и вызов выполнен.', go: () => 'achieve', why: 'Лишний визит в конце месяца' },
-  { k: 'birthday', when: 'в день рождения клиента', title: () => 'С днём рождения!', text: () => 'Команда Atletica поздравляет вас. Сильных тренировок и хорошего дня.', go: () => 'notes', why: 'Внимание без участия менеджера' },
-];
+import { ALL, LIMITS } from '../js/data/notify.js';
+const SC = ALL.filter(x => x.main && x.cat !== 'staff');
 const scTrainers = () => TRAINERS.filter(t => t.clubId === $('#scClub').value && t.side === $('#scSide').value);
 const scTr = () => TRAINERS.find(t => t.id === $('#scTr').value) || scTrainers()[0] || { id: '', name: 'тренер' };
 function paintSc() {
@@ -333,10 +326,12 @@ function fillTr() { const l = scTrainers(); $('#scTr').innerHTML = l.map(t => `<
 $('#scClub').addEventListener('change', fillTr); $('#scSide').addEventListener('change', fillTr); $('#scTr').addEventListener('change', paintSc);
 $('#scGrid').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const card = b.closest('.sc'), x = SC.find(s => s.k === card.dataset.k), tr = scTr();
-  const a = { id: 'n' + Date.now().toString(36), kind: x.k, title: x.title(tr.name), text: x.text(tr.name), go: x.go(tr.id), t: new Date().toISOString() };
+  const a = { id: 'n' + Date.now().toString(36), kind: x.k, title: x.title(tr.name), text: x.text(tr.name), go: x.go(tr.id), show: 1, t: new Date().toISOString() };
   pub('nt/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи'); card.classList.add('is-sent'); b.textContent = 'Отправлено'; toast('Уведомление ушло на телефон'); setTimeout(() => { card.classList.remove('is-sent'); b.textContent = 'Отправить сейчас'; }, 2600); });
 });
 fillTr();
+$('#scRules').innerHTML = LIMITS.map(r => `<span>${esc(r)}</span>`).join('');
+$('[data-n]').textContent = ` (${ALL.length})`;
 
 /* ───────── отзывы о тренерах ───────── */
 let rvs = load('atl3.staff.rv', {});

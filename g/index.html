@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F1F1EE">
+<title>Приглашение в Atletica</title>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/kit.css">
+<link rel="stylesheet" href="../css/account.css">
+<link rel="stylesheet" href="../css/day.css">
+<style>
+html,body{height:auto;overflow:auto;position:static;background:var(--bg);touch-action:auto;user-select:text;-webkit-user-select:text}
+.gp{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 40px)}
+.gp-top{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.gp-top svg{height:22px;width:auto}
+.gp h1{font-size:32px;font-weight:660;letter-spacing:-.035em;line-height:1.08;text-wrap:balance}
+.gp-sub{margin-top:10px;font-size:17px;line-height:1.4;color:var(--t2);text-wrap:pretty}
+.gp-act{display:grid;gap:8px;margin-top:24px}
+.gp-act .btn{width:100%;margin:0}
+.gp-code{margin-top:24px;border-radius:26px;background:var(--y);color:#141310;padding:20px;text-align:center}
+.gp-q{background:#fff;border-radius:18px;padding:16px;width:min(100%,250px);margin:0 auto}
+.gp-q svg{display:block;width:100%;height:auto}
+.gp-code b{display:block;margin-top:14px;font-size:34px;font-weight:660;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.gp-code span{display:block;margin-top:2px;font-size:14px;font-weight:500;color:rgba(20,19,16,.68)}
+.gp section{margin-top:30px}
+.gp h2{font-size:19px;font-weight:640;letter-spacing:-.02em;margin-bottom:10px}
+.gp ul{display:flex;flex-direction:column;gap:14px;list-style:none;padding:0;margin:0}
+.gp li{display:flex;gap:12px;font-size:16px;line-height:1.4}
+.gp li svg{flex:none;width:22px;height:22px;margin-top:1px}
+.gp li span{color:var(--t2)}.gp li b{display:block;font-weight:580;color:var(--t1)}
+.gp-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.gp-links .btn{width:100%;margin:0}
+</style>
+</head>
+<body>
+<main class="gp" id="gp"></main>
+<script src="../vendor/qrcode.js"></script>
+<script type="module">
+import { CLUBS } from '../data/club.js';
+import { icon, logo, qr } from '../js/core/ui.js';
+import { esc, typo, fmt, cap } from '../js/core/dom.js';
+import { pub, sub } from '../js/data/relay.js';
+
+const host = document.getElementById('gp'), T = s => esc(typo(s));
+let g = null;
+try { const raw = atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/')); g = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0)))); } catch { }
+const club = g && CLUBS.find(c => c.id === g.c), side = g?.s === 'women' ? 'women' : 'men';
+document.documentElement.dataset.side = side;
+const KEY = 'atletica3.g.' + (g?.i || ''), ISO = /^\d{4}-\d{2}-\d{2}$/;
+let st = ''; try { st = localStorage.getItem(KEY) || ''; } catch { }
+const past = g && ISO.test(g.d) && new Date(g.d + 'T23:59:59') < new Date();
+
+function answer(s, b) {
+  b.classList.add('is-busy'); b.disabled = true;
+  pub('gst/' + g.i, { id: g.i, s, t: Date.now() }, { retain: true }).then(ok => {
+    if (!ok) { b.classList.remove('is-busy'); b.disabled = false; const e = host.querySelector('[data-err]'); if (e) e.textContent = 'Нет связи. Попробуйте ещё раз'; return; }
+    st = s; try { localStorage.setItem(KEY, s); } catch { } paint(); scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+function paint() {
+  const top = `<div class="gp-top">${logo()}</div>`;
+  if (!g || !club || !ISO.test(g.d || '')) { host.innerHTML = `${top}<h1>Приглашение не найдено</h1><p class="gp-sub">${T('Попросите друга отправить ссылку ещё раз.')}</p>`; return; }
+  const hall = club.halls.find(h => h.kind === side) || club.halls[0], wd = (new Date(g.d + 'T12:00').getDay() + 6) % 7 + 1, hrs = (hall.hours || {})[wd] || club.hoursAll?.[wd];
+  const when = `${cap(fmt.wd(g.d))}, ${fmt.day(g.d)}`, name = String(g.n || '').slice(0, 40), from = String(g.h || '').slice(0, 30);
+  if (past) { host.innerHTML = `${top}<h1>День приглашения прошёл</h1><p class="gp-sub">${T('Попросите друга пригласить вас ещё раз.')}</p>`; return; }
+  if (st === 'off') { host.innerHTML = `${top}<h1>Приглашение отменено</h1><p class="gp-sub">${T('Ссылка больше не действует. Если это ошибка, попросите друга прислать новую.')}</p>`; return; }
+  if (st === 'no') { host.innerHTML = `${top}<h1>Хорошо, в другой раз</h1><p class="gp-sub">${T(`${from || 'Друг'} увидит, что вы не сможете прийти.`)}</p><div class="gp-act"><button class="btn btn-line" data-a="ok">Всё-таки приду</button></div>`; }
+  else {
+    const at = g.c === 'beybulatova' ? 'на Бейбулатова' : `в клуб ${club.short}`;
+    host.innerHTML = `${top}<h1>${T(st === 'ok' ? `Ждём вас ${fmt.day(g.d)}` : `${name ? name + ', ' : ''}${from ? `${from} приглашает` : 'вас приглашают'} на тренировку`)}</h1>
+      <p class="gp-sub">${T(`${when}. Atletica ${at}, ${hall.name.toLowerCase()}. Один визит бесплатно.`)}</p>
+      ${st === 'ok' ? `<div class="gp-code"><div class="gp-q">${qr('ATLG:' + g.k)}</div><b>${esc(g.k)}</b><span>${T('Покажите администратору на входе')}</span></div>`
+        : `<div class="gp-act"><button class="btn btn-y" data-a="ok">Приду</button><button class="btn btn-quiet" data-a="no">Не смогу</button><p class="hint is-bad" data-err style="text-align:center"></p></div>`}
+      <section><h2>Что взять с собой</h2><ul>
+        <li>${icon('idcard')}<span><b>Паспорт</b>${T('Администратор оформит гостя: имя, телефон и фото. Это один раз и пара минут')}</span></li>
+        <li>${icon('bolt')}<span><b>Форму и сменную обувь</b></span></li></ul></section>
+      <section><h2>Куда приходить</h2><ul>
+        <li>${icon('pin')}<span><b>${esc(club.address)}</b>${esc(`${hall.name}, ${hall.floor} этаж`)}</span></li>
+        ${hrs ? `<li>${icon('clock')}<span><b>${esc(`${hrs.open}–${hrs.close === '00:00' ? '24:00' : hrs.close}`)}</b>${T(`в этот день клуб открыт`)}</span></li>` : ''}</ul>
+        <div class="gp-links"><a class="btn btn-line" href="https://yandex.ru/maps/?rtext=~${club.geo[0]},${club.geo[1]}&rtt=auto" target="_blank" rel="noopener">Маршрут</a><a class="btn btn-line" href="tel:${esc(club.phoneE164)}">Позвонить</a></div></section>
+      ${st === 'ok' ? '<div class="gp-act"><button class="btn btn-quiet" data-a="no">Не смогу прийти</button></div>' : ''}`;
+  }
+}
+host.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; answer(b.dataset.a, b); });
+paint();
+// хозяин отменил приглашение
+if (g?.i && !past) sub('gst/' + g.i, a => { if (a?.s === 'off' && st !== 'off') { st = 'off'; paint(); } });
+</script>
+</body>
+</html>

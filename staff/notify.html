@@ -141,6 +141,7 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 .nv{position:sticky;top:0;z-index:5;background:rgba(17,17,16,.92);backdrop-filter:blur(10px);margin:0 -20px 18px;padding:12px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .nv select{padding:10px 12px;border-radius:12px;background:var(--p2);color:var(--t1);font-size:14.5px}
 .nv .sp{flex:1}
+#nav{display:flex;flex-wrap:wrap;gap:8px}
 .nv a{color:var(--t2);font-size:13.5px;text-decoration:none;padding:7px 11px;border-radius:999px;background:var(--p)}
 .nv a:hover{color:var(--ink);background:var(--y)}
 .grp{margin:30px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -162,7 +163,7 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3 3 21h4l5-10 5 10h4z" fill="#141310"/></svg></div>
+    <div class="logo"><svg viewBox="0 0 302.98 223.82"><path fill="#141310" fill-rule="evenodd" d="M272.58 102.49L240.12 126.08L302.98 201.76L277.76 102.13L250.30 0.00L0.00 223.82L272.58 102.49Z"/></svg></div>
     <div><h1>Уведомления клиенту</h1><p class="lead" style="margin:2px 0 0">Что, когда и кому приходит. Каждое можно отправить на телефон прямо сейчас.</p></div>
     <span class="link" id="link"><i></i><span>нет связи</span></span>
   </header>
@@ -201,58 +202,12 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 <script type="module">
 import { pub, sub, linked } from '../js/data/relay.js';
 import { TRAINERS } from '../data/club.js';
+import { CAT_NAME, OPEN, GROUPS, LIMITS } from '../js/data/notify.js';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let toastT = 0; const toast = t => { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('is-on'), 2400); };
 
-const CAT = { review: 'Отзывы о тренировках', remind: 'Записи и напоминания', pass: 'Абонемент и заморозка', motive: 'Цели и поддержка', news: 'Новости клуба', must: 'приходит всегда', staff: 'сотруднику' };
-const OPEN = { review: 'экран оценки тренировки', review3: 'опрос после трёх тренировок', book: 'раздел «Запись»', trainers: 'список тренеров', pass: 'пропуск и абонемент', renew: 'продление абонемента', train: 'раздел «Тренировки»', achieve: 'раздел «Достижения»', notes: 'лента уведомлений', feedbacks: '«Мои обращения»', outage: 'страница «Что сейчас в клубе»', body: 'раздел «Тело»' };
-// t — имя тренера. Тексты: одно дело в одном уведомлении, без восклицаний и без обещаний, которых клуб не давал.
-const G = [
-  { h: 'Тренер и персональные тренировки', s: 'ради чего всё затевалось: клиент оценивает тренера, клуб видит качество', a: [
-    { k: 'review', cat: 'review', main: 1, when: 'через 3 часа после тренировки', title: t => `${t}: как прошла тренировка?`, text: () => 'Оцените занятие. Это займёт 10 секунд.', go: id => 'review:' + id, why: 'Оценка по свежему впечатлению. Вечером, когда человек уже дома и отдохнул.' },
-    { k: 'review2', cat: 'review', when: 'на следующий день в 12:00, если не ответил', title: () => 'Вчера была тренировка. Оцените её?', text: t => `Тренер ${t}. Одно касание — и готово.`, go: id => 'review:' + id, why: 'Одно напоминание и всё. Третьего раза не будет.' },
-    { k: 'review3', cat: 'review', main: 1, when: 'после третьей тренировки с тренером', title: t => `Три тренировки позади. Как вам тренер ${t}?`, text: () => 'Напишите замечания и пожелания. Их увидит управляющий клуба.', go: id => 'review:' + id + '.3', why: 'К третьей тренировке мнение уже сложилось. Узнаём, остаётся ли клиент с тренером и что изменить.' },
-    { k: 'pt-new', cat: 'remind', when: 'сразу после записи к тренеру', title: t => `Вы записаны к тренеру ${t}`, text: () => 'Пятница, 17:00. На первой тренировке тренер спросит о целях и самочувствии.', go: () => 'book', why: 'Подтверждение, чтобы не звонить и не переспрашивать.' },
-    { k: 'pt-eve', cat: 'remind', when: 'накануне в 20:00', title: () => 'Завтра тренировка в 17:00', text: t => `Тренер ${t} ждёт вас. Планы изменились — перенесите запись заранее.`, go: () => 'book', why: 'Перенос накануне, а не за пять минут: тренер успеет занять время.' },
-    { k: 'remind', cat: 'remind', when: 'за 2 часа до тренировки', title: () => 'Сегодня тренировка в 17:00', text: t => `Тренер ${t} ждёт вас. Не получается прийти — отмените запись, время освободится.`, go: () => 'book', why: 'Меньше пропусков и пустых слотов у тренера.' },
-    { k: 'moved', cat: 'must', when: 'тренер перенёс или отменил тренировку', title: () => 'Тренировка перенесена', text: t => `Тренер ${t}. Новое время — в ваших записях: подтвердите или выберите другое.`, go: () => 'book', why: 'Клиент узнаёт сразу, а не у стойки.' },
-    { k: 'pack', cat: 'pass', when: 'в пакете осталась одна тренировка', title: () => 'Осталась одна тренировка в пакете', text: t => `Чтобы не прерываться, продлите занятия с тренером ${t}.`, go: () => 'trainers', why: 'Тренер не теряет клиента между пакетами.' },
-  ] },
-  { h: 'Групповые занятия', s: 'зал заполняется без звонков администратора', a: [
-    { k: 'class-remind', cat: 'remind', when: 'за 2 часа до занятия', title: () => 'Сегодня в 19:00 стретчинг', text: () => 'Не получается прийти — отмените запись, место достанется другому.', go: () => 'book', why: 'Кто не придёт — освободит место тому, кто ждёт.' },
-    { k: 'waitlist', cat: 'must', when: 'в занятии освободилось место', title: () => 'Освободилось место на занятии', text: () => 'Вы были в листе ожидания. Подтвердите запись, пока место свободно.', go: () => 'book', why: 'Место не пропадает, клиент доволен.' },
-    { k: 'class-off', cat: 'must', when: 'занятие отменили или перенесли', title: () => 'Занятие сегодня в 19:00 отменено', text: () => 'Выберите другое время в расписании. Запись на отменённое занятие снята.', go: () => 'book', why: 'Никто не приезжает к закрытой двери.' },
-    { k: 'class-new', cat: 'news', when: 'в расписании появилось новое занятие', title: () => 'В расписании новое занятие', text: () => 'Посмотрите время и запишитесь, пока есть места.', go: () => 'book', why: 'Новое направление набирает группу с первого дня.' },
-  ] },
-  { h: 'Абонемент', s: 'продление без напоминаний менеджера', a: [
-    { k: 'pass', cat: 'pass', when: 'за 7 дней до конца абонемента', title: () => 'Абонемент заканчивается через 7 дней', text: () => 'Продлите в приложении, чтобы не прерывать тренировки.', go: () => 'renew', why: 'Неделя — чтобы спокойно решить и оплатить.' },
-    { k: 'pass1', cat: 'pass', when: 'за день до конца абонемента', title: () => 'Абонемент заканчивается завтра', text: () => 'Продление займёт минуту. Откройте, чтобы выбрать срок.', go: () => 'renew', why: 'Последнее напоминание до перерыва.' },
-    { k: 'pass-end', cat: 'pass', when: 'через 3 дня после окончания', title: () => 'Абонемент закончился', text: () => 'Продлите, когда будете готовы вернуться. Ваши тренировки и достижения сохранены.', go: () => 'renew', why: 'Один раз и спокойно. Дальше — менеджер, не приложение.' },
-    { k: 'paid', cat: 'must', when: 'сразу после оплаты', title: () => 'Оплата прошла', text: () => 'Абонемент продлён. Пропуск в приложении уже работает.', go: () => 'pass', why: 'Клиент не сомневается, прошёл ли платёж.' },
-    { k: 'freeze', cat: 'pass', when: 'за день до конца заморозки', title: () => 'Завтра заканчивается заморозка', text: () => 'С завтрашнего дня абонемент снова действует. Ждём вас в зале.', go: () => 'pass', why: 'Клиент возвращается в первый же день.' },
-  ] },
-  { h: 'Возвращение и поддержка', s: 'ловим момент до того, как человек бросил', a: [
-    { k: 'miss', cat: 'motive', when: '10 дней без визита', title: () => 'Давно вас не было в зале', text: () => 'Вернуться проще с короткой тренировки. Готовые программы — в приложении.', go: () => 'train', why: 'Десять дней — первый признак, что человек выпадает.' },
-    { k: 'miss21', cat: 'motive', when: '21 день без визита', title: () => 'Три недели без тренировок', text: () => 'С тренером вернуться легче: он подберёт нагрузку после перерыва.', go: () => 'trainers', why: 'Второй и последний раз. Заодно предлагаем тренера.' },
-    { k: 'challenge', cat: 'motive', when: 'до цели месяца осталась одна тренировка', title: () => 'До цели месяца одна тренировка', text: () => 'Ещё один визит — и вызов выполнен.', go: () => 'achieve', why: 'Лишний визит в конце месяца.' },
-    { k: 'badge', cat: 'motive', when: 'получено достижение', title: () => 'Новое достижение: 50-я тренировка', text: () => 'Посмотрите, что уже собрано и что впереди.', go: () => 'achieve', why: 'Отмечаем то, что человек сделал сам.' },
-    { k: 'week', cat: 'motive', when: 'в воскресенье в 19:00, если были тренировки', title: () => 'Ваша неделя: 3 тренировки', text: () => 'Посмотрите, какие мышцы нагрузили и что запланировать на следующую.', go: () => 'train', why: 'Итог недели и повод записаться на следующую.' },
-    { k: 'birthday', cat: 'must', when: 'в день рождения, в 10:00', title: () => 'С днём рождения!', text: () => 'Команда Atletica поздравляет вас. Сильных тренировок и хорошего дня.', go: () => 'notes', why: 'Внимание без участия менеджера.' },
-  ] },
-  { h: 'Клуб', s: 'то, что клиент должен узнать до того, как приедет', a: [
-    { k: 'out', cat: 'must', when: 'управляющий включил «нет воды» или «нет света»', title: () => 'На Бейбулатова временно нет воды', text: () => 'Душевые и умывальники пока не работают. Зал открыт.', go: () => 'outage', why: 'Клиент решает сам: ехать сейчас или позже.', link: './#clubs', linkText: 'Показать переключателем' },
-    { k: 'news', cat: 'news', when: 'управляющий написал объявление', title: () => 'Сегодня работаем по сокращённому графику', text: () => 'Уточните время закрытия у администратора.', go: () => 'notes', why: 'Одно сообщение вместо сотни звонков.', link: './#ann', linkText: 'Написать объявление' },
-    { k: 'fb-done', cat: 'must', when: 'клуб ответил на замечание клиента', title: () => 'Ваше замечание исправлено', text: () => 'Спасибо, что сообщили. Посмотрите ответ клуба.', go: () => 'feedbacks', why: 'Человек видит, что его услышали.' },
-  ] },
-  { h: 'Сотрудникам', s: 'приходят тренеру и управляющему, не клиенту; в показе придут на этот же телефон', a: [
-    { k: 'st-low', cat: 'staff', who: 'управляющему', main: 1, when: 'клиент поставил тренеру 1–3', title: t => `Оценка 2 из 5: тренер ${t}`, text: () => 'Клиент отметил: опоздал, отвлекался на телефон. Свяжитесь с клиентом сегодня.', go: () => 'notes', why: 'Недовольный клиент получает звонок в тот же день, а не уходит молча.' },
-    { k: 'st-good', cat: 'staff', who: 'тренеру', when: 'клиент поставил 4–5', title: () => 'Новая оценка: 5 из 5', text: () => 'Клиент отметил: объяснил технику, нагрузка в самый раз.', go: () => 'notes', why: 'Тренер видит, за что его ценят. Имя клиента скрыто.' },
-    { k: 'st-day', cat: 'staff', who: 'тренеру', when: 'накануне в 20:00', title: () => 'Завтра 4 тренировки, первая в 10:00', text: () => 'Расписание на день — в кабинете тренера.', go: () => 'notes', why: 'День тренера — на одном экране, без переписки.' },
-    { k: 'st-fb', cat: 'staff', who: 'управляющему', when: 'пришло замечание с QR-кода в зале', title: () => 'Новое замечание: душевая, Бейбулатова', text: () => 'С фотографией. Откройте, чтобы ответить.', go: () => 'notes', why: 'Поломка известна через минуту, а не в конце смены.' },
-  ] },
-];
-const RULES = ['не больше двух уведомлений в день, важные (перенос, отмена, оплата) — сверх лимита', 'тишина с 22:00 до 09:00: ночное приходит утром', 'клиент сам выключает любую категорию в приложении', 'про отзыв: один вопрос и одно напоминание, не больше', 'про «давно не были»: два раза — на 10-й и 21-й день, дальше молчим', 'в каждом уведомлении одно дело и один переход', 'оценка 1–3 сразу уходит управляющему', 'тренер видит оценку без имени клиента'];
+const CAT = CAT_NAME, G = GROUPS;
 
 const trs = () => TRAINERS.filter(t => t.clubId === $('#scClub').value && t.side === $('#scSide').value);
 const tr = () => TRAINERS.find(t => t.id === $('#scTr').value) || trs()[0] || { id: '', name: 'тренер' };
@@ -261,7 +216,7 @@ function paint() {
   const t = tr();
   $('#groups').innerHTML = G.map((g, i) => `<div class="grp" id="g${i}"><h2>${esc(g.h)}</h2><span>${esc(g.s)}</span></div><div class="sc-grid">${g.a.map(x => { const goTo = x.go(t.id).split(':')[0], open = x.k === 'review3' ? OPEN.review3 : OPEN[goTo] || goTo; return `<article class="sc ${x.main ? 'is-main' : ''}" data-k="${x.k}"><div class="sc-when"><i></i><span>${esc(x.when)}</span>${x.who ? `<span class="sc-who is-staff">${esc(x.who)}</span>` : ''}</div>
     <div class="sc-ph"><div class="ic">A</div><div><small><span>Atletica</span><span>сейчас</span></small><b>${esc(x.title(t.name))}</b><span>${esc(x.text(t.name))}</span></div></div>
-    <div class="sc-meta"><span><b>Откроется:</b> ${esc(open)}</span><span><b>В настройках клиента:</b> ${esc(CAT[x.cat])}</span><span><b>Зачем:</b> ${esc(x.why)}</span></div>
+    <div class="sc-meta"><span><b>Откроется:</b> ${esc(open)}</span><span><b>В настройках клиента:</b> ${esc(CAT[x.cat])}</span>${x.aim ? '<span><b>Кому:</b> только тем, кто обычно ходит в этот день и час</span>' : ''}<span><b>Зачем:</b> ${esc(x.why)}</span></div>
     <div class="sc-b">${x.link ? `<em><a href="${x.link}" style="color:var(--y)">${esc(x.linkText)}</a></em>` : '<em></em>'}<button type="button">Отправить на телефон</button></div></article>`; }).join('')}</div>`).join('');
   $('#nav').innerHTML = G.map((g, i) => `<a href="#g${i}">${esc(g.h.split(' ')[0] === 'Тренер' ? 'Тренер' : g.h)}</a>`).join(' ');
 }
@@ -269,10 +224,10 @@ function fill() { $('#scTr').innerHTML = trs().map(t => `<option value="${esc(t.
 $('#scClub').addEventListener('change', fill); $('#scSide').addEventListener('change', fill); $('#scTr').addEventListener('change', paint);
 $('#groups').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const card = b.closest('.sc'), x = all().find(s => s.k === card.dataset.k), t = tr();
-  const a = { id: 'n' + Date.now().toString(36), kind: x.k, cat: x.cat, title: x.title(t.name), text: x.text(t.name), go: x.go(t.id), t: new Date().toISOString() };
+  const a = { id: 'n' + Date.now().toString(36), kind: x.k, cat: x.cat, title: x.title(t.name), text: x.text(t.name), go: x.go(t.id), show: 1, t: new Date().toISOString() };
   pub('nt/' + a.id, a, { retain: true }).then(ok => { if (!ok) return toast('Нет связи, попробуйте ещё раз'); card.classList.add('is-sent'); b.textContent = 'Отправлено'; toast('Уведомление ушло на телефон'); setTimeout(() => { card.classList.remove('is-sent'); b.textContent = 'Отправить на телефон'; }, 2600); });
 });
-$('#rules').innerHTML = RULES.map(r => `<span>${esc(r)}</span>`).join('');
+$('#rules').innerHTML = LIMITS.map(r => `<span>${esc(r)}</span>`).join('');
 sub('push/+', () => { });
 setInterval(() => { const l = $('#link'), on = linked(); l.classList.toggle('is-on', on); l.lastElementChild.textContent = on ? 'на связи' : 'нет связи'; }, 800);
 fill();

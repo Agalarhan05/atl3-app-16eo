@@ -2,14 +2,19 @@
 // Способы оплаты: СБП и карты, основная выбирается касанием, карта добавляется и удаляется сразу, без звонков и ресепшена.
 import { screen, nav } from '../core/nav.js';
 import { route, go } from './routes.js';
-import { page, icon, row, group } from '../core/ui.js';
+import { page, icon, row, group, segmented } from '../core/ui.js';
 import { $, $$, esc, fmt, typo, acts, count, rub, iso } from '../core/dom.js';
 import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { hold } from '../core/gesture.js';
 import { haptic, routeLinks, setHaptics } from '../core/platform.js';
 import { store, me, side, membership, myClub, hallLabel, payments, sideWord } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
+import { balance, device } from '../data/model.js';
+import { RULES } from '../data/rules.js';
+import { CATS } from '../data/notify.js';
+import { has, isFirst, setFirst } from '../data/features.js';
 import { needNet, busy } from './membership.js';
+import { cardTitle } from './card.js';
 
 const VERSION = '2.0.0';
 const S = () => store.get();
@@ -51,20 +56,23 @@ screen('profile', ctx => {
         ${anon ? `<div class="sec pf-in"><p class="t-call c-2">${esc(typo('Войдите по номеру телефона: абонемент, записи и гости будут храниться за вами.'))}</p><button class="btn btn-y" data-act="signin">Войти по номеру</button></div>` : ''}
         <section class="sec">${group([
           row({ ic: 'idcard', title: 'Абонемент', sub: m && m.state !== 'expired' ? [m.freezeLeft ? `${count(m.freezeLeft, 'день', 'дня', 'дней')} паузы` : '', m.guestLeft ? count(m.guestLeft, 'гостевой визит', 'гостевых визита', 'гостевых визитов') : ''].filter(Boolean).join(', ') : '', value: memValue(m), act: 'mem', chev: true }),
+          m && m.state !== 'expired' ? row({ ic: 'card', title: 'Моя карта', value: cardTitle(), act: 'card', chev: true }) : '',
+          row({ ic: 'wallet', title: 'Счёт', value: rub(balance()), act: 'account', chev: true }),
           row({ ic: 'card', title: 'Способы оплаты', value: methodName(S().payMethod), act: 'cards', chev: true }),
           row({ ic: 'receipt', title: 'Платежи', sub: payments().length ? `Последний ${fmt.day(iso(payments()[0].t))}, ${rub(payments()[0].amount)}` : '', value: payments().length ? String(payments().length) : '', act: 'payments', chev: true }),
-        ])}</section>
+        ].filter(Boolean))}</section>
         <section class="sec">${group([
+          anon ? '' : row({ ic: 'lock', title: 'Вход и телефон', value: device().name, act: 'entry', chev: true }),
           row({ ic: 'bell', title: 'Уведомления', value: st.push ? 'включены' : 'выключены', act: 'settings', chev: true }),
           row({ ic: 'tap', title: 'Вибрация', sub: 'Отклик на нажатия и оплату', right: sw(st.haptics, 'haptics', 'Вибрация') }),
           row({ ic: 'nav', title: 'Маршруты', value: routeTitle(S().routeApp) || 'спрашивать', act: 'routes', chev: true }),
-        ])}</section>
+        ].filter(Boolean))}</section>
         <section class="sec">${group([
           row({ ic: 'headset', title: 'Поддержка', sub: 'Вопрос администратору клуба', act: 'support', chev: true }),
-          row({ ic: 'flag', title: 'Замечание или предложение', sub: 'Управляющий клуба увидит сразу', act: 'fbk', chev: true }),
-          row({ ic: 'list', title: 'Мои обращения', act: 'fbks', chev: true }),
+          has('feedback') ? row({ ic: 'flag', title: 'Замечание или предложение', sub: 'Управляющий клуба увидит сразу', act: 'fbk', chev: true }) : '',
+          has('feedback') ? row({ ic: 'list', title: 'Мои обращения', act: 'fbks', chev: true }) : '',
           row({ ic: 'doc', title: 'Документы', act: 'docs', chev: true }),
-        ])}</section>
+        ].filter(Boolean))}</section>
         <section class="sec">${group([
           anon ? '' : row({ ic: 'pencil', title: 'Изменить имя', value: u.name, act: 'name', chev: true }),
           row({ ic: 'swap', title: 'Зал', value: sd === 'women' ? 'женский' : 'мужской', act: 'side', chev: true }),
@@ -82,7 +90,7 @@ screen('profile', ctx => {
   paint();
   const off = store.sub(() => paint());
   ctx.acts({
-    mem: () => nav.push('membership'), cards: () => nav.push('cards'), payments: () => go('payments'), settings: () => nav.push('settings'),
+    mem: () => nav.push('membership'), card: () => go('card'), cards: () => nav.push('cards'), payments: () => go('payments'), account: () => go('account'), entry: () => go('entry'), settings: () => nav.push('settings'),
     support: () => go('support'), docs: () => go('docs'), fbk: () => go('feedback'), fbks: () => go('feedbacks'),
     haptics: b => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); setHaptics(on); if (on) haptic('select'); backend.setSetting('haptics', on); },
     routes: async () => {
@@ -107,26 +115,27 @@ screen('profile', ctx => {
 
 /* ───────── уведомления ───────── */
 screen('settings', ctx => {
-  const KINDS = [
-    { k: 'remind', ic: 'calendar-check', title: 'Записи и напоминания', sub: 'Подтверждение записи и напоминание перед занятием' },
-    { k: 'review', ic: 'star', title: 'Отзывы о тренировках', sub: 'Вопрос «как прошла тренировка» после занятия с тренером' },
-    { k: 'pass', ic: 'qr', title: 'Абонемент и заморозка', sub: 'Когда заканчивается абонемент, пакет или заморозка' },
-    { k: 'motive', ic: 'target', title: 'Цели и поддержка', sub: 'Вызов месяца, достижения, давно не были' },
-    { k: 'crowd', ic: 'users', title: 'Загруженность зала', sub: 'Когда в вашем зале становится свободнее' },
-    { k: 'news', ic: 'bell', title: 'Новости клуба', sub: 'Что нового в клубах Atletica' },
-  ];
+  const KINDS = CATS.filter(x => !x.need || has(x.need));
+  const hh = h => String(h).padStart(2, '0') + ':00';
   const paint = () => {
-    const st = S().settings;
+    const st = S().settings, sc = ctx.el.querySelector('.scroll'), keep = sc ? sc.scrollTop : 0, off = st.push ? '' : 'aria-disabled="true"', wk = st.weekMax || RULES.weekMax;
     ctx.el.innerHTML = page({
       title: 'Уведомления',
       body: `<div class="st">
-        <section class="sec st-first">${group([row({ ic: 'bell', title: 'Присылать уведомления', sub: st.push ? 'Выберите ниже, о чём именно' : 'Сейчас приложение молчит', right: sw(st.push, 'push', 'Присылать уведомления') })])}</section>
+        <section class="sec st-first">${group([row({ ic: 'bell', title: 'Присылать уведомления', sub: st.push ? '' : 'Сейчас приложение молчит', right: sw(st.push, 'push', 'Присылать уведомления') })])}</section>
         <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">О чём</h2></div>
-          ${group(KINDS.map(x => row({ ic: x.ic, title: x.title, sub: x.sub, right: sw(st.push && st[x.k] !== false, 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${st.push ? '' : 'aria-disabled="true"'}`) })))}
-          <p class="hint st-hint">${esc(typo(st.push ? 'Всё, что пришло, остаётся в разделе «Уведомления» на главной: колокольчик справа вверху.' : 'Включите уведомления, чтобы выбрать, какие присылать.'))}</p>
+          ${group(KINDS.map(x => row({ ic: x.ic, title: x.title, sub: x.sub, right: sw(st.push && st[x.k] !== false, 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${off}`) })))}
+          <p class="hint st-hint">${esc(typo('Про деньги, вход и гостей сообщаем всегда.'))}</p>
+        </section>
+        <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">Когда и сколько</h2></div>
+          <div class="group">${row({ ic: 'moon', title: 'Не беспокоить ночью', sub: `С ${hh(RULES.quietFrom)} до ${hh(RULES.quietTo)} ждём утра`, right: sw(st.push && st.quiet !== false, 'k', 'Не беспокоить ночью').replace('data-act="k"', `data-act="k" data-k="quiet" ${off}`) })}
+          ${row({ ic: 'filter', title: 'Не больше в неделю', sub: 'Остальное тихо ляжет в ленту' })}
+          <div class="st-seg"><div data-week></div></div></div>
         </section>
       </div>`,
     });
+    ctx.el.querySelector('.scroll').scrollTop = keep;
+    segmented($('[data-week]', ctx.el), [1, 2, 3, 5].map(n => ({ id: String(n), label: String(n) })), String(wk), async v => { if (!needNet()) return paint(); await backend.setSetting('weekMax', +v); });
   };
   paint();
   const off = store.sub(() => paint());
@@ -315,9 +324,11 @@ function openShow() {
     { id: 'regular', title: 'Постоянный клиент', sub: 'Ходит восемь месяцев' },
     { id: 'ending', title: 'Абонемент заканчивается', sub: 'Осталось несколько дней' },
     { id: 'frozen', title: 'На паузе', sub: 'Четвёртый день паузы' },
+    { id: 'due', title: 'Рассрочка', sub: 'Осталось доплатить за абонемент' },
     { id: 'new', title: 'До входа', sub: 'Знакомство и вход' },
   ];
   let sd = side();
+  const guest = S().guests.find(g => ['sent', 'ok', 'used'].includes(g.status));
   return openSheet({
     detents: ['auto'], className: 'sh-show',
     render(ctx) {
@@ -325,12 +336,20 @@ function openShow() {
         ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Показ</h2></div>
           <div class="sheet-body">
             <div class="seg sh-seg"><button type="button" data-sd="men" class="${sd === 'men' ? 'is-on' : ''}">Мужская сторона</button><button type="button" data-sd="women" class="${sd === 'women' ? 'is-on' : ''}">Женская сторона</button></div>
+            ${group([row({ title: 'Первая версия', sub: 'Только готовое: пропуск, пауза, гости, счёт', right: sw(isFirst(), 'first', 'Первая версия') })])}
+            <div class="sh-gap"></div>
             ${group(PRESETS.map(p => row({ title: p.title, sub: p.sub, act: 'p', chev: true, data: `data-id="${p.id}"` })))}
+            <h3 class="sh-h t-foot c-2">Ответ банка</h3>
+            <div class="seg sh-seg">${[['ok', 'Прошло'], ['fail', 'Отказ'], ['net', 'Нет связи']].map(([k, t]) => `<button type="button" data-bank="${k}" class="${(S().flags.bank || 'ok') === k ? 'is-on' : ''}">${t}</button>`).join('')}</div>
+            ${guest ? `<h3 class="sh-h t-foot c-2">${esc(`Гость ${guest.name}`)}</h3>${group([['ok', 'Подтвердил, что придёт'], ['used', 'Пришёл в клуб'], ['bought', 'Купил абонемент']].map(([k, t]) => row({ title: t, act: 'g', chev: true, data: `data-k="${k}"` })))}` : ''}
           </div>`;
       };
       paint();
+      ctx.el.addEventListener('click', e => { const k = e.target.closest('[data-bank]'); if (k) { store.set(s => { s.flags.bank = k.dataset.bank; }); haptic('select'); paint(); } });
       ctx.el.addEventListener('click', e => { const b = e.target.closest('[data-sd]'); if (b && b.dataset.sd !== sd) { sd = b.dataset.sd; haptic('select'); paint(); } });
       acts(ctx.el, {
+        first: () => { haptic('medium'); setFirst(!isFirst()); location.href = location.pathname; },
+        g: b => { backend.guestEvent(guest.id, b.dataset.k); haptic('success'); ctx.close(); toast('Готово: смотрите уведомления и гостей'); },
         p: b => {
           haptic('medium');
           const was = side();

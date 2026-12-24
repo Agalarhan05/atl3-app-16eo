@@ -105,7 +105,8 @@ export async function share({ title, text, url, files }) {
 }
 export function openExternal(url) {
   if (/^(tel:|mailto:|sms:)/.test(url) || env.native) { window.location.href = url; return; }
-  const w = window.open(url, '_blank', 'noopener'); if (!w) window.location.href = url;
+  // с 'noopener' window.open всегда отвечает null, и страница уходила бы сама; ссылка открывает вкладку, приложение остаётся
+  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
 }
 // Навигаторы: человек выбирает привычный. Ссылки https открывают приложение, если оно стоит, иначе сайт.
 export function routeLinks([lat, lon], name) {

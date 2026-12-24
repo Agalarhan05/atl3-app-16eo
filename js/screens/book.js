@@ -8,7 +8,7 @@ import { openSheet, actionSheet } from '../core/sheet.js';
 import { motion } from '../core/spring.js';
 import { pan } from '../core/gesture.js';
 import { haptic, online, share, env } from '../core/platform.js';
-import { store, side, me, myClub, club, clubs, now, today, hhmm, classesOn, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
+import { awayTill, awayText, store, side, me, myClub, club, clubs, now, today, hhmm, classesOn, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
 import { classInfo, classLook, classArt, LEVEL_WORD } from '../data/classes.js';
 import { MUSCLE_NAMES } from '../data/exercises.js';
@@ -325,7 +325,7 @@ function trainerGrid(list) {
       <b>${esc(t.name)}</b><span class="bk-tc-r">${esc(craft(t))}</span>
       <span class="bk-tc-ti">${esc(typo(specShort(t)))}</span>
     </button>
-    <button class="btn btn-s bk-tc-b" data-act="ptof" data-id="${esc(t.id)}">Записаться</button>
+    ${awayTill(t) ? `<span class="btn btn-s bk-tc-b is-away">${esc(awayText(t))}</span>` : `<button class="btn btn-s bk-tc-b" data-act="ptof" data-id="${esc(t.id)}">Записаться</button>`}
   </div>`).join('')}</div>`;
 }
 function trainerChips(sel) {
@@ -537,7 +537,7 @@ screen('trainer', ctx => {
     <div data-group>${groupBlock()}</div>
     ${t.education ? `<div class="sec"><div class="sec-h"><h2 class="t-head">Образование</h2></div><p class="t-body c-2 tr-text">${esc(typo(t.education))}</p></div>` : ''}
     ${t.about ? `<div class="sec"><div class="sec-h"><h2 class="t-head">О себе</h2></div><p class="t-body c-2 tr-text">${esc(typo(t.about))}</p></div>` : ''}`;
-  ctx.el.innerHTML = page({ title: '', body, foot: `<button class="btn btn-y" data-act="pt">${icon('calendar-plus')}Записаться на тренировку</button>` });
+  ctx.el.innerHTML = page({ title: '', body, foot: awayTill(t) ? `<p class="t-call c-2 tr-away">${esc(awayText(t))}${awayTill(t) > '9000' ? '' : '. Записаться можно на дни после возвращения'}</p>` : `<button class="btn btn-y" data-act="pt">${icon('calendar-plus')}Записаться на тренировку</button>` });
   ctx.el.classList.add('has-foot');
   ctx.title(t.name); chrome(ctx);
   const off = store.sub(() => { $('[data-mine]', ctx.el).innerHTML = mineBlock(); $('[data-slots]', ctx.el).innerHTML = slotsBlock(); byKey = new Map(); $('[data-group]', ctx.el).innerHTML = groupBlock(); });

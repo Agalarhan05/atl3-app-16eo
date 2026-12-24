@@ -4,21 +4,28 @@
 import * as D from '../../data/club.js';
 import { createStore } from './store.js';
 import { toDate, iso, addDays, daysBetween, fmt, setClock } from '../core/dom.js';
+import { RULES } from './rules.js';
+import { has } from './features.js';
+import { payload, digits, newKey, newId } from './passcode.js';
 
 export const DATA = D;
-export const DEMO_USER = { name: 'Тимур', phone: '+7 928 555-01-42', side: 'men' };
-export const DEMO_USER_W = { name: 'Амина', phone: '+7 928 555-01-87', side: 'women' };
+export const DEMO_USER = { name: 'Тимур', phone: '+7 928 555-01-42', side: 'men', email: 'timur@example.com' };
+export const DEMO_USER_W = { name: 'Амина', phone: '+7 928 555-01-87', side: 'women', email: 'amina@example.com' };
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 
 export const DEFAULTS = {
   v: 2,
-  user: null,            // {name, phone, side:'men'|'women'} после входа
+  user: null,            // {name, phone, side:'men'|'women', email?} после входа; почта нужна для чеков
   clubId: 'beybulatova', // «мой клуб»
   membership: null,      // см. backend.buy()
   single: null,          // разовое посещение на сегодня {clubId, date, code}
   visits: [],            // [{t: ISO входа, clubId, min}]
   bookings: [],          // [{id, kind:'class'|'pt', date, time, title, trainer, trainerId?, clubId, hallId?, classId?, wait?:n, durationMin?}]
-  guests: [],            // [{id, name, date, clubId, code, status:'sent'|'used'|'cancelled'}]
+  guests: [],            // [{id, name, phone, date, clubId, code, status:'sent'|'ok'|'used'|'bought'|'cancelled'}] — см. guestState()
+  account: [],           // движения по лицевому счёту, он один с кабинетом: [{id, t, kind:'top'|'spend'|'refund', title, sub, amount (+/−), status:'ok'|'wait'|'fail'|'asked', method, receipt, to?, back?, disputed?}]
+  people: [],            // близкие, кому человек пополняет счёт: [{id, name, phone}]
+  device: null,          // {name, since} — телефон, на котором открыт аккаунт
+  syncAt: 0,             // когда приложение последний раз сверилось с клубом (мс)
   payments: [],          // [{id, t, kind, title, sub, amount, method, receipt}]
   payMethod: 'sbp',      // 'sbp' | id карты
   cards: [],             // [{id, brand, last4}]
@@ -27,8 +34,11 @@ export const DEFAULTS = {
   goal: 3,               // тренировок в неделю, человек ставит сам
   routeApp: null,        // чем человек строит маршрут
   chat: [],              // разговор с онлайн-помощником [{who:'me'|'a', text, chips?, t}]
-  settings: { push: true, haptics: true, remind: true, review: true, pass: true, motive: true, crowd: true, news: true, autoPass: true },
-  secret: Math.random().toString(36).slice(2, 10),
+  settings: { push: true, haptics: true, remind: true, review: true, pass: true, motive: true, work: true, news: true, autoPass: true, quiet: true, weekMax: RULES.weekMax },
+  clubCards: { have: ['core'], on: 'core' },   // виды клубной карты у человека и выбранный
+  passId: newId(),      // номер этого телефона в системе клуба: он и стоит в QR; отозвали — код не пускает
+  secret: newKey(),      // ключ этого телефона: создаётся при входе, в QR не попадает (на телефоне — Keychain / Keystore)
+  cardNo: String(200000 + parseInt(newKey().slice(0, 6), 16) % 700000),   // номер карты в клубе; в QR его нет: по номеру карту можно подделать
   flags: {},             // мелочи интерфейса: что уже показывали
 };
 const NS = Q.get('ns') || '';
@@ -243,20 +253,52 @@ export const nextBooking = () => upcoming()[0] || null;
 
 /* ───────── тренеры ───────── */
 export const trainersFor = (clubId = null, sd = side()) => D.TRAINERS.filter(t => t.side === sd && (!clubId || t.clubId === clubId));
+// Тренера временно нет: away — последний день (null — дата неизвестна), away_state, away_text (готовая строка). Причину гостю не говорим. ?away=1 — показ на первом тренере списка
+const AWAY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('away') === '1';
+export function awayTill(t) { const d = t?.away || (t?.away_state === 'away' ? '9999-12-31' : '') || (AWAY && trainersFor(t?.clubId, t?.side)[0]?.id === t?.id ? iso(addDays(now(), 12)) : ''); return d && d >= iso(today()) ? d : ''; }
+export const awayText = t => { const d = awayTill(t); return !d ? '' : t.away_text || (d > '9000' ? 'Сейчас не принимает' : `Вернётся ${fmt.day(addDays(toDate(d), 1))}`); };
+/** Вид клубной карты: какие есть у человека и какая выбрана (отдаёт сервер) */
+export const clubCards = () => { const c = S().clubCards; return c.have.includes(c.on) ? c : { ...c, on: 'core' }; };
 export const trainer = id => D.TRAINERS.find(t => t.id === id);
 /** Свободные часы тренера на дату (в прототипе модельные): [{time, free}] */
 export function ptSlots(trainerId, date) {
   const t = trainer(trainerId), hrs = hallById(t.hallId)?.hours[wdOf(date)];
-  if (!hrs) return [];
+  if (!hrs || iso(date) <= awayTill(t)) return [];
   const o = Math.max(8, +hrs.open.slice(0, 2)), c = Math.min(22, hrs.close === '00:00' ? 24 : +hrs.close.slice(0, 2)), d = iso(date), nowH = d === today() ? now().getHours() + 1 : 0, out = [];
   for (let h = o; h < c; h++) { if (h < nowH) continue; const hh = String(h).padStart(2, '0'); out.push({ time: `${hh}:00`, free: rnd(`${trainerId}${d}${h}`) > .45 && !S().bookings.some(b => b.kind === 'pt' && b.date === d && b.time.startsWith(hh)) }); }
   return out;
 }
 
-/* ───────── пропуск: код считается на телефоне, сеть не нужна ───────── */
-export const passCode = (t = Date.now()) => String(100000 + (hash(S().secret + Math.floor(t / 30000)) % 900000));
-export const passPayload = (t = Date.now()) => `ATLETICA-PASS:2:${S().membership?.clubId || S().clubId || ''}:${S().secret}:${passCode(t)}:${Math.floor(t / 30000)}`;
-export const passLeft = (t = Date.now()) => 30 - Math.floor((t % 30000) / 1000);
+/* ───────── пропуск: код считается на телефоне, сеть не нужна (как устроен — passcode.js) ───────── */
+export const passCode = (t = Date.now()) => digits(S().passId, S().secret, t);
+export const passPayload = (t = Date.now()) => payload(S().passId, S().secret, t);
+export const passLeft = (t = Date.now()) => RULES.digitsSec - Math.floor((t % (RULES.digitsSec * 1000)) / 1000);
+/** Сколько ещё пропуск работает без интернета: {ok, hours}. Считаем от последней сверки с клубом. */
+export function offlinePass(t = Date.now()) { const at = S().syncAt || t, left = RULES.offlineHours - (t - at) / 3600e3; return { ok: left > 0, hours: Math.max(0, Math.ceil(left)) }; }
+/** Телефон аккаунта: {name, since, next, canChange} — с next можно войти на другом телефоне без менеджера */
+export function device() { const d = S().device || { name: 'Этот телефон', since: today() }, next = iso(addDays(d.since, RULES.deviceDays)); return { ...d, next, canChange: today() >= next }; }
+
+/* ───────── счёт: один и тот же лицевой счёт, что у администратора в кабинете ───────── */
+export const account = () => S().account;
+/** На остаток влияет только прошедшее и только своё: пополнение близкому лежит в истории, но это не наши деньги */
+const counts = o => !o.to && (o.status === 'ok' || o.status === 'asked');
+export const balance = () => S().account.reduce((a, o) => a + (counts(o) ? o.amount : 0), 0);
+/** Сколько из пополнения ещё можно вернуть: не больше остатка и не больше того, что уже не возвращали */
+export const refundable = o => (o && o.kind === 'top' && o.status === 'ok' && !o.to ? Math.max(0, Math.min(balance(), o.amount - S().account.filter(x => x.back === o.id && x.status !== 'fail').reduce((a, x) => a - x.amount, 0))) : 0);
+export const due = () => { const d = S().membership?.due; return d && d.left > 0 ? d : null; };
+
+/* ───────── гости ───────── */
+/** Состояние гостя для показа: приглашение, день которого прошёл, — «не пришёл» */
+export const guestState = g => ((g.status === 'sent' || g.status === 'ok') && g.date < today() ? 'expired' : g.status);
+/** «Гость один раз» действует только для новых абонементов */
+export const guestOnce = () => { const m = S().membership; return !!m && m.start >= RULES.guestOnceSince; };
+
+/** Обычно ли человек в клубе в этот день недели и час: два визита и больше за восемь недель (±span часа), запись на этот день или он уже в зале */
+export function usualAt(d = now(), span = 2) {
+  const wd = wdOf(d), h = d.getHours() + d.getMinutes() / 60, from = d.getTime() - 56 * 864e5;
+  const n = S().visits.filter(v => { const x = new Date(v.t); return x.getTime() > from && x < d && iso(x) !== iso(d) && wdOf(x) === wd && Math.abs(x.getHours() + x.getMinutes() / 60 - h) <= span; }).length;
+  return n >= 2 || S().bookings.some(b => b.date === iso(d)) || S().visits.some(v => iso(v.t) === iso(d) && !v.min && Math.abs(d - new Date(v.t)) < 3 * 3600e3);
+}
 
 /* ───────── уведомления, платежи, новости ───────── */
 export const notes = () => S().notes;
@@ -270,7 +312,7 @@ export const ledger = () => S().ledger;
 export function todayFocus(d = now()) {
   const m = membership(), u = me(), sd = side(), cid = myClub().id, st = hallStatus(cid, sd, d), ld = loadToday(cid, sd, d), nb = nextBooking();
   if (!m && S().single?.date === iso(d)) return { kind: 'single', title: st.open ? `Разовое посещение на сегодня` : statusLine(cid, sd, d), sub: st.open ? `Пропуск работает, зал открыт ${untilWord(st.closeAt)}` : 'Разовое посещение действует сегодня', cta: { label: 'Выбрать абонемент', go: 'buy' } };
-  if (!m) return { kind: 'guest', title: st.open ? `${club(cid).short} открыт ${untilWord(st.closeAt)}` : statusLine(cid, sd, d), sub: 'Абонемент оформляется здесь', cta: { label: 'Выбрать абонемент', go: 'buy' } };
+  if (!m) return { kind: 'guest', title: st.open ? `${club(cid).short} открыт ${untilWord(st.closeAt)}` : statusLine(cid, sd, d), sub: has('buy') ? 'Абонемент оформляется здесь' : 'Абонемент оформит клуб', cta: { label: 'Выбрать абонемент', go: 'buy' } };
   if (m.state === 'expired') return { kind: 'expired', title: 'Абонемент закончился', sub: 'Продлите здесь, и пропуск заработает снова', cta: { label: 'Продлить', go: 'renew' } };
   if (m.state === 'frozen') return { kind: 'frozen', title: `Абонемент на паузе ещё ${m.frozenLeft} ${['день', 'дня', 'дней'][(m.frozenLeft % 10 === 1 && m.frozenLeft % 100 !== 11) ? 0 : (m.frozenLeft % 10 >= 2 && m.frozenLeft % 10 <= 4 && (m.frozenLeft % 100 < 12 || m.frozenLeft % 100 > 14)) ? 1 : 2]}`, sub: 'Срок сдвинулся, дни не сгорают', cta: { label: 'Вернуться раньше', go: 'unfreeze' } };
   const inNow = S().visits.find(v => iso(v.t) === iso(d) && !v.min && d - new Date(v.t) < 3 * 3600e3 && d - new Date(v.t) >= 0);
@@ -278,6 +320,7 @@ export function todayFocus(d = now()) {
   if (nb && nb.date === iso(d)) return { kind: 'booking', title: `В ${nb.time} ${nb.kind === 'pt' ? 'тренировка с тренером' : nb.title.toLowerCase()}`, sub: `${nb.trainer ? nb.trainer + ', ' : ''}${club(nb.clubId).short}`, booking: nb };
   if (m.freezePlanned && m.frozen.from === iso(addDays(d, 1))) return { kind: 'freeze-soon', title: 'Завтра абонемент встанет на паузу', sub: `По ${fmt.day(m.frozenLast)}. Сегодня пропуск работает` };
   if (!st.open) return { kind: 'closed', title: statusLine(cid, sd, d), sub: st.shared && !st.mineToday ? 'Залы на Бейбулатова открыты каждый день' : 'Можно спланировать завтрашнюю тренировку' };
+  if (!has('crowd') && m.state !== 'soon') return { kind: 'open', title: `Зал открыт ${untilWord(st.closeAt)}`, sub: 'Пропуск работает' };
   const lvl = ld.level, word = ['Сейчас в зале свободно', 'Сейчас в зале умеренно', 'Сейчас в зале людно'][lvl ?? 0];
   let sub = `Открыт ${untilWord(st.closeAt)}`;
   if (lvl >= 1 && ld.best && ld.best.from > d.getHours()) sub = `Свободнее будет после ${String(ld.best.from).padStart(2, '0')}:00`;

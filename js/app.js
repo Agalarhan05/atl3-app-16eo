@@ -9,6 +9,7 @@ import { store, me, side, unread } from './data/model.js';
 import * as backend from './data/backend.mock.js';
 import { ready } from './screens/index.js';
 import { openPass } from './screens/pass.js';
+import { has } from './data/features.js';
 import { go } from './screens/routes.js';
 
 const q = env.q;
@@ -32,12 +33,13 @@ store.sub(s => {
 });
 
 /* ───────── док ───────── */
-const TABS = [
+const ALL_TABS = [
   { id: 'today', label: 'Сегодня', ic: 'home' },
   { id: 'clubs', label: 'Клубы', ic: 'pin' },
-  { id: 'book', label: 'Запись', ic: 'calendar' },
-  { id: 'form', label: 'Форма', ic: 'form' },
+  { id: 'book', label: 'Запись', ic: 'calendar', need: 'booking' },
+  { id: 'form', label: 'Форма', ic: 'form', need: 'form' },
 ];
+const TABS = ALL_TABS.filter(t => !t.need || has(t.need));
 const dock = $('#dock');
 let thumbX, thumbEl;
 function renderDock() {
@@ -83,11 +85,12 @@ function boot() {
   hideSplash();
 }
 ready.then(boot);
+backend.sweepGuests();
 addEventListener('resize', () => { if (booted) markTab(nav.current(), true); });
 
 /* ───────── сеть: тонкая строка сверху, не диалог ───────── */
 const off = $('#offline');
-function net() { const on = online(); off.innerHTML = on ? '' : `${icon('offline')}<span>Нет сети. Пропуск и абонемент работают</span>`; off.classList.toggle('is-on', !on); document.documentElement.classList.toggle('is-offline', !on); clearTimeout(net.t); if (!on) net.t = setTimeout(() => off.classList.remove('is-on'), 5000); }
+function net() { const on = online(); if (on) { backend.synced(); backend.checkTops(); } off.innerHTML = on ? '' : `${icon('offline')}<span>Нет сети. Пропуск и абонемент работают</span>`; off.classList.toggle('is-on', !on); document.documentElement.classList.toggle('is-offline', !on); clearTimeout(net.t); if (!on) net.t = setTimeout(() => off.classList.remove('is-on'), 5000); }
 // строка говорит своё и уходит, чтобы не лежать поверх заголовков; возвращается при смене сети и при возврате в приложение
 addEventListener('online', net); addEventListener('offline', net); document.addEventListener('visibilitychange', () => { if (!document.hidden) net(); }); net();
 

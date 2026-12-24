@@ -8,6 +8,9 @@ import { store, me, myClub, side, unread, now, hhmm } from '../data/model.js';
 import { sub, pub } from '../data/relay.js';
 import { issuesOf, message, glyph, appIcon, untilText, CLUB_IDS, CLUB_AT, CLUB_NAME } from '../data/outage.js';
 import { route, go } from './routes.js';
+import { byKey, decide } from '../data/notify.js';
+import { usualAt } from '../data/model.js';
+import { has, openFor } from '../data/features.js';
 
 const KEY = 'atletica3.status', DEV_KEY = 'atletica3.dev';
 const VAPID = 'BDLPhUNRKtTo1SQvoc6ssQHN0bTd-KFyELhSKZLWhUJpOsszwoolM9lgL8jRcj2KCgHoFA6wnnuug1KldfEYmew';
@@ -31,8 +34,18 @@ function onState(next) {
   repaint(); syncIcon();
 }
 
+const SENT = 'atletica3.sent', HOLD = 'atletica3.told';
+const sentList = () => { try { return JSON.parse(localStorage.getItem(SENT) || '[]').filter(t => Date.now() - t < 8 * 864e5); } catch { return []; } };
+const markSent = () => { try { localStorage.setItem(SENT, JSON.stringify([...sentList(), Date.now()])); } catch { } };
+const toldAbout = () => { try { return JSON.parse(localStorage.getItem(HOLD) || '[]'); } catch { return []; } };
+const setTold = l => { try { localStorage.setItem(HOLD, JSON.stringify(l.slice(-20))); } catch { } };
+/** Перебой: телефон беспокоим, только если человек обычно ходит в это время. Остальные увидят строку, когда сами откроют приложение.
+ *  «Вода снова есть» пишем тем, кому писали, что её нет. */
 function announce(clubId, kindId, on, info) {
-  const m = message(clubId, kindId, on, info);
+  const m = message(clubId, kindId, on, info), key = clubId + ':' + kindId, told = toldAbout();
+  const how = on ? decide({ kind: 'out' }, { set: store.get().settings, usual: !!state.clubs?.[clubId]?.all || usualAt() }) : told.includes(key) && store.get().settings.push !== false ? 'push' : 'off';
+  setTold(told.filter(x => x !== key).concat(on && how === 'push' ? [key] : []));
+  if (how !== 'push') return;
   store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: on ? 'outage' : 'club', title: m.title, text: m.body, go: 'outage', read: false }); });
   haptic(on ? 'warning' : 'success');
   banner(m, on ? kindId : '');
@@ -78,7 +91,7 @@ export function openOutage(clubId) {
           <div class="og-others">${others.map(o => `<button class="og-o tap" data-club="${o.c}"><b>${esc(CLUB_NAME[o.c])}</b><span>${esc(o.l.length ? 'временно ' + o.l.map(x => x.what).join(', ') : 'работает как обычно')}</span></button>`).join('')}</div>
           ${pushAsk() ? `<button class="btn btn-line" data-push>Сообщить мне, когда всё заработает</button>` : ''}
           <button class="btn btn-y" data-ok>Понятно</button>
-          <button class="btn btn-quiet" data-ask>Спросить клуб</button>
+          ${has('ask') ? '<button class="btn btn-quiet" data-ask>Спросить клуб</button>' : ''}
         </div>` : `
         <div class="sheet-head og-head">${appIcon('', 60)}<div><h3 class="t-title2">Клуб работает как обычно</h3><p class="t-foot c-2">${esc(typo(`Вода и свет ${at} есть. Если что-то изменится, вы узнаете первыми.`))}</p></div></div>
         <div class="sheet-body"><button class="btn btn-y" data-ok>Хорошо</button></div>`;
@@ -103,7 +116,10 @@ async function subscribe() {
   let s = await reg.pushManager.getSubscription();
   if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
   const dev = devId();
-  await pub('push/' + dev, { dev, sub: s.toJSON(), club: myClub().id, side: side(), t: Date.now() }, { retain: true });
+  // вместе с адресом телефона — часы, когда человек обычно ходит, и его выбор тем: рассылка решает так же, как приложение
+  const usual = []; for (let i = 1; i <= 7; i++) for (let h = 6; h < 24; h++) { const d = new Date(now()); d.setDate(d.getDate() + i); d.setHours(h, 0, 0, 0); if (usualAt(d)) usual.push(d.getDay() * 24 + h); }
+  const { push, remind, pass, work, review, motive, news, quiet, weekMax } = store.get().settings;
+  await pub('push/' + dev, { dev, sub: s.toJSON(), club: myClub().id, side: side(), usual, set: { push, remind, pass, work, review, motive, news, quiet, weekMax }, t: Date.now() }, { retain: true });
 }
 export async function enablePush() {
   if (!canPush()) { toast('Добавьте приложение на экран «Домой» — тогда уведомления будут приходить'); return false; }
@@ -113,7 +129,7 @@ export async function enablePush() {
   repaint(); return true;
 }
 /** Строка-приглашение на главной: показывается, пока человек не решил */
-export const pushLine = () => (pushAsk() ? `<button class="ogl ogl-ask tap" data-act="pushon"><i class="ogl-ic">${icon('bell')}</i><span class="ogl-t"><b>Включить уведомления клуба</b><span>${esc(typo('Нет воды или света, ответ на ваше замечание'))}</span></span><em>Включить</em></button>` : '');
+export const pushLine = () => (pushAsk() ? `<button class="ogl ogl-ask tap" data-act="pushon"><i class="ogl-ic">${icon('bell')}</i><span class="ogl-t"><b>Включить уведомления клуба</b><span>${esc(typo('Конец абонемента, счёт, нет воды в ваше время'))}</span></span><em>Включить</em></button>` : '');
 
 /* ───────── значок: число непрочитанного на иконке, метка во вкладке браузера ───────── */
 function badge() { const n = me() ? unread() : 0; try { if (n) navigator.setAppBadge?.(n); else navigator.clearAppBadge?.(); } catch { } }
@@ -134,21 +150,26 @@ sub('ann/+', a => {
   if (seen.includes(a.id)) return;
   try { localStorage.setItem('atletica3.ann', JSON.stringify([a.id, ...seen].slice(0, 60))); } catch { }
   if ((a.club && a.club !== myClub().id) || Date.now() - new Date(a.t).getTime() > 48 * 3600e3) return;
+  const how = decide({ kind: a.aim ? 'short' : 'news', aim: a.aim }, { set: store.get().settings, sent: sentList(), usual: !a.aim || usualAt(a.at ? new Date(a.at) : now(), 3) });
+  if (how === 'off') return;
   store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: 'news', title: a.title, text: a.text || '', go: null, read: false }); });
-  haptic('light'); banner({ title: a.title, body: a.text || '' }, '', 'notes');
+  if (how === 'push') { markSent(); haptic('light'); banner({ title: a.title, body: a.text || '' }, '', 'notes'); }
 });
 // личные уведомления по сценариям (отзыв о тренере, напоминание, абонемент…): запись в ленте, всплывающая плашка, переход по нажатию
-const NT_SET = { review: 'review', review3: 'review', remind: 'remind', waitlist: 'remind', moved: 'remind', pass: 'pass', freeze: 'pass', pack: 'pass', miss: 'motive', challenge: 'motive', birthday: 'motive' };
-const NT_NOTE = { review: 'support', review3: 'support', remind: 'booking', waitlist: 'booking', moved: 'booking', pass: 'pass', freeze: 'pass', pack: 'pass', miss: 'club', challenge: 'club', birthday: 'news' };
+const NOTE_OF = { account: 'money', due: 'money', guest: 'guest', book: 'booking', renew: 'pass', membership: 'pass', pass: 'pass', entry: 'pass', freeze: 'pass', outage: 'outage', feedbacks: 'support', review: 'support', achieve: 'club', train: 'club' };
 sub('nt/+', a => {
   if (!a?.id || !a.title || !me()) return;
   let seen = []; try { seen = JSON.parse(localStorage.getItem('atletica3.nt') || '[]'); } catch { }
   if (seen.includes(a.id)) return;
   try { localStorage.setItem('atletica3.nt', JSON.stringify([a.id, ...seen].slice(0, 80))); } catch { }
   if ((a.club && a.club !== myClub().id) || Date.now() - new Date(a.t).getTime() > 6 * 3600e3) return;
-  const set = store.get().settings || {}, key = a.cat && a.cat !== 'must' && a.cat !== 'staff' ? a.cat : a.cat ? null : NT_SET[a.kind];
-  if (set.push === false || (key && set[key] === false)) return;   // клиент выключил эту категорию
-  store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: NT_NOTE[a.kind] || ({ review: 'support', remind: 'booking', pass: 'pass', motive: 'club' })[a.cat] || 'news', title: a.title, text: a.text || '', go: a.go || null, read: false }); });
+  const x = byKey(a.kind), dest = String(a.go || '').split(':')[0];
+  if (x?.cat !== 'staff' && dest && !openFor(dest) && dest !== 'renew') return;         // раздела нет в первой версии: и писать не о чем
+  const how = decide(a, { set: store.get().settings, sent: sentList(), usual: usualAt() });
+  if (how === 'off') return;
+  store.set(s => { s.notes.unshift({ id: uid('n'), t: now().toISOString(), kind: NOTE_OF[dest] || 'news', title: a.title, text: a.text || '', go: a.go || null, read: false }); });
+  if (how !== 'push') return;
+  if (!a.show && !['must', 'staff'].includes(a.cat || x?.cat)) markSent();
   haptic('light'); banner({ title: a.title, body: a.text || '' }, '', a.go || 'notes');
 });
 store.sub(badge); badge(); syncIcon();

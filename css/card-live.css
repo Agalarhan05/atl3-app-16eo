@@ -1,0 +1,40 @@
+/* Живая клубная карта Atletica. Ширину задаёт место, куда её поставили: .acard{width:…}. */
+.acard{--gx:50%;--gy:30%;--ex:0px;--ey:0px;position:relative;display:block;width:100%;aspect-ratio:54/86;perspective:1100px;
+  -webkit-tap-highlight-color:transparent;touch-action:pan-y;outline:none;font-family:var(--font,"Onest",system-ui,sans-serif)}
+.acard[role=button]{cursor:pointer}
+.acard-3d{position:absolute;inset:0;display:block;transform-style:preserve-3d;will-change:transform}
+.acard.is-flipping .acard-3d{transition:transform .7s cubic-bezier(.2,.85,.2,1)}
+.acard-face{position:absolute;inset:0;display:block;border-radius:5.89%/3.7%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  /* торец карты жёлтый: при наклоне он показывается с той стороны, куда карта отвернулась */
+  box-shadow:var(--ex) var(--ey) 0 0 #FDDF40,0 1px 2px rgba(0,0,0,.3),0 22px 34px -18px rgba(0,0,0,.7)}
+.acard-face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 .6px 0 rgba(255,255,255,.22),inset 0 0 0 .6px rgba(255,255,255,.07)}
+.acard-back{transform:rotateY(180deg)}
+.acard-svg{display:block;width:100%;height:100%}
+.acard-txt text{font-family:inherit}
+/* блик: матовая карта светлеет мягким пятном там, куда смотрит свет */
+.acard-glare{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(90% 60% at var(--gx) var(--gy),rgba(255,255,255,.16),rgba(255,255,255,.03) 45%,rgba(255,255,255,0) 70%)}
+.acard[data-design=guest] .acard-glare{mix-blend-mode:soft-light;background:radial-gradient(90% 60% at var(--gx) var(--gy),rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
+.acard:focus-visible .acard-face{outline:2px solid #FDDF40;outline-offset:3px}
+.acard.is-static{perspective:none}
+.acard.is-static .acard-face{box-shadow:0 1px 2px rgba(20,19,16,.16),0 10px 18px -12px rgba(20,19,16,.5)}
+
+/* выбор вида карты */
+.acard-pick{position:relative}
+.acard-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px max(20px,calc(50% - 74px)) 14px;scrollbar-width:none;outline:none}
+.acard-rail::-webkit-scrollbar{display:none}
+.acard-opt{flex:none;width:148px;min-width:0;scroll-snap-align:center;display:flex;flex-direction:column;gap:4px;padding:8px 8px 10px;border:0;border-radius:18px;background:none;
+  font:inherit;color:inherit;text-align:left;cursor:pointer}
+.acard-opt .acard{margin-bottom:8px}
+.acard-opt b{font-weight:650;font-size:15px;letter-spacing:-.01em}
+.acard-opt span:not(.acard):not(.acard-3d):not(.acard-face){font-weight:500;font-size:12.5px;line-height:1.3;opacity:.62}
+.acard-opt[aria-selected=true]{background:rgba(20,19,16,.06);box-shadow:inset 0 0 0 2px #141310}
+.acard-opt.is-locked .acard{opacity:.42;filter:saturate(.6)}
+.acard-opt.is-nudge{animation:acardNudge .36s cubic-bezier(.3,.6,.3,1)}
+@keyframes acardNudge{30%{transform:translateX(-5px)}65%{transform:translateX(4px)}}
+.acard-opt:focus-visible{outline:2px solid #141310;outline-offset:2px}
+.acard-nav{display:flex;justify-content:center;gap:10px}
+.acard-nav button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,19,16,.07);font:600 18px/1 inherit;color:inherit;cursor:pointer}
+.acard-nav button:focus-visible{outline:2px solid #141310;outline-offset:2px}
+@media (hover:none){.acard-nav{display:none}}
+@media (prefers-reduced-motion:reduce){.acard-3d{transition:none!important}.acard-opt.is-nudge{animation:none}}

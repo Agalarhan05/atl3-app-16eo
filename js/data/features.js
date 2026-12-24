@@ -1,0 +1,28 @@
+// Что показывать в первой версии. Не готово — значит, этого в приложении нет: ни пункта, ни слова «скоро».
+// Полный вид — для показа и дальнейшей работы; первая версия включается ссылкой ?first=1 или в листе «Показ».
+// Открыть раздел в первой версии — поменять здесь false на true.
+export const FIRST = {
+  pass: true, membership: true, freeze: true, guest: true, account: true, entry: true, clubs: true, news: true, notes: true, status: true, docs: true,
+  timetable: true,       // расписание занятий: смотреть можно
+  buy: false,            // покупка и продление в приложении: пока через клуб
+  booking: false,        // запись на занятия и к тренеру: нет живых мест и часов тренера
+  cocktail: false,       // остаток коктейлей: списывает бар, сверки с приложением нет
+  crowd: false,          // загруженность зала: пока это модель, а не отметки входа
+  form: false,           // «Форма»: своя статистика, тело, достижения
+  train: false,          // упражнения и программы
+  ask: false,            // разговор с клубом внутри приложения (есть WhatsApp и звонок)
+  feedback: false,       // замечания с фото
+  review: false,         // оценка тренера
+  cards: false,          // выбор вида карты: кому какая положена, клуб ещё не решил
+};
+const KEY = 'atletica3.first';
+const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('first') : null;
+let first = false;
+try { if (q === '1' || q === '0') localStorage.setItem(KEY, q); first = localStorage.getItem(KEY) === '1'; } catch { first = q === '1'; }
+export const isFirst = () => first;
+export const setFirst = v => { first = !!v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { } };
+export const has = name => !first || FIRST[name] !== false;
+
+// имя перехода → раздел; закрытый раздел не открывается ни по ссылке, ни из уведомления
+const OF = { buy: 'buy', renew: 'buy', single: 'buy', book: 'booking', bookings: 'booking', trainers: 'booking', trainer: 'booking', cocktail: 'cocktail', form: 'form', body: 'form', achieve: 'form', goal: 'form', train: 'train', ask: 'ask', feedback: 'feedback', feedbacks: 'feedback', review: 'review' };
+export const openFor = name => has(OF[name] || name);

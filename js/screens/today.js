@@ -10,6 +10,8 @@ import { store, me, side, myClub, membership, hallStatus, statusLine, loadToday,
 import { go } from './routes.js';
 import { outageLine, pushLine, enablePush } from './status.js';
 import { reviewCard, openReview } from './review.js';
+import { accountLine } from './account.js';
+import { has } from '../data/features.js';
 
 const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const days = n => plural(n, 'день', 'дня', 'дней');
@@ -28,7 +30,7 @@ function pockets(m) {
   return `<div class="acts pockets">
     ${m.state === 'frozen' ? p('unfreeze', 'play', 'Вернуться', `ещё ${m.frozenLeft} дн.`) : p('freeze', 'snow', 'Пауза', m.freezeLeft ? `${m.freezeLeft} дн.` : 'нет дней', !m.freezeLeft)}
     ${p('guest', 'user-plus', 'Гость', m.guestLeft ? `${m.guestLeft} ${plural(m.guestLeft, 'визит', 'визита', 'визитов')}` : 'нет визитов', !m.guestLeft)}
-    ${p('cocktail', 'glass', 'Коктейль', m.cocktailsLeft ? `осталось ${m.cocktailsLeft}` : 'закончились', !m.cocktailsLeft)}
+    ${!has('cocktail') ? '' : p('cocktail', 'glass', 'Коктейль', m.cocktailsLeft ? `осталось ${m.cocktailsLeft}` : 'закончились', !m.cocktailsLeft)}
     ${m.state === 'soon' ? p('payments', 'receipt', 'Платежи', 'история') : p('renew', 'refresh', 'Продлить', `до ${fmt.short(m.end)}`)}
   </div>`;
 }
@@ -38,13 +40,14 @@ function hallBlock(c, st, ld) {
   return `<section class="sec"><button class="hall tap" data-act="club">
       <span class="hall-ph">${photo(clubHero(c.id), '', '', false)}</span>
       <span class="hall-t"><b>${esc(c.short)}</b><span>${esc(st.open ? `открыт ${untilWord(st.closeAt)}` : statusLine(c.id).toLowerCase())}</span></span>
-      <span class="hall-now" data-tip>${st.open && ld.now != null ? esc(`сейчас ${loadWord(ld.now)}`) : ''}</span>
+      <span class="hall-now" data-tip>${st.open && ld.now != null && has('crowd') ? esc(`сейчас ${loadWord(ld.now)}`) : ''}</span>
     </button>
-    ${ld.curve.length ? `<div class="hall-chart" data-area></div>` : `<p class="t-call c-2 hall-none">${esc(typo(st.shared && !st.mineToday ? 'Сегодня зал занят: в общих залах мужские и женские дни чередуются.' : 'Сегодня зал закрыт.'))}</p>`}
+    ${ld.curve.length && !has('crowd') ? '' : ld.curve.length ? `<div class="hall-chart" data-area></div>` : `<p class="t-call c-2 hall-none">${esc(typo(st.shared && !st.mineToday ? 'Сегодня зал занят: в общих залах мужские и женские дни чередуются.' : 'Сегодня зал закрыт.'))}</p>`}
   </section>`;
 }
 
 function nextBlock(m) {
+  if (!has('booking')) return '';
   const nb = nextBooking(), sd = side(), c = myClub();
   if (nb) {
     return `<section class="sec"><div class="sec-h"><h2 class="t-head">Вы записаны</h2><button class="more" data-act="bookings">Все записи</button></div>
@@ -62,6 +65,7 @@ function nextBlock(m) {
 }
 
 function weekBlock(r) {
+  if (!has('form')) return '';
   const left = Math.max(0, r.goal - r.count);
   const say = r.count >= r.goal ? 'Цель недели взята' : r.count === 0 ? `На этой неделе пока без зала` : `${r.count} из ${r.goal} на этой неделе`;
   return `<section class="sec"><button class="weekb tap" data-act="form"><span class="weekb-t"><b class="t-head">${esc(say)}</b><span class="t-foot c-2">${r.streak > 1 ? esc(`${count(r.streak, 'неделя', 'недели', 'недель')} подряд`) : esc(left ? `до цели ${left} ${plural(left, 'тренировка', 'тренировки', 'тренировок')}` : 'так держать')}</span></span>
@@ -75,6 +79,7 @@ function newsBlock() {
 }
 
 function guestBlock(c) {
+  if (!has('buy')) return `<div class="sec" style="margin-top:16px"><button class="btn btn-y" data-act="buy">Оформить абонемент</button></div>`;
   const pf = priceFrom(c.id), sg = singleFor(c.id);
   return `<div class="sec" style="margin-top:16px"><button class="btn btn-y" data-act="buy">Выбрать абонемент</button>
     ${sg ? `<button class="btn btn-quiet" data-act="single">Разовое посещение, ${rub(sg.price)}</button>` : ''}</div>`;
@@ -104,7 +109,7 @@ function quickFeedback() {
   const g = it ? `<span class="qsteps" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= step ? 'is-on' : ''} ${i === step ? 'is-now' : ''}"></i>`).join('')}</span>` : `<span class="qring qring-plain"><span>${icon('chat')}</span></span>`;
   return `<button class="quick-b tap" data-act="${it ? 'feedbacks' : 'feedback'}">${g}<span class="quick-t"><b>${it ? (open.length > 1 ? `Обращения: ${open.length}` : 'Ваше замечание') : 'Замечание'}</b><em>${esc(typo(it ? word : 'управляющий увидит сразу'))}</em></span></button>`;
 }
-function quickBlock() { return `<section class="sec quick-sec"><div class="quick">${quickTrain()}${quickFeedback()}</div></section>`; }
+function quickBlock() { const t = has('train') ? quickTrain() : '', f = has('feedback') ? quickFeedback() : ''; return t || f ? `<section class="sec quick-sec"><div class="quick">${t}${f}</div></section>` : ''; }
 
 /* Свет на карте идёт за наклоном телефона (там, где это доступно без запроса), за прокруткой и за пальцем */
 const setLight = (x, y) => { const hc = document.querySelector('.home-card'); if (hc) { hc.style.setProperty('--gx', x.toFixed(1) + '%'); hc.style.setProperty('--gy', y.toFixed(1) + '%'); } };
@@ -128,15 +133,16 @@ function render(ctx, first) {
     <header class="home-top">
       <button class="ava" data-act="profile" aria-label="Профиль">${esc((me()?.name || 'A')[0])}</button>
       <span class="bar-sp"></span>
-      <button class="ibtn" data-act="ask" aria-label="Спросить клуб">${icon('chat')}</button>
+      ${has('ask') ? `<button class="ibtn" data-act="ask" aria-label="Спросить клуб">${icon('chat')}</button>` : ''}
       <button class="ibtn bellb ${unread() ? 'has-dot' : ''}" data-bell data-act="notes" aria-label="Уведомления">${icon('bell')}</button>
     </header>
     <button class="say" data-act="ask"><h1 class="t-title">${esc(typo(f.title))}<span> ${esc(typo(f.sub))}</span></h1></button>
     <div class="sec ogl-sec ${ogNew ? 'is-in' : ''}">${og}</div>
     <div class="sec home-card" style="--gl:-${((performance.now() / 1000) % 9).toFixed(2)}s">${cardOf(m, st)}</div>
     ${cta}
-    ${reviewCard()}
+    ${has('review') ? reviewCard() : ''}
     ${m && m.state !== 'expired' ? `<div class="sec" style="margin-top:20px">${pockets(m)}</div>` : ''}
+    ${accountLine() ? `<div class="sec" style="margin-top:20px">${accountLine()}</div>` : ''}
     ${!m && !a.ok ? guestBlock(c) : ''}
     ${!m && a.ok ? `<div class="sec" style="margin-top:16px"><button class="btn btn-line" data-act="buy">Выбрать абонемент</button></div>` : ''}
     <div class="sec ogl-sec">${pushLine()}</div>
@@ -168,6 +174,7 @@ screen('today', ctx => {
     renew: () => go('renew'), freeze: b => (b.classList.contains('is-off') ? toast('Дни паузы закончились') : go('freeze')), unfreeze: () => go('unfreeze'),
     guest: b => (b.classList.contains('is-off') ? toast('Гостевые визиты закончились') : go('guest')), cocktail: b => (b.classList.contains('is-off') ? toast('Коктейли по абонементу закончились') : go('cocktail')),
     club: () => go('club:' + myClub().id), bookings: () => go('bookings'), book: () => go('book'), trainers: () => go('trainers'), trainer: b => go('trainer:' + b.dataset.id),
+    account: () => go('account'), topup: () => go('topup'), due: () => go('due'),
     form: () => go('form'), news: b => go('news:' + b.dataset.id),
     outage: () => go('outage'), review: b => openReview(b.dataset.id, b.dataset.s), pushon: () => enablePush(), train: () => go('train'), feedback: () => go('feedback'), feedbacks: () => go('feedbacks'),
   });

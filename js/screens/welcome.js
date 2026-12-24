@@ -11,6 +11,8 @@ import { haptic, setChrome, openExternal, env } from '../core/platform.js';
 import { openSheet, toast, actionSheet } from '../core/sheet.js';
 import { club, hallStatus, loadToday, loadWord, untilWord, statusLine, clubHero, tariffsFor, isDayTariff, passCode, passPayload, passLeft, now, addMonths, DEMO_USER, DEMO_USER_W } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
+import { openDeviceLock } from './entry.js';
+import { has } from '../data/features.js';
 
 const HOME = 'beybulatova';
 const curSide = () => (document.documentElement.dataset.side === 'women' ? 'women' : 'men');
@@ -47,7 +49,7 @@ const PAGES = [
   { say: 'Клубная карта теперь в телефоне', sub: 'На ней видно, сколько дней осталось, а пауза и гостевые визиты всегда под рукой.' },
   { say: 'Пропуск открывается одним касанием', sub: 'Код создаётся на самом телефоне, поэтому дверь откроется и без сети.' },
   { say: 'Видно, когда в зале свободно', sub: 'Проведите пальцем по кривой: она показывает, сколько людей бывает в каждый час.' },
-];
+].slice(0, has('crowd') ? 3 : 2);
 function objCard(sd) {
   const t = tariffsFor(HOME, sd).find(x => x.months === 12 && !isDayTariff(x));
   const end = addMonths(now(), 12);
@@ -309,6 +311,8 @@ screen('welcome', ctx => {
       const el = top().el;
       if (top().name !== 'code') return;
       if (!/^\d{4}$/.test(S.code)) { hint(el, 'Нужен код из четырёх цифр'); const b = $('[data-code]', el); b.classList.add('is-bad'); shake(b); haptic('error'); return; }
+      // номер уже открыт на другом телефоне, а срок смены не вышел (в показе — номер на 0000)
+      if (backend.deviceLocked(S.phone)) { document.activeElement?.blur?.(); haptic('warning'); openDeviceLock(backend.deviceLocked(S.phone)); return; }
       const r = push('name', stepEl('name'));
       if (!S.name) $('[data-in]', r.el).focus({ preventScroll: true }); else document.activeElement?.blur?.();
     },

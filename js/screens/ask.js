@@ -13,6 +13,7 @@ import {
   includedNames, notes, todayFocus, now, today, wdOf, passCode, passLeft, untilWord, DATA,
 } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
+import { has } from '../data/features.js';
 import { route, go } from './routes.js';
 import { issues as outageIssues } from './status.js';
 
@@ -582,7 +583,7 @@ screen('notes', ctx => {
   paint();
   const off = store.sub(paint);
   const tRead = setTimeout(() => { if (notes().some(n => !n.read)) backend.readNotes(); }, 1000);
-  ctx.acts({ open: b => { haptic('light'); go(b.dataset.go); }, settings: () => go('profile') });
+  ctx.acts({ open: b => { haptic('light'); go(b.dataset.go); }, settings: () => go('settings') });
   return { destroy() { off(); clearTimeout(tRead); } };
 });
 
@@ -651,13 +652,13 @@ screen('support', ctx => {
     ])}</div>`;
   };
   ctx.el.innerHTML = page({
-    title: 'Поддержка', sub: 'Ответим здесь, в WhatsApp или по телефону',
-    body: `<div class="sec" style="margin-top:6px">${group([row({ ic: 'chat', title: 'Спросить онлайн-помощника', sub: 'Ответит сразу и поможет с абонементом', act: 'ask', chev: true })])}</div>
+    title: 'Поддержка', sub: has('ask') ? 'Ответим здесь, в WhatsApp или по телефону' : 'Ответим в WhatsApp или по телефону',
+    body: `${!has('ask') ? '' : `<div class="sec" style="margin-top:6px">${group([row({ ic: 'chat', title: 'Спросить онлайн-помощника', sub: 'Ответит сразу и поможет с абонементом', act: 'ask', chev: true })])}</div>`}
       <div class="sec sp-sec"><h2 class="sec-h t-head">Администраторы клубов</h2>${order.map(clubGroup).join('')}</div>
       <div class="sec sp-sec"><h2 class="sec-h t-head">Если что-то не так</h2>${group([
         row({ ic: 'door', title: 'Не открывается дверь по пропуску', sub: 'Что проверить и что сказать на стойке', act: 'door', chev: true }),
-        row({ ic: 'warn', title: 'Сообщить о проблеме в зале', sub: 'Поломка, чистота или что-то другое', act: 'report', chev: true }),
-        row({ ic: 'smile', title: 'Оценить визит', sub: store.get().flags.rated === today() ? 'Сегодня вы уже оценили, спасибо' : 'Клуб читает каждую оценку', act: 'rate', chev: true }),
+        !has('feedback') ? '' : row({ ic: 'warn', title: 'Сообщить о проблеме в зале', sub: 'Поломка, чистота или что-то другое', act: 'report', chev: true }),
+        !has('review') ? '' : row({ ic: 'smile', title: 'Оценить визит', sub: store.get().flags.rated === today() ? 'Сегодня вы уже оценили, спасибо' : 'Клуб читает каждую оценку', act: 'rate', chev: true }),
       ])}</div>
       <div class="sec sp-sec"><h2 class="sec-h t-head">Atletica в сети</h2>${group([
         row({ ic: 'instagram', title: 'Instagram', value: C.instagramHandle, act: 'ext', data: `data-href="${esc(C.instagram)}"` }),

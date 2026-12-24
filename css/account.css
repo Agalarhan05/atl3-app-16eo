@@ -1,0 +1,108 @@
+/* Счёт, пополнение, «Вход и телефон», гость: детали, которых нет в общих файлах. */
+
+/* главная: строка счёта */
+.acl{display:flex;align-items:center;gap:10px;border-radius:var(--r-l);background:var(--s1);box-shadow:0 0 0 1px rgba(20,19,16,.035),var(--shadow-obj);padding:6px 6px 6px 0}
+.acl-m{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;min-height:44px;padding:9px 0 9px 16px;text-align:left}
+.acl-m span{font-weight:540;font-size:16px;letter-spacing:-.012em}
+.acl-m b{margin-left:auto;font-weight:640;font-size:19px;letter-spacing:-.025em}
+.acl-m em{order:-1;margin-left:0;font-style:normal;font-weight:500;font-size:13px;color:var(--t2)}
+.acl-m em{order:0}
+.acl-b{flex:none;width:44px;height:44px;border-radius:50%;background:var(--s3);display:grid;place-items:center}
+.acl-b svg{width:20px;height:20px}
+.ac-due,.ac-wait{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border-radius:var(--r-l);background:var(--y);color:var(--on-y);text-align:left}
+.acl+.ac-due{margin-top:8px}
+.ac-due>span,.ac-wait>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ac-due b,.ac-wait b{font-weight:600;font-size:15.5px;letter-spacing:-.012em}
+.ac-due span span,.ac-wait span span{font-weight:500;font-size:13px;line-height:1.35;color:rgba(20,19,16,.68)}
+.ac-due em,.ac-wait em{flex:none;font-style:normal;font-weight:600;font-size:15px}
+.ac-wait{background:var(--s1);color:var(--t1);box-shadow:inset 0 0 0 1.5px var(--line-2)}
+.ac-wait span span{color:var(--t2)}
+.ac-spin{flex:none;width:22px;height:22px;border-radius:50%;border:2.5px solid var(--t4);border-top-color:var(--t1);animation:spin .9s linear infinite}
+
+/* экран «Счёт» */
+.ac-top{display:flex;flex-direction:column;gap:4px;margin-top:6px!important}
+.ac-sum{font-weight:640;font-size:60px;line-height:1.02;letter-spacing:-.05em;white-space:nowrap}
+.ac-top p{max-width:310px;margin-top:4px;text-wrap:balance}
+.ac-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px!important}
+.ac-acts .btn+.btn{margin-top:0}
+.ac .row-v.is-in{font-weight:620}
+.ac-op .row-v{letter-spacing:-.015em}
+.ac-op.is-dim .row-t,.ac-op.is-dim .row-v{color:var(--t3)}
+.ac-none{margin-top:32px}
+
+/* пополнение */
+.tu-sum{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 2px;font-weight:640;font-size:56px;line-height:1.1;letter-spacing:-.05em}
+.tu-sum input{height:68px;font-size:56px;font-weight:640;letter-spacing:-.05em;text-align:right;font-variant-numeric:tabular-nums;box-sizing:content-box}
+.tu-sum span{color:var(--t2);font-size:40px}
+.sh-top .hint[data-hint]{text-align:center;min-height:18px;margin-top:0}
+.tu-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.tu-q .chip{justify-content:center;padding:0 4px;height:44px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:14.5px;letter-spacing:-.02em;white-space:nowrap}
+.tu-q .chip.is-on{background:var(--t1);box-shadow:none}
+.tu-kv{margin-top:18px}
+.tu-kv .row-ch{width:18px;height:18px}
+.tu-mail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tu-f{margin-top:10px}
+.sh-top .field{background:var(--s2)}
+.tu-show{text-align:center;margin-top:10px}
+.tu-res{padding-top:18px;text-align:center}
+.tu-res p{margin-top:8px;text-wrap:balance}
+.tu-ic{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--s3)}
+.tu-ic svg{width:30px;height:30px}
+.tu-ic.is-ok{background:var(--y);color:var(--on-y);animation:payok .5s var(--e-out) .1s both}
+.tu-ic.is-bad{color:var(--alert)}
+.op-say{margin-top:14px;padding:0 4px;text-wrap:pretty}
+.sh-op .pay-amt,.sh-due .pay-amt{margin-bottom:6px}
+
+/* вход и телефон */
+.en-first{margin-top:4px!important}
+.en-why{display:flex;flex-direction:column;gap:16px}
+.en-why li{display:flex;align-items:flex-start;gap:14px;font-weight:480;font-size:14.5px;line-height:1.4;color:var(--t2)}
+.en-why svg{flex:none;width:24px;height:24px;margin-top:1px;color:var(--t1)}
+.en-why b{display:block;font-weight:600;font-size:16px;letter-spacing:-.012em;color:var(--t1);margin-bottom:1px}
+.en-no{position:relative;min-height:36px;padding:0 12px;font-size:14px}
+.en-no::before{content:"";position:absolute;inset:-4px}
+
+/* гость: где он сейчас */
+.gd-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:18px}
+.gd-steps span{display:flex;flex-direction:column;gap:7px;font-weight:520;font-size:13px;color:var(--t3)}
+.gd-steps span::before{content:"";height:4px;border-radius:2px;background:var(--s4)}
+.gd-steps .is-on{color:var(--t1)}
+.gd-steps .is-on::before{background:var(--t1)}
+.gu-row{min-height:60px}
+.gu-gift{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:var(--r-m);background:var(--y);color:var(--on-y);font-weight:540;font-size:14.5px;line-height:1.35}
+.gu-gift svg{flex:none;width:24px;height:24px}
+.gu-f+.gu-f{margin-top:10px}
+
+/* пропуск: тонкая полоса показывает, что код живой */
+.pass-live{position:absolute;left:50%;bottom:9px;width:72px;height:3px;margin-left:-36px;border-radius:2px;background:rgba(20,19,16,.1);overflow:hidden}
+.pass-live i{display:block;height:100%;background:#141310;transform-origin:0 50%}
+.pass-why{display:flex;align-items:center;gap:8px;width:100%;margin-top:14px;text-align:left}
+.pass-why .ic{width:16px;height:16px;flex:none}
+.pass-why span{flex:1}
+
+/* настройки уведомлений */
+.st-seg{padding:4px 16px 14px}
+.st-seg .seg{background:var(--s3)}
+
+@media (max-width:370px){.ac-sum{font-size:52px}.tu-q .chip{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.ac-spin{animation:none}}
+
+/* лист «Показ» */
+.sh-gap{height:12px}
+.sh-h{margin:18px 0 8px;padding:0 4px}
+
+.tu-m{position:absolute;visibility:hidden;white-space:pre;font-style:normal;font-variant-numeric:tabular-nums}
+.ac-held{margin-top:8px;color:var(--t1);font-weight:540}
+/* длинное имя на карте: две строки, не ближе к знаку */
+.ccard-who b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+/* клубная карта: маленькая в пропуске, крупная в «Моей карте» */
+.pass-card{flex:none;width:48px;display:block}
+.pass-card .acard-face{box-shadow:0 1px 2px rgba(20,19,16,.25),0 6px 12px -6px rgba(20,19,16,.45)}
+@media (max-height:700px){.pass-card{width:38px}}
+.mc-big.acard{width:min(58vw,232px);margin:10px auto 26px}
+.mc-hint{text-align:center;text-wrap:balance}
+.mc-pick{margin:18px -20px 6px}
+.bk-tc-b.is-away{background:none;color:var(--t2);pointer-events:none;padding:0 4px;font-size:12.5px;white-space:normal;line-height:1.2;text-align:center}
+.tr-away{text-align:center;text-wrap:balance;padding:6px 0}
+.ccard-who b.is-long{font-size:16.5px}

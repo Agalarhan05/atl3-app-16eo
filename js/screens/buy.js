@@ -14,6 +14,9 @@ import {
   isDayTariff, perMonth, priceFrom, membership, includedNames, paidExtras, clubHero, now, today, addMonths, untilWord, hhmm, wdOf, payments, DATA,
 } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
+import { balance } from '../data/model.js';
+import { openTopUp } from './account.js';
+import { has } from '../data/features.js';
 
 const Q = new URLSearchParams(location.search);
 const PAYFAIL = Q.get('payfail') === '1';
@@ -374,7 +377,9 @@ function openAddCard() {
 }
 
 /* ═════════════ лист оплаты ═════════════ */
-function openPay({ mode, t, clubId, period, from, onPaid }) {
+function openPay({ mode, t, clubId, period, from, onPaid, acc = false }) {
+  // acc — платим со счёта; не хватает — предлагаем пополнить ровно на недостающее и вернуться сюда же
+  const pmId = () => (acc ? 'account' : methodId()), lack = () => (acc ? Math.max(0, t.price - balance()) : 0);
   let phase = 'form', busy = false, methodsOpen = false, offHold = null, payment = null, skip = null;
   const single = mode === 'single';
   const what = single ? 'Разовое посещение' : mode === 'renew' ? `Продление на ${t.months} ${plural(t.months, 'месяц', 'месяца', 'месяцев')}` : `Абонемент на ${t.months} ${plural(t.months, 'месяц', 'месяца', 'месяцев')}`;
@@ -393,8 +398,8 @@ function openPay({ mode, t, clubId, period, from, onPaid }) {
       : `<div class="kv"><span>${esc(label)}</span><b>${T(value)}</b></div>`;
   }
   function methodList() {
-    const sel = methodId();
-    return `<div class="pay-methods">${[{ id: 'sbp', t: 'СБП', ic: 'bank' }, ...store.get().cards.map(x => ({ id: x.id, t: `${x.brand} ·· ${x.last4}`, ic: 'card' }))].map(x => `<button class="row has-ic" data-act="pm" data-id="${x.id}"><span class="row-ic">${icon(x.ic)}</span><span class="row-main"><span class="row-t">${esc(x.t)}</span></span>${radio(sel === x.id)}</button>`).join('')}
+    const sel = pmId(), b = balance();
+    return `<div class="pay-methods">${[...(has('account') ? [{ id: 'account', t: 'Со счёта', ic: 'wallet', s: b >= t.price ? `На счёте ${rub(b)}` : `На счёте ${rub(b)}, не хватает ${rub(t.price - b)}` }] : []), { id: 'sbp', t: 'СБП', ic: 'bank' }, ...store.get().cards.map(x => ({ id: x.id, t: `${x.brand} ·· ${x.last4}`, ic: 'card' }))].map(x => `<button class="row has-ic" data-act="pm" data-id="${x.id}"><span class="row-ic">${icon(x.ic)}</span><span class="row-main"><span class="row-t">${esc(x.t)}</span>${x.s ? `<span class="row-s">${esc(x.s)}</span>` : ''}</span>${radio(sel === x.id)}</button>`).join('')}
       <button class="row has-ic" data-act="pmadd"><span class="row-ic">${icon('plus')}</span><span class="row-main"><span class="row-t">Добавить карту</span></span>${icon('right', 'row-ch')}</button></div>`;
   }
   function paintForm(c) {
@@ -404,13 +409,13 @@ function openPay({ mode, t, clubId, period, from, onPaid }) {
         <div class="group pay-kv">
           ${kv('Клуб', hallName(clubId))}
           ${kv(single ? 'Когда' : 'Срок', term)}
-          ${kv('Оплата', methodName(methodId()), 'pmtoggle')}
+          ${kv('Оплата', acc ? 'Со счёта' : methodName(methodId()), 'pmtoggle')}
           ${methodsOpen ? methodList() : ''}
         </div>
         <p class="pay-show">${icon('info')}<span>${T('Это показ приложения: деньги не списываются')}</span></p>
       </div>
-      <div class="sheet-foot"><button class="hold" type="button" data-nodrag aria-label="Удерживайте, чтобы оплатить ${rub(t.price)}"><i class="hold-fill"></i><i class="hold-run"></i><span class="hold-t">Удерживайте, чтобы оплатить</span></button></div>`;
-    bindHold(c);
+      <div class="sheet-foot">${lack() ? `<button class="btn btn-y" data-act="lack">Пополнить на ${rub(lack())}</button>` : `<button class="hold" type="button" data-nodrag aria-label="Удерживайте, чтобы оплатить ${rub(t.price)}"><i class="hold-fill"></i><i class="hold-run"></i><span class="hold-t">Удерживайте, чтобы оплатить</span></button>`}</div>`;
+    if (!lack()) bindHold(c);
   }
   function bindHold(c) {
     offHold && offHold();
@@ -439,7 +444,7 @@ function openPay({ mode, t, clubId, period, from, onPaid }) {
     btn.classList.remove('is-holding'); btn.classList.add('is-bank');
     $('.hold-t', btn).textContent = 'Ждём ответ банка';
     const fromRect = btn.getBoundingClientRect();
-    const method = methodId();
+    const method = pmId();
     let call;
     if (PAYFAIL) call = wait(650).then(() => ({ ok: false }));
     else if (!online()) call = Promise.resolve({ ok: false, net: true });
@@ -543,7 +548,8 @@ function openPay({ mode, t, clubId, period, from, onPaid }) {
   function table(c) {
     return {
       pmtoggle: () => { methodsOpen = !methodsOpen; haptic('select'); paintForm(c); c.refresh(); },
-      pm: b => { haptic('select'); backend.setPayMethod(b.dataset.id); methodsOpen = false; paintForm(c); c.refresh(); },
+      lack: () => { const need = lack(); c.close(); setTimeout(() => openTopUp({ need, then: () => openPay({ mode, t, clubId, period, from, onPaid, acc: true }) }), 220); },
+      pm: b => { haptic('select'); acc = b.dataset.id === 'account'; if (!acc) backend.setPayMethod(b.dataset.id); methodsOpen = false; paintForm(c); c.refresh(); },
       pmadd: async () => { const card = await openAddCard(); if (card) { methodsOpen = false; if (phase === 'form') { paintForm(c); c.refresh(); } } },
       retry: () => { paintForm(c); c.refresh(); },
       close: () => c.close(),
@@ -557,7 +563,7 @@ function openPay({ mode, t, clubId, period, from, onPaid }) {
 }
 
 /* ═════════════ платежи ═════════════ */
-const KIND_IC = { buy: 'idcard', renew: 'refresh', single: 'ticket' };
+const KIND_IC = { due: 'wallet', buy: 'idcard', renew: 'refresh', single: 'ticket' };
 const monthKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const monthLabel = t => { const d = new Date(t); return `${cap(fmt.month(d))}${d.getFullYear() !== now().getFullYear() ? ' ' + d.getFullYear() : ''}`; };
 
