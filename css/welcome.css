@@ -19,7 +19,7 @@ html.side-anim,html.side-anim body,html.side-anim #app,html.side-anim #stage{tra
 
 /* ── знакомство */
 .wl-intro{padding-top:var(--sat)}
-.wl-top{flex:none;height:72px;display:flex;align-items:center;padding:0 var(--pad)}
+.wl-top{flex:none;display:flex;align-items:center;padding:18px var(--pad) 6px}
 .wl-logo{overflow:visible;width:78px;color:var(--t1)}
 .wl-pager{flex:1;min-height:0;overflow:hidden;touch-action:pan-y}
 .wl-track{display:flex;height:100%;will-change:transform}
@@ -120,8 +120,8 @@ html[data-side] .wl-side{background:var(--s2)}
 .wl-consent{padding:18px var(--pad) 0;font-size:13px;font-weight:480;line-height:1.5;color:var(--t2)}
 .wl-consent .wl-link{font-weight:540;color:var(--t2)}
 
-@media (max-width:370px){.wl-say{font-size:27px}.wl-txt{min-height:160px}.wl-top{height:60px}.wl-cell{height:60px}}
-@media (max-height:760px){.wl-say{font-size:27px}.wl-sub{font-size:16px}.wl-txt{min-height:150px}.wl-top{height:58px}.wl-pk{margin-top:12px}.wl-obj-cap{margin-top:12px}}
+@media (max-width:370px){.wl-say{font-size:27px}.wl-txt{min-height:160px}.wl-cell{height:60px}}
+@media (max-height:760px){.wl-say{font-size:27px}.wl-sub{font-size:16px}.wl-txt{min-height:150px}.wl-top{padding-top:12px}.wl-logo{width:64px}.wl-pk{margin-top:12px}.wl-obj-cap{margin-top:12px}}
 
 /* ── документы */
 .doc-wrap{margin-top:4px}
