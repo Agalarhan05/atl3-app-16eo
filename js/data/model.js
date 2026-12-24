@@ -153,7 +153,11 @@ export function travel(from, to) {
 /** Точка «вы здесь» для показа на ноутбуке (?geo=demo): жилой квартал между клубами */
 export const DEMO_GEO = [42.9722, 47.5106];
 
-/* ───────── тарифы (только базовый прайс клуба) ───────── */
+/* ───────── тарифы: базовый прайс клуба и действующая акция ───────── */
+/** Акция клуба: условия — одной строкой в data/club.js (PROMO). В её дни цена в тарифе уже со скидкой, базовая лежит в base; кончилась — скидки нет нигде */
+export const promo = () => { const p = D.PROMO, d = today(); return p && d >= p.from && d <= p.to ? p : null; };
+{ const p = promo(); if (p) for (const t of D.TARIFFS) if (t.kind === 'membership' && p.months.includes(t.months)) { t.base = t.price; t.price = Math.round(t.price * (100 - p.percent) / 100); } }
+export const basePrice = t => t.base || t.price;
 export const tariffsFor = (clubId, sd = side()) => D.TARIFFS.filter(t => t.hallId === hallOf(clubId, sd).id && t.kind === 'membership').sort((a, b) => b.months - a.months || b.price - a.price);
 export const singlesFor = (clubId, sd = side()) => D.TARIFFS.filter(t => t.hallId === hallOf(clubId, sd).id && t.kind === 'single');
 /** Разовое на дату: если у клуба цена зависит от дня недели, берём подходящую */
@@ -252,7 +256,9 @@ export const upcoming = () => { const t = today(), h = hhmm(now()); return S().b
 export const nextBooking = () => upcoming()[0] || null;
 
 /* ───────── тренеры ───────── */
-export const trainersFor = (clubId = null, sd = side()) => D.TRAINERS.filter(t => t.side === sd && (!clubId || t.clubId === clubId));
+// Порядок как на сайте: сначала фитнес-директор и старшие, без снимка — в конце
+const rank = t => (/директор/i.test(t.badge || '') ? 0 : t.badge ? 1 : 2) + (t.photo ? 0 : 4);
+export const trainersFor = (clubId = null, sd = side()) => D.TRAINERS.filter(t => t.side === sd && (!clubId || t.clubId === clubId)).sort((a, b) => rank(a) - rank(b));
 // Тренера временно нет: away — последний день (null — дата неизвестна), away_state, away_text (готовая строка). Причину гостю не говорим. ?away=1 — показ на первом тренере списка
 const AWAY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('away') === '1';
 export function awayTill(t) { const d = t?.away || (t?.away_state === 'away' ? '9999-12-31' : '') || (AWAY && trainersFor(t?.clubId, t?.side)[0]?.id === t?.id ? iso(addDays(now(), 12)) : ''); return d && d >= iso(today()) ? d : ''; }
@@ -304,7 +310,7 @@ export function usualAt(d = now(), span = 2) {
 export const notes = () => S().notes;
 export const unread = () => S().notes.filter(n => !n.read).length;
 export const payments = () => S().payments;
-export const news = (sd = side()) => D.NEWS.filter(n => !n.side || n.side === sd).sort((a, b) => b.date.localeCompare(a.date));
+export const news = (sd = side()) => D.NEWS.filter(n => (!n.side || n.side === sd) && (!n.until || n.until >= today())).sort((a, b) => b.date.localeCompare(a.date));
 export const ledger = () => S().ledger;
 
 /** Одна главная мысль на сегодня: что человеку важно прямо сейчас. Экран «Сегодня» строится от неё.

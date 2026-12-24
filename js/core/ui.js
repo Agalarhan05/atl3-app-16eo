@@ -69,7 +69,7 @@ export function row({ ic = '', title = '', sub = '', value = '', act = '', chev 
 export const group = rows => `<div class="group">${rows.join('')}</div>`;
 
 /** Фото: сразу с размерами, без скачка вёрстки; появляется, когда декодировано */
-export const photo = (src, alt = '', cls = '', lazy = true) => `<img class="ph ${cls}" src="${esc(src)}" alt="${esc(alt)}" ${lazy ? 'loading="lazy"' : ''} decoding="async" draggable="false">`;
+export const photo = (src, alt = '', cls = '', lazy = true) => !src ? `<span class="ph ph-none ${cls}" aria-hidden="true">${esc(alt.trim().charAt(0))}</span>` : `<img class="ph ${cls}" src="${esc(src)}" alt="${esc(alt)}" ${lazy ? 'loading="lazy"' : ''} decoding="async" draggable="false">`;
 
 /** Нарисовать линии: всем path/circle с классом .draw внутри root проиграть прорисовку (stroke-dashoffset) */
 export function drawIn(root, { ms = 900, stagger = 60 } = {}) {

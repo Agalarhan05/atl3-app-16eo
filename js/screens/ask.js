@@ -7,7 +7,7 @@ import { $, $$, esc, rub, count, plural, typo, fmt, iso, addDays, daysBetween, c
 import { dayArea, hourText } from '../core/charts.js';
 import { haptic, openExternal, share } from '../core/platform.js';
 import { openSheet, actionSheet, toast } from '../core/sheet.js';
-import {
+import { promo,
   store, me, side, club, clubs, myClub, hallOf, hallStatus, statusLine, weekPlan, dayOwner, sideWord, loadToday, loadWord, loadLevel,
   tariffsFor, singlesFor, singleFor, isDayTariff, perMonth, membership, access, upcoming, trainersFor, classesOn, hasClasses,
   includedNames, notes, todayFocus, now, today, wdOf, passCode, passLeft, untilWord, DATA,
@@ -101,6 +101,7 @@ function detect(q, prev) {
   const priceWord = m.has('стоит', 'стоимост', '=цена', '=цены', '=цену', '=цен', 'ценник', 'прайс', 'почем', 'сколько за', 'дорого', 'дешев', 'расценк');
   if (m.has('=бот', '=ботом', '=робот', 'нейросет', 'искусствен', 'кто ты', 'ты кто', 'ты человек', 'ты живой', 'вы бот', 'ты бот', 'с кем я')) return r('who');
   if (m.words() <= 3 && m.has('=привет', '=приветик', '=здравствуйте', '=здравствуй', '=здрасте', '=салам', '=ассаламу', '=салям', '=добрый', '=доброе', '=хай', '=hi')) return r('hello');
+  if (promo() && m.has('скидк', 'акци', 'распродаж')) return r('promo');
   if (m.has('скидк', 'акци', 'промокод', 'рассрочк', 'кэшбэк', 'кешбек', 'распродаж', 'черная пятниц', 'подарочн', 'сертификат', 'бонусн балл')) return r('unknown');
   if (m.has('тренер', 'персональн', 'инструктор') && priceWord) return r('unknown', { why: 'pt' });
   if (m.has('бассейн', 'джакузи', '=спа', 'аквааэроб', 'кафе', 'ресторан', 'кроватк')) return r('unknown');
@@ -203,6 +204,7 @@ const ANS = {
     const pre = d.why === 'pt' ? 'Стоимость персональной тренировки называет сам тренер, в прайсе клуба её нет. ' : '';
     return { text: d.why === 'pt' ? `${pre}Вопрос передал администратору: он подскажет, с кем из тренеров связаться.` : 'Точного ответа у меня нет, а гадать не буду. Вопрос передал администратору. Если нужно быстрее, напишите или позвоните в клуб.', acts: [A.wa(d.clubId), A.call(d.clubId)], lead: true, intent: 'unknown' };
   },
+  promo: () => { const p = promo(); return { text: `${p.name}: скидка ${p.percent} % на абонементы на 3, 6 и 12 месяцев, до ${fmt.day(p.to)} включительно, во всех клубах. Цены в приложении уже со скидкой. На месяц скидки нет.`, acts: [membership() ? A.go('Продлить', 'renew') : A.go('Выбрать абонемент', 'buy')] }; },
   freeze: d => {
     const m = membership();
     if (!m) {
@@ -292,7 +294,7 @@ const ANS = {
     if (!s) return ANS.unknown(d, q);
     const where = (s.name.match(/\((.*)\)/) || [])[1];
     const prices = s.price.split(/,\s*/).map(p => p.replace(/^(.*?) — (.*)$/, (_, a, b) => `${a === 'год' ? 'на год' : 'на ' + a} ${b}`)).join(', ');
-    return { text: `Сетевой абонемент стоит ${prices}.${where ? ` Где он действует: ${where.replace(/;/g, ',')}.` : ''} Оформить его поможет администратор.`, acts: [A.wa(myClub().id), A.call(myClub().id)] };
+    return { text: `Сетевой абонемент стоит ${prices}.${where ? ` Где он действует: ${where.replace(/;/g, ',')}.` : ''} ${/Миркато/.test(s.note || '') ? 'Есть и сетевой на Бейбулатова и «Миркато»: его цену назовёт администратор, он же оформит любой из них.' : 'Оформить поможет администратор.'}`, acts: [A.wa(myClub().id), A.call(myClub().id)] };
   },
   transfer: (d, q) => {
     const s = DATA.SERVICES.find(x => /переоформ/i.test(x.name));
@@ -410,7 +412,7 @@ function insEl(ins) {
     return `<button class="ai-box ai-mem tap" data-act="go" data-go="membership"><span class="ai-mem-n"><b class="tnum">${m.left}</b><span>${esc(plural(m.left, 'день', 'дня', 'дней'))}</span></span><span class="ai-mem-t"><b>${esc(typo(`${m.club.short}, ${m.title.toLowerCase()}`))}</b><span>${esc(typo(note))}</span><span>${esc(typo(`в запасе ${days(m.freezeLeft || 0)} паузы и ${count(m.guestLeft || 0, 'гостевой', 'гостевых', 'гостевых')}`))}</span></span><i class="ai-mem-bar"><i style="transform:scaleX(${Math.max(.02, 1 - m.pct).toFixed(3)})"></i></i></button>`;
   }
   if (ins.k === 'faces') {
-    const ts = trainersFor(ins.clubId, sd).filter(t => t.photo).sort((a, b) => (/старш/i.test(b.role || '') ? 1 : 0) - (/старш/i.test(a.role || '') ? 1 : 0)).slice(0, 8);
+    const ts = trainersFor(ins.clubId, sd).filter(t => t.photo).slice(0, 8);
     return `<div class="ai-faces" data-scroll data-nodrag>${ts.map(t => `<button class="ai-face tap" data-act="go" data-go="trainer:${esc(t.id)}"><span>${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><small>${esc((t.experience || '').replace(/^Стаж\s*/i, 'стаж '))}</small></button>`).join('')}</div>`;
   }
   if (ins.k === 'classes') return `<div class="ai-box ai-rows">${ins.items.map(c => `<button class="ai-r tap" data-act="go" data-go="book"><span class="ai-time tnum">${esc(c.time)}</span><span class="ai-rt"><b>${esc(c.title)}</b><span>${esc(`${relDay(c.date)}, ${c.trainer}`)}</span></span><span class="ai-rv2">${esc(c.left ? `${c.left} ${plural(c.left, 'место', 'места', 'мест')}` : 'лист ожидания')}</span></button>`).join('')}</div>`;

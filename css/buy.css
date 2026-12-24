@@ -55,6 +55,8 @@ html[data-side] .bclub:not(.is-on) .bclub-ph img{opacity:.7}
 .tile.is-down{transform:scale(.95)}
 .bprice{margin-top:22px}
 .bprice-sum{display:block;font-weight:640;font-size:54px;line-height:1;letter-spacing:-.045em}
+.bprice-was{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;font-weight:520;font-size:15px;color:var(--t2)}
+.bprice-was span{padding:4px 10px;border-radius:8px;background:var(--y);color:#14130F;font-size:14px}
 .bprice-m{margin-top:8px;font-weight:580;font-size:17px;letter-spacing:-.015em}
 .bterm .t-foot{margin-top:3px}
 .perks{display:flex;flex-direction:column;gap:12px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}

@@ -14,7 +14,7 @@ import {
   isDayTariff, perMonth, priceFrom, membership, includedNames, paidExtras, clubHero, now, today, addMonths, untilWord, hhmm, wdOf, payments, DATA,
 } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
-import { balance } from '../data/model.js';
+import { balance, promo } from '../data/model.js';
 import { openTopUp } from './account.js';
 import { has } from '../data/features.js';
 
@@ -127,6 +127,7 @@ screen('buy', ctx => {
     const t = tariff(S.tariffId); if (!t) return '';
     const pk = perks(t, S.clubId), m1 = tariffsFor(S.clubId).find(x => x.months === 1 && isDayTariff(x) === isDayTariff(t));
     const lines = [];
+    const pr = t.base && promo(); if (pr) lines.push(`<p class="bprice-was"><s class="tnum">${rub(t.base)}</s><span>${T(`${pr.name}: −${pr.percent} % до ${fmt.day(pr.to)}`)}</span></p>`);
     if (t.months > 1) lines.push(`<p class="bprice-m">${T(`Выходит ${rub(perMonth(t))} в месяц`)}</p>`);
     if (t.months > 1 && m1 && m1.price * t.months > t.price) lines.push(`<p class="t-foot c-2">${T(`Помесячно за это время — ${rub(m1.price * t.months)}`)}</p>`);
     return `${lines.join('')}<ul class="perks">${pk.map(p => `<li class="${p.muted ? 'is-muted' : ''}">${icon(p.ic)}<span><b>${T(p.t)}</b>${p.s ? `<em>${T(p.s)}</em>` : ''}</span></li>`).join('')}</ul>`;

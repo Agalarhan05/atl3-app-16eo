@@ -37,7 +37,8 @@ function untilText(date, time) {
   return `${WDS[new Date(date + 'T12:00:00').getDay()]}, ${fmt.short(date)}`;
 }
 const seatsText = c => (c.left <= 0 ? 'мест нет' : c.left <= 3 ? `осталось ${count(c.left, 'место', 'места', 'мест')}` : `свободно ${c.left} из ${c.cap}`);
-const roleShort = t => (t.role || '').split(/;| — /)[0].trim();
+const roleFull = t => { const r = t.role || ''; return !t.badge || r.toLowerCase().startsWith(t.badge.toLowerCase()) ? r : `${t.badge}, ${r.charAt(0).toLowerCase()}${r.slice(1)}`; };
+const roleShort = t => (t.role || '').split(/;|:| — /)[0].trim();
 const expShort = t => (t.experience || '').replace(/^Стаж\s*/i, 'стаж ');
 const hallName = (clubId, hallId) => (hallById(hallId)?.name || '').toLowerCase();
 const freeLine = () => (String(DATA.SCHEDULE_NOTE || '').match(/Бесплатно[^.]*\./) || [''])[0];
@@ -317,7 +318,7 @@ function centerDay(strip, instant, mref) {
 /* ───────── тренеры: портрет в скруглённом окне, имя, роль, стаж, звание ───────── */
 /** Чем тренер отличается от соседей: два первых направления, иначе его дисциплина */
 const specShort = t => { const xs = t.specializations || []; if (!xs.length) return ''; const two = xs[1] ? `${xs[0]}, ${xs[1].charAt(0).toLowerCase() + xs[1].slice(1)}` : xs[0]; return two.length <= 44 ? two : xs[0]; };
-const craft = t => { const r = roleShort(t); if (!/^Персональный тренер( по фитнесу)?$/.test(r)) return r; const ti = String(t.titles || '').split(/[;.]/)[0].trim(); return ti && ti.length <= 26 ? ti : 'Персональный тренер'; };
+const craft = t => { if (t.badge) return t.badge; const r = roleShort(t); if (!/^Персональный тренер( по фитнесу)?$/.test(r)) return r; const ti = String(t.titles || '').split(/[;.]/)[0].trim(); return ti && ti.length <= 26 ? ti : 'Персональный тренер'; };
 function trainerGrid(list) {
   return `<div class="bk-tg">${list.map(t => `<div class="bk-tc">
     <button class="bk-tc-m" data-act="trainer" data-id="${esc(t.id)}">
@@ -525,7 +526,7 @@ screen('trainer', ctx => {
   const specs = (t.specializations || []).filter(Boolean);
   const body = `
     <div class="tr-top"><span class="tr-ph">${photo(t.photo, t.name, '', false)}</span></div>
-    <div class="large tr-name"><h1 class="t-title">${esc(t.name)}</h1><p class="t-call c-2">${esc(typo(t.role || ''))}</p></div>
+    <div class="large tr-name"><h1 class="t-title">${esc(t.name)}</h1><p class="t-call c-2">${esc(typo(roleFull(t)))}</p></div>
     <div class="sec" style="margin-top:6px">${group([
       row({ ic: 'pin', title: c.short, sub: hallName(t.clubId, t.hallId) ? cap(hallName(t.clubId, t.hallId)) + ', ' + c.address : c.address, act: 'club', chev: true }),
       t.experience ? row({ ic: 'hourglass', title: cap(expShort(t)) }) : '',

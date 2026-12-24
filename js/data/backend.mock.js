@@ -2,7 +2,7 @@
 // Настоящий сервер подключается заменой этого файла на backend.http.js с теми же функциями:
 // каждая возвращает Promise, экран ждёт его и рисует результат; хранилище остаётся кэшем на телефоне.
 // Платежей здесь нет: pay() изображает ответ банка, деньги не списываются.
-import { store, DEFAULTS, DEMO_USER, DEMO_USER_W, tariff, club, tariffsFor, hallById, today, now, addMonths, rnd, wdOf, monthsWord, isDayTariff, membership, classesOn, balance, refundable, guestOnce, guestState } from './model.js';
+import { store, DEFAULTS, DEMO_USER, DEMO_USER_W, tariff, basePrice, promo, club, tariffsFor, hallById, today, now, addMonths, rnd, wdOf, monthsWord, isDayTariff, membership, classesOn, balance, refundable, guestOnce, guestState } from './model.js';
 import { RULES } from './rules.js';
 import { newKey, newId } from './passcode.js';
 import { iso, addDays, daysBetween, uid, toDate, fmt, rub } from '../core/dom.js';
@@ -116,7 +116,7 @@ export const deviceLocked = phone => (/0000$/.test(phone) ? iso(addDays(now(), R
 export async function closePass() { await lag(); return { ok: true }; }
 
 function newMembership(t, start, prev) {
-  return { id: uid('m'), tariffId: t.id, clubId: t.clubId, hallId: t.hallId, title: t.title, months: t.months, price: t.price, day: isDayTariff(t), start, end: iso(addMonths(start, t.months)), freezeLeft: t.freezeDays || 0, freezeTotal: t.freezeDays || 0, guestLeft: t.guestVisits || 0, guestTotal: t.guestVisits || 0, cocktailsLeft: t.cocktails || 0, cocktailsTotal: t.cocktails || 0, frozen: null, log: [...(prev?.log || []), { t: today(), what: 'Куплен' }] };
+  return { id: uid('m'), tariffId: t.id, clubId: t.clubId, hallId: t.hallId, title: t.title, months: t.months, price: promo() && start < promo().from ? basePrice(t) : t.price, day: isDayTariff(t), start, end: iso(addMonths(start, t.months)), freezeLeft: t.freezeDays || 0, freezeTotal: t.freezeDays || 0, guestLeft: t.guestVisits || 0, guestTotal: t.guestVisits || 0, cocktailsLeft: t.cocktails || 0, cocktailsTotal: t.cocktails || 0, frozen: null, log: [...(prev?.log || []), { t: today(), what: 'Куплен' }] };
 }
 /** Купить абонемент → {ok, payment} */
 export async function buy({ tariffId, start = today(), method = S().payMethod }) {
@@ -282,7 +282,7 @@ export function demo(preset, sd) {
   const t12 = tariffsFor(clubId, side0).find(t => t.months === 12 && !isDayTariff(t)) || tariffsFor(clubId, side0)[0];
   const base = { ...structuredClone(DEFAULTS), user, secret: S().secret, passId: S().passId, clubCards: { have: ['core', 'ramadan'], on: 'core' }, cardNo: S().cardNo, device: { name: phoneName(), since: iso(addDays(now(), -12)) }, syncAt: Date.now(), settings: S().settings, goal: 3, cards: preset === 'guest' ? [] : [{ id: 'c1', brand: 'Мир', last4: '4421' }], flags: { onboarded: true } };
   const mk = (start, extra = {}) => ({ ...newMembership(t12, iso(start)), log: [{ t: iso(start), what: 'Куплен' }], ...extra });
-  const payOf = start => [{ id: uid('p'), t: new Date(toDate(iso(start))).toISOString(), kind: 'buy', title: `Абонемент на ${monthsWord(12)}`, sub: `${club(clubId).short}, ${hallById(t12.hallId).name.toLowerCase()}`, amount: t12.price, method: 'СБП', receipt: '482115' }];
+  const payOf = start => [{ id: uid('p'), t: new Date(toDate(iso(start))).toISOString(), kind: 'buy', title: `Абонемент на ${monthsWord(12)}`, sub: `${club(clubId).short}, ${hallById(t12.hallId).name.toLowerCase()}`, amount: basePrice(t12), method: 'СБП', receipt: '482115' }];
   const t = now(), ago = (d, h = 10) => { const x = addDays(t, -d); x.setHours(h, 12, 0, 0); return x.toISOString(); };
   // движения по счёту: названия и цены — из прайса клуба (детская комната 100 ₽ за первый час и 50 ₽ далее, солярий 100 ₽ за минуту)
   const op = (d, h, kind, title, amount, sub) => ({ id: uid('a'), t: ago(d, h), kind, title, sub, amount, status: 'ok', receipt: code6(), to: '' });
@@ -304,7 +304,7 @@ export function demo(preset, sd) {
     if (preset === 'regular' && side0 === 'women') { for (let i = 0; i < 4 && !bookings.length; i++) { const c = classesOn(addDays(t, i), { clubId, sd: 'women' }).find(x => !x.past && x.left > 0); if (c) bookings.push({ id: c.key, kind: 'class', date: c.date, time: c.time, title: c.title, trainer: c.trainer, clubId: c.clubId, hallId: c.hallId, classId: c.id, durationMin: 60, wait: 0 }); } }
     return store.reset({ ...base, membership: m, visits, bookings, payments: payOf(start), account: acc, people: kin, guests: [{ id: uid('g'), name: side0 === 'women' ? 'Мадина' : 'Руслан', phone: '+7 928 555-03-14', date: iso(addDays(t, -40)), clubId, code: '553201', status: 'used' }], notes: notesBase });
   }
-  if (preset === 'due') { const start = addDays(t, -27), m = mk(start); m.due = { total: t12.price, left: Math.round(t12.price / 200) * 100, by: iso(addDays(t, 3)) }; const p = payOf(start); p[0].amount = t12.price - m.due.left; p[0].title = 'Абонемент, первый взнос'; return store.reset({ ...base, membership: m, visits: demoVisits(27, clubId), payments: p, account: acc.slice(0, 3), people: kin, notes: notesBase }); }
+  if (preset === 'due') { const start = addDays(t, -27), m = mk(start); m.due = { total: basePrice(t12), left: Math.round(basePrice(t12) / 200) * 100, by: iso(addDays(t, 3)) }; const p = payOf(start); p[0].amount = basePrice(t12) - m.due.left; p[0].title = 'Абонемент, первый взнос'; return store.reset({ ...base, membership: m, visits: demoVisits(27, clubId), payments: p, account: acc.slice(0, 3), people: kin, notes: notesBase }); }
   if (preset === 'ending') { const start = addDays(addMonths(t, -12), 9); return store.reset({ ...base, membership: mk(start, { guestLeft: Math.min(2, t12.guestVisits || 0), cocktailsLeft: 1, freezeLeft: 0 }), visits: demoVisits(350, clubId), payments: payOf(start), notes: [{ id: uid('n'), t: ago(0, 9), kind: 'money', title: 'Абонемент заканчивается через 9 дней', text: 'Продлите заранее: новый срок начнётся после текущего.', go: 'renew', read: false }, ...notesBase] }); }
 }
 export const membershipNow = membership;
