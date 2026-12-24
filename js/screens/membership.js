@@ -129,7 +129,7 @@ function pocketsHtml(m) {
   const gs = store.get().guests.filter(g => ['sent', 'ok'].includes(guestState(g))).length;
   const gu = pocket({ ic: 'user-plus', title: 'Гостевые визиты', n: m.guestLeft, total: m.guestTotal, unit: null, text: bonusText('guestVisits'), btn: m.guestLeft ? 'Позвать' : store.get().guests.length ? 'Гости' : '', act: 'guest', note: gs ? `Ждём ${count(gs, 'гостя', 'гостей', 'гостей')}.` : !m.guestTotal ? 'В этом абонементе гостевых визитов нет.' : !m.guestLeft ? 'Гостевые визиты закончились.' : '', off: !m.guestLeft });
   const ck = pocket({ ic: 'glass', title: 'Коктейли', n: m.cocktailsLeft, total: m.cocktailsTotal, unit: null, text: bonusText('cocktails'), btn: m.cocktailsLeft ? 'Показать' : '', act: 'cocktail', note: !m.cocktailsTotal ? 'В этом абонементе коктейлей нет.' : !m.cocktailsLeft ? 'Коктейли закончились.' : '', off: !m.cocktailsLeft });
-  return `<div class="pks">${fr}${gu}${has('cocktail') ? ck : ''}</div>`;
+  return `<div class="pks">${fr}${gu}${has('cocktail') ? ck : ''}</div>${m.next ? `<p class="t-foot c-2 pk-next">${esc(typo(`С ${fmt.dayY(m.next.from)} начнётся новый срок, с ним придут ${[m.next.freeze ? `${count(m.next.freeze, 'день', 'дня', 'дней')} паузы` : '', m.next.guest ? count(m.next.guest, 'гостевой визит', 'гостевых визита', 'гостевых визитов') : '', m.next.cocktails ? count(m.next.cocktails, 'коктейль', 'коктейля', 'коктейлей') : ''].filter(Boolean).join(', ')}.`))}</p>` : ''}`;
 }
 
 /* ───────── история: события абонемента и платежи одной лентой ───────── */
@@ -144,7 +144,7 @@ function historyRows(m) {
       return { t: l.t, ic: kind === 'buy' ? 'receipt' : 'refresh', title: kind === 'buy' ? 'Абонемент куплен' : 'Абонемент продлён', sub: [fmt.dayY(l.t), p?.title?.replace(/^Абонемент /, '').replace(/^Продление /, '')].filter(Boolean).join(', '), value: p ? rub(p.amount) : '' };
     }
     if (k) return { t: l.t, ic: 'snow', title: `Пауза на ${count(+k[1], 'день', 'дня', 'дней')}`, sub: fmt.dayY(l.t), value: '' };
-    if (/^Друг купил/.test(l.what)) return { t: l.t, ic: 'gift', title: 'Друг купил абонемент', sub: fmt.dayY(l.t), value: l.what.split(': ')[1] || '' };
+    if (/^Друг купил/.test(l.what)) return { t: l.t, ic: 'gift', title: 'Гость купил абонемент', sub: fmt.dayY(l.t), value: l.what.split(': ')[1] || '' };
     if (l.what === 'Разморозка') return { t: l.t, ic: 'play', title: 'Вернулись с паузы', sub: fmt.dayY(l.t), value: '' };
     return { t: l.t, ic: 'info', title: l.what, sub: fmt.dayY(l.t), value: '' };
   });
@@ -208,6 +208,7 @@ function render(ctx, st) {
         <span class="mb-acc-l c-2">${esc(m.state === 'frozen' ? `действует до ${fmt.dayY(m.end)}` : m.state === 'expired' ? `срок вышел ${fmt.dayY(m.end)}` : m.state === 'planned' ? `начнётся ${fmt.dayY(m.start)}` : `действует до ${fmt.dayY(m.end)}`)}</span>
         <i class="mb-acc-qr">${icon('qr')}</i>
       </button>
+      ${m.due?.left ? `<section class="sec"><button class="ac-due tap" data-act="due"><span><b>${esc(typo(`Доплата за абонемент: ${rub(m.due.left)}`))}</b><span>${esc(typo(`до ${fmt.day(m.due.by)}`))}</span></span><em>Внести</em></button></section>` : ''}
       ${t1 ? `<div class="sec mb-say"><h1 class="t-title2">${esc(typo(t1))}<span> ${esc(typo(t2))}</span></h1></div>` : ''}
       <section class="sec">${timelineHtml(m)}</section>
       ${m.state !== 'expired' ? `<section class="sec"><div class="sec-h"><h2 class="t-head">В запасе</h2></div>${pocketsHtml(m)}</section>` : ''}
@@ -233,7 +234,7 @@ screen('membership', ctx => {
   const off = store.sub(() => { if (!st.shown) { st.dirty = true; return; } if ($('.is-scrub', ctx.el)) { st.dirty = true; return; } paint(); });
   ctx.acts({
     pass: () => go('pass'), buy: () => go('buy'), single: () => go('single'), renew: () => go('renew'), payments: () => go('payments'),
-    freeze: () => openFreeze(), unfreeze: () => openUnfreeze(), guest: () => openGuest(), cocktail: () => openCocktail(), transfer: () => openTransfer(),
+    due: () => go('due'), freeze: () => openFreeze(), unfreeze: () => openUnfreeze(), guest: () => openGuest(), cocktail: () => openCocktail(), transfer: () => openTransfer(),
     incMore: () => { st.incOpen = true; haptic('select'); paint(); },
   });
   return { show() { st.shown = true; if (st.dirty) { st.dirty = false; paint(); } }, hide() { st.shown = false; }, destroy() { off(); st.offTl?.(); } };
@@ -284,7 +285,7 @@ export function openFreeze() {
   if (L < MIN) return infoSheet({ ic: 'snow', title: `В запасе ${count(L, 'день', 'дня', 'дней')}`, text: `Пауза ставится самое меньшее на ${MIN === 7 ? 'неделю' : count(MIN, 'день', 'дня', 'дней')}. Новые дни добавятся, когда продлите абонемент.`, btn: 'Продлить', then: () => go('renew'), quiet: 'Закрыть' });
   const first = m.state === 'planned' ? m.start : today();
   let n = MIN, from = first;
-  const quick = [[7, 'неделя'], [14, 'две недели'], [30, 'месяц'], [L, `все ${L}`]].filter(([d], i, a) => d <= L && a.findIndex(x => x[0] === d) === i);
+  const quick = [[7, 'неделя'], [14, '2 недели'], [30, 'месяц'], [L, `все ${L}`]].filter(([d], i, a) => d <= L && a.findIndex(x => x[0] === d) === i);
   return openSheet({
     detents: ['auto'], className: 'sh-freeze',
     render(ctx) {
@@ -310,7 +311,7 @@ export function openFreeze() {
         $('[data-act="minus"]', ctx.el).disabled = n <= MIN; $('[data-act="plus"]', ctx.el).disabled = n >= L;
         const last = addDays(from, n - 1), back = addDays(from, n), end2 = addDays(m.end, n);
         endEl.textContent = endDay(end2, m.end); wasEl.textContent = typo(`вместо ${endDay(m.end, end2)}`);
-        sum.textContent = typo(`${n === 1 ? `${cap(fmt.day(from))} пропуск работать не будет` : `С ${span(from, last)} пропуск работать не будет`}, снова заработает ${fmt.day(back)}. Вернётесь раньше — лишние дни вернутся в запас`);
+        sum.textContent = typo(`${n === 1 ? `${cap(fmt.day(from))} пропуск работать не будет` : `С ${span(from, last)} пропуск работать не будет`}, снова заработает ${fmt.day(back)}. Вернётесь раньше — лишние дни вернутся в запас${(k => k ? `. ${count(k, 'запись', 'записи', 'записей')} на эти дни ${k === 1 ? 'отменится' : 'отменятся'}` : '')(store.get().bookings.filter(b => b.date >= iso(from) && b.date <= iso(last)).length)}`);
         if (!goBtn.disabled) goBtn.textContent = `Поставить на паузу на ${count(n, 'день', 'дня', 'дней')}`;
       };
       const set = (v, tick = true) => { v = clamp(Math.round(v), MIN, L); if (v === n) return; n = v; if (tick) haptic('select'); upd(); };
@@ -366,7 +367,7 @@ export function openUnfreeze() {
 }
 
 /* ───────── гость ───────── */
-const guestWord = { sent: 'ждём ответа', ok: 'придёт', used: 'был', bought: 'теперь с нами', cancelled: 'отменено', expired: 'не пришёл' };
+const guestWord = { sent: 'ждём ответа', ok: 'придёт', used: 'визит состоялся', bought: 'теперь с нами', cancelled: 'отменено', expired: 'визит не состоялся' };
 /** Страница гостя открывается в браузере, приложение ему не нужно. На сервере клуба это короткий адрес /g/<код>. */
 function guestLink(g) {
   const d = JSON.stringify({ i: g.id, n: g.name, h: me()?.name || '', d: g.date, c: g.clubId, k: g.code, s: side() });
@@ -396,10 +397,10 @@ function openGuestCard(id) {
         const g = store.get().guests.find(x => x.id === id); if (!g) return ctx.close();
         const st = guestState(g), live = st === 'sent' || st === 'ok', step = { sent: 1, ok: 2, used: 3, bought: 3 }[st] || 0;
         ctx.el.innerHTML = `${head(g.name, `${cap(fmt.wd(g.date))}, ${fmt.day(g.date)}, ${club(g.clubId).short}`)}
-          <div class="sheet-body">${step ? `<div class="gd-steps">${['Приглашён', 'Придёт', 'Был в клубе'].map((x, i) => `<span class="${i < step ? 'is-on' : ''}">${x}</span>`).join('')}</div>` : ''}
+          <div class="sheet-body">${step ? `<div class="gd-steps">${['Приглашён', 'Придёт', 'Визит состоялся'].map((x, i) => `<span class="${i < step ? 'is-on' : ''}">${x}</span>`).join('')}</div>` : ''}
             ${live ? `<div class="gu-card" style="margin-top:18px">${clubCard({ kind: 'yellow', name: g.name, line: 'Код гостя', note: 'гость', big: g.code, unit: '' })}</div>` : ''}
-            ${st === 'bought' ? `<p class="gu-gift">${icon('gift')}<span>${esc(typo('Друг купил абонемент, вам добавили 2 недели'))}</span></p>` : st === 'used' && RULES.friendDays ? `<p class="gu-sum">${esc(typo(`Купит абонемент от ${RULES.friendFromMonths} месяцев — вам добавится 2 недели.`))}</p>` : ''}
-            ${st === 'expired' ? '<p class="gu-sum">Гость не пришёл, визит вернулся в запас.</p>' : st === 'cancelled' ? `<p class="gu-sum">${g.declined ? 'Гость не сможет прийти' : 'Вы отменили приглашение'}, визит вернулся в запас.</p>` : ''}</div>
+            ${st === 'bought' ? `<p class="gu-gift">${icon('gift')}<span>${esc(typo(`${g.name}: абонемент куплен, вам добавили 2 недели`))}</span></p>` : st === 'used' && RULES.friendDays ? `<p class="gu-sum">${esc(typo(`Купит абонемент от ${RULES.friendFromMonths} месяцев — вам добавится 2 недели.`))}</p>` : ''}
+            ${st === 'expired' ? '<p class="gu-sum">Визит не состоялся и вернулся в запас.</p>' : st === 'cancelled' ? `<p class="gu-sum">${g.declined ? 'Гость не сможет прийти' : 'Вы отменили приглашение'}, визит вернулся в запас.</p>` : ''}</div>
           <div class="sheet-foot">${live ? `<button class="btn btn-y" data-act="send">${icon('share')}Отправить ещё раз</button><button class="btn btn-quiet" data-act="cancel">Отменить приглашение</button>` : '<button class="btn btn-quiet" data-act="x">Закрыть</button>'}</div>`;
         requestAnimationFrame(() => $('.gu-card .ccard', ctx.el)?.classList.add('is-in'));
       };
@@ -418,7 +419,7 @@ function openGuestCard(id) {
 async function sendGuest(g) {
   const r = await share({ title: 'Приглашение в Atletica', text: guestText(g) });
   if (r === 'copied') toast('Скопировали приглашение, вставьте его в сообщение', { icon: icon('copy') });
-  else if (r === 'none') toast(`Код гостя ${g.code}. Продиктуйте его другу`, { ms: 4200 });
+  else if (r === 'none') toast(`Код гостя ${g.code}. Продиктуйте его гостю`, { ms: 4200 });
 }
 export function openGuest() {
   const m = membership();
@@ -454,7 +455,7 @@ export function openGuest() {
             ${stripHtml(now(), 14, date, dis)}
             <div class="gu-club">${photo(clubHero(m.clubId, sd), '', 'gu-ph', false)}<span><b>${esc(c.short)}</b><span>${esc(`${c.address}, ${hallLabel(m.clubId).toLowerCase()}`)}</span></span></div>
             <p class="gu-sum">${esc(typo(`Спишется один гостевой визит, ${mm.guestLeft - 1 ? `останется ${num(mm.guestLeft - 1)} из ${num(mm.guestTotal)}` : 'это последний'}. Не придёт — визит вернётся.`))}</p>
-            ${RULES.friendDays ? `<p class="gu-gift">${icon('gift')}<span>${esc(typo(`Друг купит абонемент от ${RULES.friendFromMonths} месяцев — вам 2 недели в подарок`))}</span></p>` : ''}`
+            ${RULES.friendDays ? `<p class="gu-gift">${icon('gift')}<span>${esc(typo(`${side() === 'women' ? 'Подруга' : 'Друг'} купит абонемент от ${RULES.friendFromMonths} месяцев — вам 2 недели в подарок`))}</span></p>` : ''}`
             : `<p class="gu-none">${esc(typo(mm.state === 'expired' ? 'Абонемент закончился, приглашать гостей по нему уже нельзя.' : mm.guestTotal ? 'Гостевые визиты на этот абонемент закончились.' : 'В этом абонементе гостевых визитов нет.'))}</p>`}
             ${list}
           </div>
@@ -501,7 +502,7 @@ export function openCocktail() {
       ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Покажите этот экран бармену</h2></div>
         <div class="sheet-body">
           <div class="ck">
-            <div class="ck-n"><b class="t-display tnum">${m.cocktailsLeft}</b><span>${esc(plural(m.cocktailsLeft, 'коктейль', 'коктейля', 'коктейлей'))} осталось<br>из ${num(m.cocktailsTotal)} по абонементу</span></div>
+            <div class="ck-n"><b class="t-display tnum">${m.cocktailsLeft}</b><span>${esc(plural(m.cocktailsLeft, 'коктейль остался', 'коктейля осталось', 'коктейлей осталось'))}<br>из ${num(m.cocktailsTotal)} по абонементу</span></div>
             <div class="ck-who"><b>${esc(u.name || '')}</b><span>${esc(`${m.club.short}, ${hallLabel(m.clubId).toLowerCase()}`)}</span></div>
             <div class="ck-live"><i class="dot is-on is-live"></i><span data-clock></span></div>
           </div>

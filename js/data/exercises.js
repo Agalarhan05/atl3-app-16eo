@@ -260,6 +260,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export function trainEntry(sd = 'men') {
   const s = trainState(), live = liveOn(s);
   const pid = Object.keys(s.progs).sort((a, b) => (s.progs[b].last || '').localeCompare(s.progs[a].last || ''))[0], p = pid && program(pid);
-  const sub = live ? `Продолжить: ${live.name}` : p && passed(p) < totalOf(p) ? `${p.name}: ${passed(p)} из ${totalOf(p)} тренировок` : `${EXERCISES.length} упражнений с живым показом и ${programsFor(sd).length} программ`;
+  const sub = live ? `Продолжить: ${live.name}` : p && passed(p) < totalOf(p) ? `${p.name}: ${passed(p)} из ${totalOf(p)} тренировок` : `${EXERCISES.length} ${EXERCISES.length % 10 === 1 ? 'упражнение' : EXERCISES.length % 10 < 5 && EXERCISES.length % 10 ? 'упражнения' : 'упражнений'} с живым показом и ${programsFor(sd).length} программ`;
   return `<section class="sec"><button class="tr-entry tap" data-act="train"><span class="tr-entry-fig"><img src="${media(sd === 'women' ? 'goblet' : 'db-press', sd).p}" alt="" loading="lazy" decoding="async" draggable="false"></span><span class="tr-entry-t"><b>Тренировки</b><span>${esc(sub)}</span></span><svg class="row-ch" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section>`;
 }

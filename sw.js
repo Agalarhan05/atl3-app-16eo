@@ -1,5 +1,5 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "7d062f85e05f";
+const VERSION = "077746de3822";
 const CACHE = 'atl3-app-' + VERSION;
 const CLIPS = 'atl3-ex', CLIP_VERSION = "78afacfcbfe2";
 const FILES = [

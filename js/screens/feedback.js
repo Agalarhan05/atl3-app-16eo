@@ -32,7 +32,7 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const trackLi = (it, i) => {
   const k = STEPS.indexOf(it.status);
   const sub = i === 0 ? (k < 0 ? 'уйдёт, как появится сеть' : `в ${hm(it.t)}${it.photo ? ', вместе с фото' : ''}`)
-    : k >= i ? (k === i && it.st ? `в ${hm(it.st)}` : '') : i === 1 ? 'Замечание уже у него в кабинете' : i === 3 ? 'Придёт уведомление' : '';
+    : k >= i ? (k === i && it.st ? `в ${hm(it.st)}` : '') : i === 1 ? 'Замечание придёт ему в кабинет' : i === 3 ? 'Придёт уведомление' : '';
   return { cls: `${k >= i ? 'is-on' : ''} ${k === i ? 'is-now' : ''} ${k > i ? 'is-past' : ''}`, sub };
 };
 const trackHTML = it => `<ol class="fbk-track">${TRACK.map(([s, t], i) => { const x = trackLi(it, i); return `<li class="${x.cls}"><b>${t}</b><span>${esc(x.sub)}</span></li>`; }).join('')}</ol>`;

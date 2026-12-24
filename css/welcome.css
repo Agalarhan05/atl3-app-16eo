@@ -20,7 +20,7 @@ html.side-anim,html.side-anim body,html.side-anim #app,html.side-anim #stage{tra
 /* ── знакомство */
 .wl-intro{padding-top:var(--sat)}
 .wl-top{flex:none;height:72px;display:flex;align-items:center;padding:0 var(--pad)}
-.wl-logo{width:78px;color:var(--t1)}
+.wl-logo{overflow:visible;width:78px;color:var(--t1)}
 .wl-pager{flex:1;min-height:0;overflow:hidden;touch-action:pan-y}
 .wl-track{display:flex;height:100%;will-change:transform}
 .wl-page{flex:none;width:100%;height:100%;display:flex;flex-direction:column;padding:0 var(--pad)}

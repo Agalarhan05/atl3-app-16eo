@@ -112,6 +112,9 @@ function detect(q, prev) {
   if (m.has('замороз', 'заморож', 'пауз', 'приостанов', 'отпуск', 'уезжа', 'заболел', 'болею', 'командировк')) return r('freeze');
   if (m.has('продл', 'продление')) return r('renew');
   if (m.has('мои записи', 'моя запись', 'мою запись', 'я записан', 'куда записан', 'на что записан', 'мои тренировки')) return r('bookings');
+  if (m.has('гостев') && !m.has('пригла')) return r('guest');
+  if (m.has('коктейл') && m.has('остал', 'сколько')) return r('left');
+  if (m.has('по своему абонемент', 'с моим абонемент', 'по моему абонемент', 'мой абонемент действует', 'абонемент действует в', 'пустят') && named) return r('foreign');
   if (m.has('осталось', 'остал', 'остаток', 'сколько дней', 'когда закончится', 'заканчива', 'закончит', 'кончает', 'истека', 'истекает', 'до какого числа', 'срок абонемент', 'мой абонемент', 'действует до')) return r('left');
   if (m.has('=друг', '=друга', '=другу', '=друзей', '=друзья', 'подруг', '=гость', 'гостя', 'гостев', 'гостей', '=привести', '=приведу', '=привел', '=привела', '=привожу', 'с собой')) return r('guest');
   if (m.has('групповы', 'заняти', 'расписани', '=йога', '=йогу', 'танц', 'пилатес', 'стретч', 'зумб', 'сайкл', 'интенсив', 'бачат', 'аэробик')) return r('classes');
@@ -244,13 +247,13 @@ const ANS = {
   },
   guest: d => {
     const m = membership(), sg = singleFor(myClub().id);
-    const single = sg ? ` Без этого друг может прийти по разовому посещению за ${rub(sg.price)}.` : '';
+    const single = sg ? ` Без этого ${side() === 'women' ? 'подруга' : 'друг'} может прийти по разовому посещению за ${rub(sg.price)}.` : '';
     if (!m || m.state === 'expired') {
       const ts = tariffsFor(myClub().id).filter(t => t.guestVisits && !isDayTariff(t)).sort((a, b) => b.months - a.months);
       return { text: `Да. Гостевые визиты входят в абонемент: ${listAnd(ts.map(t => `${t.guestVisits} ${t.months === 12 ? 'на год' : t.months === 6 ? 'на полгода' : `на ${t.months} месяца`}`))}.${single}`, acts: [A.go('Выбрать абонемент', 'buy'), ...(sg ? [A.go('Разовое посещение', 'single')] : [])] };
     }
     if (!m.guestLeft) return { text: `Гостевые визиты по абонементу закончились.${single}`, acts: sg ? [A.go('Разовое посещение', 'single')] : [] };
-    return { text: `Да, у вас ${count(m.guestLeft, 'гостевой визит', 'гостевых визита', 'гостевых визитов')}. Укажите имя друга и день, и он пройдёт по своему коду.`, acts: [A.go('Пригласить друга', 'guest')] };
+    return { text: `Да, у вас ${count(m.guestLeft, 'гостевой визит', 'гостевых визита', 'гостевых визитов')}. ${side() === 'women' ? 'Укажите имя подруги и день, и она пройдёт' : 'Укажите имя друга и день, и он пройдёт'} по своему коду.`, acts: [A.go(side() === 'women' ? 'Пригласить подругу' : 'Пригласить друга', 'guest')] };
   },
   pass: d => {
     const a = access(), m = membership(), c = club(a.clubId || d.clubId);
@@ -269,10 +272,16 @@ const ANS = {
     }
     return { text: `${cap(sideAt(d.clubId, sd))} ${count(ts.length, 'тренер', 'тренера', 'тренеров')}. Записаться можно к любому, стоимость персональной тренировки называет тренер.`, acts: [A.go('Все тренеры', 'trainers'), A.go('Записаться', 'book')], ins: { k: 'faces', clubId: d.clubId } };
   },
-  classes: d => {
+  classes: (d, q) => {
     const sd = side();
     if (sd === 'men' || !hasClasses(sd)) return { text: 'Групповые занятия в расписании есть только у женских залов. В мужском зале можно заниматься с тренером.', acts: [A.go('Тренеры', 'trainers')], alts: false };
-    const items = [], t = now();
+    const items = [], t = now(), KIND = [['пилатес', /пилатес/i], ['стретч', /стретч/i], ['зумб', /зумб/i], ['йог', /йог/i], ['баланс', /balance|баланс/i], ['balance', /balance|баланс/i], ['танц', /танц|бачат|зумб/i], ['бачат', /бачат/i], ['интенсив', /интенсив/i]].find(([w]) => String(q || '').toLowerCase().includes(w));
+    if (KIND) {
+      const all = []; for (let i = 0; i < 8; i++) for (const c of classesOn(addDays(t, i), { sd })) if (!c.past && KIND[1].test(c.title)) all.push(c);
+      const here = all.filter(c => c.clubId === d.clubId), xs = (here.length ? here : all).slice(0, 3), x = xs[0];
+      if (x) return { text: `${here.length ? '' : `${cap(AT[d.clubId])} такого занятия в расписании нет. `}Ближайшее ${AT[x.clubId]}: ${relDay(x.date)} в ${x.time}, ${x.title.toLowerCase()}.`, acts: [A.go('Записаться', 'book')], ins: { k: 'classes', items: xs.map(c => ({ date: c.date, time: c.time, title: c.title, trainer: c.trainer, left: c.left })) }, alts: false };
+      return { text: 'Такого занятия в расписании на неделю нет. Посмотрите, что есть.', acts: [A.go('Расписание', 'book')] };
+    }
     for (let i = 0; i < 8 && items.length < 3; i++) classesOn(addDays(t, i), { clubId: d.clubId, sd }).filter(c => !c.past).forEach(c => { if (items.length < 3) items.push(c); });
     if (!items.length) return { text: `${cap(AT[d.clubId])} на ближайшую неделю групповых занятий в расписании нет.`, acts: [A.go('Расписание', 'book')] };
     const free = DATA.SCHEDULE_NOTE && /бесплатно/i.test(DATA.SCHEDULE_NOTE) ? ' Групповые бесплатны в абонементах от трёх месяцев.' : '';
@@ -290,6 +299,12 @@ const ANS = {
     const sd = side(), names = includedNames(d.clubId, sd);
     const b = DATA.INCLUDED.bonuses ? ' К абонементам от трёх месяцев прилагаются ещё пауза, гостевые визиты и коктейли из бара.' : '';
     return { text: `${cap(sideAt(d.clubId, sd))} в абонемент входят ${names.slice(0, 3).map(x => x.toLowerCase()).join(', ')}${names.length > 3 ? `, всего ${count(names.length, 'пункт', 'пункта', 'пунктов')}` : ''}.${b}`, acts: [A.go('Выбрать абонемент', 'buy:' + d.clubId)], ins: { k: 'list', items: names } };
+  },
+  foreign: d => {
+    const m = membership(), sg = singleFor(d.clubId);
+    if (!m || m.state === 'expired') return ANS.network(d, '');
+    if (m.clubId === d.clubId) return { text: `Да, ваш абонемент действует ${AT[m.clubId]} до ${fmt.dayY(m.end)}.`, acts: [A.go('Открыть пропуск', 'pass')] };
+    return { text: `Нет, ваш абонемент действует только ${AT[m.clubId]}. ${cap(AT[d.clubId])} можно прийти по разовому посещению${sg ? ` за ${rub(sg.price)}` : ''} или оформить сетевой абонемент.`, acts: [...(sg ? [A.go('Разовое посещение', 'single:' + d.clubId)] : []), A.ask('Сколько стоит сетевой абонемент?')] };
   },
   network: (d, q) => {
     const s = DATA.SERVICES.find(x => /сетев/i.test(x.name));
@@ -688,7 +703,7 @@ function openRate(done) {
   openSheet({
     detents: ['auto'], className: 'sp-sheet',
     render(s) {
-      s.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Как прошёл визит</h2><p class="t-call c-2" style="margin-top:4px">${esc(`${c.short}, ${relDay(today())}`)}</p></div>
+      s.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Как прошёл визит</h2><p class="t-call c-2" style="margin-top:4px">${esc(`${c.short}, ${store.get().visits[0] ? relDay(iso(store.get().visits[0].t)) : relDay(today())}`)}</p></div>
         <div class="sheet-body"><div class="rt" role="radiogroup" aria-label="Оценка от 1 до 5">${[1, 2, 3, 4, 5].map(n => `<button class="rt-b" role="radio" aria-checked="false" data-act="pick" data-n="${n}">${n}</button>`).join('')}</div>
           <div class="rt-ends"><span>плохо</span><span>отлично</span></div>
           <label class="field rt-f"><textarea data-t rows="3" maxlength="500" placeholder="Что понравилось или что исправить. Можно не писать"></textarea></label></div>
@@ -712,7 +727,7 @@ function openDoor() {
         <div class="sheet-body">
           ${a.ok ? `<div class="dr-code"><span class="t-foot c-2">Назовите администратору код</span><b class="tnum" data-code>${passCode().replace(/(\d{3})(\d{3})/, '$1 $2')}</b><i class="dr-bar"><i data-bar></i></i></div>` : ''}
           <div class="dr-list">
-            <p>${icon('refresh')}<span><b>Код меняется каждые 30 секунд</b>Если пропуск был открыт давно, откройте его заново.</span></p>
+            <p>${icon('refresh')}<span><b>Шесть цифр меняются каждые 30 секунд</b>Называйте те, что видны сейчас.</span></p>
             <p>${icon('qr')}<span><b>Поднесите экран ближе к сканеру</b>Держите телефон ровно, чтобы на экране не было бликов.</span></p>
             <p>${icon(a.ok ? 'check-circle' : 'warn')}<span><b>Абонемент</b>${esc(typo(state))}</span></p>
           </div></div>

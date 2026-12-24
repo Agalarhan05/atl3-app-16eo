@@ -144,7 +144,7 @@ export async function renew({ tariffId, method = S().payMethod }) {
     const months = (live ? m.months || 0 : 0) + t.months, carry = live ? { freeze: m.freezeLeft || 0, guest: m.guestLeft || 0, cocktails: m.cocktailsLeft || 0 } : { freeze: 0, guest: 0, cocktails: 0 };
     s.membership = { ...(m || {}), id: m?.id || uid('m'), tariffId: t.id, clubId: t.clubId, hallId: t.hallId, title: live ? monthsWord(months) : t.title, months, price: t.price, day: isDayTariff(t), start: live ? m.start : today(), end: iso(addMonths(base, t.months)),
       freezeLeft: live ? carry.freeze : t.freezeDays || 0, freezeTotal: live ? m.freezeTotal : t.freezeDays || 0, guestLeft: live ? carry.guest : t.guestVisits || 0, guestTotal: live ? m.guestTotal : t.guestVisits || 0, cocktailsLeft: live ? carry.cocktails : t.cocktails || 0, cocktailsTotal: live ? m.cocktailsTotal : t.cocktails || 0,
-      carry, frozen: live ? m.frozen || null : null, log: [...(m?.log || []), { t: today(), what: 'Продлён' }] };
+      next: live ? { from: m.end, freeze: t.freezeDays || 0, guest: t.guestVisits || 0, cocktails: t.cocktails || 0 } : null, frozen: live ? m.frozen || null : null, log: [...(m?.log || []), { t: today(), what: 'Продлён' }] };
     keepMethod(s, method);
     p = payment(s, { kind: 'renew', title: `Продление на ${monthsWord(t.months)}`, sub: `${club(t.clubId).short}, ${hallById(t.hallId).name.toLowerCase()}`, amount: t.price, method: methodName(method) });
     gain(s, 'renewal', `Продление на ${monthsWord(t.months)}`, t.price);
@@ -171,7 +171,7 @@ export async function buySingle({ tariffId, method = S().payMethod }) {
 export async function freeze({ from = today(), days }) {
   await lag();
   let ok = false;
-  store.set(s => { const m = s.membership; if (m?.frozen && today() >= m.frozen.to) m.frozen = null; if (!m || m.frozen || days < RULES.freezeMin || days > m.freezeLeft) return; m.frozen = { from, days, to: iso(addDays(from, days)) }; m.end = iso(addDays(m.end, days)); m.freezeLeft -= days; m.log.push({ t: today(), what: `Заморозка на ${days} дн.` }); note(s, 'pass', from > today() ? `Пауза начнётся ${fmt.day(from)}` : `Абонемент на паузе по ${fmt.day(addDays(from, days - 1))}`, `Срок сдвинулся: абонемент до ${fmt.dayY(m.end)}.`, 'membership'); gain(s, 'keep', `Пауза вместо пропавших дней: ${days} дн.`); ok = true; });
+  store.set(s => { const m = s.membership; if (m?.frozen && today() >= m.frozen.to) m.frozen = null; if (!m || m.frozen || days < RULES.freezeMin || days > m.freezeLeft) return; m.frozen = { from, days, to: iso(addDays(from, days)) }; m.end = iso(addDays(m.end, days)); m.freezeLeft -= days; s.bookings = s.bookings.filter(b => b.date < iso(from) || b.date >= m.frozen.to); m.log.push({ t: today(), what: `Заморозка на ${days} дн.` }); note(s, 'pass', from > today() ? `Пауза начнётся ${fmt.day(from)}` : `Абонемент на паузе по ${fmt.day(addDays(from, days - 1))}`, `Срок сдвинулся: абонемент до ${fmt.dayY(m.end)}.`, 'membership'); gain(s, 'keep', `Пауза вместо пропавших дней: ${days} дн.`); ok = true; });
   return { ok };
 }
 /** Разморозить сейчас: неиспользованные дни возвращаются в запас, конец абонемента — назад → {ok, back} */
@@ -241,7 +241,7 @@ export function guestEvent(id, what) {
     if (what === 'ok' && st === 'sent') { g.status = 'ok'; note(s, 'pass', `${g.name}: гость подтвердил визит`, `${fmt.day(g.date)}. Код уже у гостя.`, 'guest'); }
     if (what === 'no' && (st === 'sent' || st === 'ok')) { g.status = 'cancelled'; g.declined = true; if (m) m.guestLeft++; note(s, 'pass', `${g.name}: гость не сможет прийти`, 'Гостевой визит вернулся в запас.', 'guest'); }
     if (what === 'used' && (st === 'sent' || st === 'ok')) { g.status = 'used'; note(s, 'pass', `${g.name}: гость в клубе`, 'Гостевой визит списан.', 'guest'); }
-    if (what === 'bought' && g.status !== 'bought') { g.status = 'bought'; if (m && RULES.friendDays) { m.end = iso(addDays(m.end, RULES.friendDays)); m.log.push({ t: today(), what: `Друг купил абонемент: +${RULES.friendDays} дн.` }); note(s, 'pass', 'Ваш друг теперь с нами: +2 недели вам', `Абонемент действует до ${fmt.dayY(m.end)}. Спасибо, что привели друга.`, 'membership'); gain(s, 'friend', 'Друг купил абонемент'); } }
+    if (what === 'bought' && g.status !== 'bought') { g.status = 'bought'; if (m && RULES.friendDays) { m.end = iso(addDays(m.end, RULES.friendDays)); m.log.push({ t: today(), what: `Друг купил абонемент: +${RULES.friendDays} дн.` }); note(s, 'pass', `${g.name} теперь с нами: +2 недели вам`, `Абонемент действует до ${fmt.dayY(m.end)}. Спасибо, что порекомендовали клуб.`, 'membership'); gain(s, 'friend', 'Друг купил абонемент'); } }
   });
 }
 /** День приглашения прошёл, гость не пришёл: визит возвращается в запас сам */
@@ -307,6 +307,6 @@ export function demo(preset, sd) {
     return store.reset({ ...base, membership: m, visits, bookings, payments: payOf(start), account: acc, people: kin, guests: [{ id: uid('g'), name: side0 === 'women' ? 'Мадина' : 'Руслан', phone: '+7 928 555-03-14', date: iso(addDays(t, -40)), clubId, code: '553201', status: 'used' }], notes: notesBase });
   }
   if (preset === 'due') { const start = addDays(t, -27), m = mk(start); m.due = { total: basePrice(t12), left: Math.round(basePrice(t12) / 200) * 100, by: iso(addDays(t, 3)) }; const p = payOf(start); p[0].amount = basePrice(t12) - m.due.left; p[0].title = 'Абонемент, первый взнос'; return store.reset({ ...base, membership: m, visits: demoVisits(27, clubId), payments: p, account: acc.slice(0, 3), people: kin, notes: notesBase }); }
-  if (preset === 'ending') { const start = addDays(addMonths(t, -12), 9); return store.reset({ ...base, membership: mk(start, { guestLeft: Math.min(2, t12.guestVisits || 0), cocktailsLeft: 1, freezeLeft: 0 }), visits: demoVisits(350, clubId), payments: payOf(start), notes: [{ id: uid('n'), t: ago(0, 9), kind: 'money', title: 'Абонемент заканчивается через 9 дней', text: 'Продлите заранее: новый срок начнётся после текущего.', go: 'renew', read: false }, ...notesBase] }); }
+  if (preset === 'ending') { const start = addDays(addMonths(t, -12), 9); return store.reset({ ...base, membership: mk(start, { guestLeft: Math.min(2, t12.guestVisits || 0), cocktailsLeft: 1 }), visits: demoVisits(350, clubId), payments: payOf(start), notes: [{ id: uid('n'), t: ago(0, 9), kind: 'money', title: 'Абонемент заканчивается через 9 дней', text: 'Продлите заранее: новый срок начнётся после текущего.', go: 'renew', read: false }, ...notesBase] }); }
 }
 export const membershipNow = membership;

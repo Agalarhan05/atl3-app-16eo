@@ -250,7 +250,7 @@ export function classesOn(date, { clubId = null, sd = side() } = {}) {
     .sort((a, b) => a.time.localeCompare(b.time));
 }
 export const hasClasses = (sd = side()) => D.SCHEDULE.some(c => hallById(c.hallId)?.kind === sd);
-export const classesFree = () => { const m = membership(); return !!m && (m.months || 0) >= 3; };   // групповые бесплатны в абонементах от трёх месяцев
+export const classesFree = (clubId = null) => { const m = membership(); return !!m && m.state !== 'expired' && (m.months || 0) >= 3 && (!clubId || clubId === m.clubId); };   // групповые бесплатны в абонементах от трёх месяцев
 /** Будущие записи (сегодняшние — пока не прошли) */
 export const upcoming = () => { const t = today(), h = hhmm(now()); return S().bookings.filter(b => b.date > t || (b.date === t && b.time >= h)); };
 export const nextBooking = () => upcoming()[0] || null;

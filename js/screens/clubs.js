@@ -312,7 +312,7 @@ screen('clubs', ctx => {
   }
   function dropSheet() {
     if (!sheet) return;
-    const s = sheet; sheet = null; chart = null;
+    const s = sheet; sheet = null; chart = null; if (view.chip !== 'now') { view.chip = 'now'; scrubAt = null; saveView(); }
     s.close('hide'); s.wrap.remove();
   }
   function moved(v) {
@@ -514,7 +514,7 @@ screen('clubs', ctx => {
     buy: () => go('buy:' + view.sel),
     single: () => go('single:' + view.sel),
     renew: () => go('renew'),
-    more: b => { b.closest('.cl-inc').classList.add('is-all'); b.remove(); },
+    more: b => { b.previousElementSibling?.classList.add('is-all'); b.remove(); },
     geo: () => { haptic('light'); locate(); },
     north: () => { haptic('light'); map?.easeTo({ bearing: 0, duration: 450 }); },
     tilt: () => {

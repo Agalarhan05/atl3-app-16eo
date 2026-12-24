@@ -23,12 +23,13 @@ const times = n => `${n} ${plural(n, 'раз', 'раза', 'раз')} в нед�
   try {
     if (localStorage.getItem('atletica3.train') != null || (visits() || []).length < 6) return;
     const p = program(side() === 'women' ? 'two' : 'ppl'), KG = { bench: 60, 'db-ohp': 16, lateral: 8, 'rope-pushdown': 22, 'overhead-ext': 12, 'db-row': 24, 'face-pull': 20, 'barbell-curl': 27.5, hammer: 14, squat: 75, rdl: 60, calf: 60, 'db-bench': 12, 'rear-fly-machine': 20, 'db-press': 20, 'leg-press': 110, 'lat-pull': 50, 'chest-press': 30, 'lateral-machine': 15, 'leg-curl': 25, 'seated-row': 35, pushdown: 20, goblet: 14, 'row-machine': 40, 'pec-deck': 25, curl: 8, 'lat-close': 25, abduct: 35, 'db-rdl': 10, 'leg-curl-seated': 25, 'press-machine': 15, adduct: 35 };
-    const wd = (new Date().getDay() + 6) % 7, at = n => { const x = new Date(); x.setDate(x.getDate() - n); x.setHours(19, 10, 0, 0); return x.toISOString(); };
-    const ago = [...new Set([Math.min(wd, 1), Math.min(wd, 3)])].concat([wd + 2, wd + 4, wd + 7]).sort((a, b) => a - b), n = ago.length;
-    const log = ago.map((a, i) => {
+    // дни тренировок берём из посещений клуба: история и входы сходятся
+    const picks = []; for (const v of visits()) { const d = +new Date(v.t); if (picks.length < 5 && (!picks.length || picks[picks.length - 1].d - d > 40 * 36e5)) picks.push({ d, end: new Date(d + ((v.min || 60) - 5) * 6e4).toISOString(), min: v.min || 60 }); }
+    const n = picks.length;
+    const log = picks.map((a, i) => {
       const day = (n - 1 - i) % p.days.length, late = i < 3;
       const ex = p.days[day].items.map(([id, pl]) => { const q = plan(pl), e = exercise(id), kg = KG[id] ? KG[id] * (side() === 'women' ? .45 : 1) : 0, st = stepOf(e), k = kg ? Math.round(kg / st) * st + (late ? st : 0) : 0; return [id, Array.from({ length: q.sets }, (_, j) => [e.kind === 'w' ? k : 0, late || q.unit === 'sec' ? Math.max(q.lo, q.hi - (j === q.sets - 1 && i % 2 ? 1 : 0)) : q.lo])]; });
-      return { t: at(a), pid: p.id, day, name: p.days[day].name, mins: 46 + ((i * 7) % 11), sets: ex.reduce((x, [, s]) => x + s.length, 0), vol: ex.reduce((x, [id, s]) => x + volume(exercise(id), s), 0), ex };
+      return { t: a.end, pid: p.id, day, name: p.days[day].name, mins: Math.max(35, a.min - 12), sets: ex.reduce((x, [, s]) => x + s.length, 0), vol: ex.reduce((x, [id, s]) => x + volume(exercise(id), s), 0), ex };
     });
     trainSave({ progs: { [p.id]: { done: n, last: log[0].t } }, cur: p.id, log, live: null, mine: [], shown: {}, demo: true });
   } catch { }
@@ -112,7 +113,7 @@ function renderTrain(ctx) {
         <div data-seg></div><div class="tr-progs" data-progs>${programsFor(sd).filter(p => p.place === F.place).map(p => progRow(p, s)).join('')}</div></section>
       <section class="sec"><div class="sec-h"><h2 class="t-head">Свои программы</h2></div>${mine.length ? `<div class="tr-progs">${mine.map(p => progRow(p, s)).join('')}</div>` : ''}
         <div class="group ${mine.length ? 'tr-gap' : ''}"><button class="row has-ic" data-act="newprog"><span class="row-ic">${icon('plus')}</span><span class="row-main"><span class="row-t">Собрать свою</span><span class="row-s">Любые упражнения, дни и подходы</span></span>${icon('right', 'row-ch')}</button>
-        <button class="row has-ic" data-act="import"><span class="row-ic">${icon('headset')}</span><span class="row-main"><span class="row-t">Программа от тренера</span><span class="row-s">Открыть по коду, который прислал тренер</span></span>${icon('right', 'row-ch')}</button></div></section>
+        <button class="row has-ic" data-act="import"><span class="row-ic">${icon('headset')}</span><span class="row-main"><span class="row-t">Программа от тренера</span><span class="row-s">Открыть по ссылке, которую прислал тренер</span></span>${icon('right', 'row-ch')}</button></div></section>
       ${weekLine(s)}
       <section class="sec">${canSave() ? `<div class="group" data-save><button class="row has-ic" data-act="save"><span class="row-ic">${icon('download')}</span><span class="row-main"><span class="row-t">Показ без интернета</span><span class="row-s" data-save-s>${T(`Скачать все ролики, около ${SAVE_MB} МБ`)}</span></span></button></div>` : ''}
         <p class="t-foot c-3 tr-note">${T('Техника описана для здорового человека. При травме, боли или беременности сначала спросите врача, потом тренера.')}</p></section>`;

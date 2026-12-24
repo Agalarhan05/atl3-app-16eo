@@ -15,6 +15,7 @@ import { CATS } from '../data/notify.js';
 import { has, isFirst, setFirst } from '../data/features.js';
 import { needNet, busy } from './membership.js';
 import { cardTitle } from './card.js';
+import { pushAsk } from './status.js';
 
 const VERSION = '2.0.0';
 const S = () => store.get();
@@ -63,7 +64,7 @@ screen('profile', ctx => {
         ].filter(Boolean))}</section>
         <section class="sec">${group([
           anon ? '' : row({ ic: 'lock', title: 'Вход и телефон', value: device().name, act: 'entry', chev: true }),
-          row({ ic: 'bell', title: 'Уведомления', value: st.push ? 'включены' : 'выключены', act: 'settings', chev: true }),
+          row({ ic: 'bell', title: 'Уведомления', value: st.push && !pushAsk() ? 'включены' : 'выключены', act: 'settings', chev: true }),
           row({ ic: 'tap', title: 'Вибрация', sub: 'Отклик на нажатия и оплату', right: sw(st.haptics, 'haptics', 'Вибрация') }),
           row({ ic: 'nav', title: 'Маршруты', value: routeTitle(S().routeApp) || 'спрашивать', act: 'routes', chev: true }),
         ].filter(Boolean))}</section>
@@ -287,7 +288,11 @@ function openName() {
 
 /* ───────── сторона зала ───────── */
 function openSide() {
-  const cur = side();
+  const cur = side(), mm = membership();
+  if (mm && mm.state !== 'expired') return openSheet({ detents: ['auto'], render(ctx) {
+    ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">${cur === 'women' ? 'Женский зал' : 'Мужской зал'}</h2><p class="t-call c-2 sh-sub">${esc(typo(`Ваш абонемент оформлен в ${cur === 'women' ? 'женский' : 'мужской'} зал и действует до ${fmt.dayY(mm.end)}. Если в карточке ошибка, её исправит администратор.`))}</p></div><div class="sheet-foot"><button class="btn btn-y" data-act="help">Написать администратору</button><button class="btn btn-quiet" data-act="x">Закрыть</button></div>`;
+    acts(ctx.el, { x: () => ctx.close(), help: () => { ctx.close(); go('ask'); } });
+  } });
   let pick = cur === 'men' ? 'women' : 'men';
   return openSheet({
     detents: ['auto'], className: 'sh-side',

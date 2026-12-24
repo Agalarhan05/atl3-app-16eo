@@ -49,7 +49,7 @@ html[data-side] .ai-box{background:var(--s2)}
 .ai-day{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0 7px;border-radius:12px;color:var(--t3)}
 .ai-day em{font-style:normal;font-weight:540;font-size:12px}
 .ai-day b{font-weight:600;font-size:17px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.ai-day small{font-weight:540;font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ai-day small{font-weight:540;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ai-day.is-mine{background:var(--s3);color:var(--t1)}
 html[data-side] .ai-day.is-mine{background:var(--ink);color:#F6F3EC}
 .ai-day.is-today{box-shadow:inset 0 0 0 1.5px var(--t2)}

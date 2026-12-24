@@ -3,16 +3,17 @@
 // Экраны: book (вкладка), trainers {clubId?}, trainer {id}, bookings. Переход: go('trainers:etazhi').
 import { screen, nav } from '../core/nav.js';
 import { page, icon, row, group, photo, segmented, countUp } from '../core/ui.js';
-import { $, $$, esc, count, plural, typo, fmt, iso, addDays, daysBetween, cap, acts, el as make } from '../core/dom.js';
+import { $, $$, esc, rub, count, plural, typo, fmt, iso, addDays, daysBetween, cap, acts, el as make } from '../core/dom.js';
 import { openSheet, actionSheet } from '../core/sheet.js';
 import { motion } from '../core/spring.js';
 import { pan } from '../core/gesture.js';
 import { haptic, online, share, env } from '../core/platform.js';
-import { awayTill, awayText, store, side, me, myClub, club, clubs, now, today, hhmm, classesOn, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
+import { awayTill, awayText, store, side, me, myClub, club, clubs, now, today, hhmm, classesOn, singleFor, membership, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
 import { classInfo, classLook, classArt, LEVEL_WORD } from '../data/classes.js';
 import { MUSCLE_NAMES } from '../data/exercises.js';
 import { route, go } from './routes.js';
+import { CLUB_AT } from '../data/outage.js';
 
 /* ───────── состояние вида (не данные): выбранный день, клуб, сегмент. Переживает перезагрузку страницы. ───────── */
 const UI = (() => { try { return JSON.parse(sessionStorage.getItem('atl3.book') || '{}'); } catch { return {}; } })();
@@ -159,6 +160,11 @@ function bookingMenu(b, { route: withRoute = true } = {}) {
 }
 
 /** Касание по кнопке в строке занятия: записаться, встать в лист, или меню своей записи */
+/** Занятие в клубе, где абонемент не действует: что понадобится для входа */
+const foreign = c => { const m = membership(); if (!m || m.state === 'expired' || c.clubId === m.clubId) return ''; const x = singleFor(c.clubId, side(), c.date); return `Ваш абонемент действует ${CLUB_AT[m.clubId]}. ${CLUB_AT[c.clubId][0].toUpperCase() + CLUB_AT[c.clubId].slice(1)} нужно разовое посещение${x ? `, ${rub(x.price)}` : ''}.`; };
+const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
+/** Другая запись в это же время */
+const clash = c => upcoming().find(b => b.id !== c.key && b.date === c.date && Math.abs(mins(b.time) - mins(c.time)) < Math.max(b.durationMin || 60, c.durationMin || 60));
 async function tapClass(c) {
   if (!c || c.past) return;
   const st = stateOf(c), mine = store.get().bookings.find(b => b.id === c.key);
@@ -173,6 +179,14 @@ async function tapClass(c) {
     queued.set(c.key, c); store.set(() => { }); haptic('warning');
     say('Для записи нужна сеть. Занятие запомнили и запишем вас, когда она появится', { icon: icon('offline'), ms: 3600 });
     return;
+  }
+  const away = foreign(c), other = clash(c);
+  if (other) {
+    const id = await actionSheet({ title: `На это время уже есть запись`, note: esc(typo(`${other.title}, ${other.time}, ${club(other.clubId).short}.${away ? ' ' + away : ''}`)), items: [{ id: 'swap', title: esc(`Заменить на «${c.title}»`), icon: 'refresh' }], cancel: 'Оставить как есть' });
+    if (id !== 'swap') return; await backend.cancelBooking(other.id);
+  } else if (away) {
+    const id = await actionSheet({ title: esc(`${c.title}, ${c.time}`), note: esc(typo(away)), items: [{ id: 'yes', title: 'Записаться', icon: 'check' }, { id: 'buy', title: 'Купить разовое посещение', icon: 'ticket' }] });
+    if (id === 'buy') return go('single:' + c.clubId); if (id !== 'yes') return;
   }
   await doBook(c);
 }
@@ -208,7 +222,7 @@ export function openClass(c0, { onTrainer = null } = {}) {
           : st.s === 'queued' ? `<div class="ci-seats is-wait">${icon('offline')}<span><b>Ждёт сети</b><span>${esc(typo('Занятие запомнили: запишем вас, когда сеть появится.'))}</span></span></div>`
           : st.s === 'full' ? `<div class="ci-seats is-full">${icon('users')}<span><b>Мест нет</b><span>${esc(typo('Можно встать в лист ожидания: если кто-то отменит запись, место перейдёт вам.'))}</span></span></div>`
           : `<div class="ci-seats ${c.left <= 3 ? 'is-low' : ''}"><span class="ci-seats-t"><b>${esc(c.left <= 3 ? `Осталось ${count(c.left, 'место', 'места', 'мест')}` : `Свободно ${count(c.left, 'место', 'места', 'мест')}`)}</b><span>${esc(`в группе до ${c.cap}`)}</span></span><span class="ci-bar"><i style="width:${Math.round(taken / (c.cap || 1) * 100)}%"></i></span></div>`;
-        const terms = classesFree() ? `<p class="ci-terms is-ok">${icon('check-circle')}<span>${esc(typo('Для вас бесплатно: входит в ваш абонемент.'))}</span></p>`
+        const away = foreign(c), terms = away ? `<p class="ci-terms">${icon('info')}<span>${esc(typo(away))}</span></p>` : classesFree(c.clubId) ? `<p class="ci-terms is-ok">${icon('check-circle')}<span>${esc(typo('Для вас бесплатно: входит в ваш абонемент.'))}</span></p>`
           : fl ? `<p class="ci-terms">${icon('info')}<span>${esc(typo(fl))} <button class="bk-link" data-act="buy">Выбрать абонемент</button></span></p>` : '';
         const cta = c.past ? `<button class="btn btn-line" data-act="ok">Понятно</button>`
           : mineSt ? `<button class="btn btn-line" data-act="cancel">${st.s === 'waiting' ? 'Выйти из листа ожидания' : 'Отменить запись'}</button>`
@@ -636,7 +650,7 @@ screen('bookings', ctx => {
             <span class="bk-cl-main"><b>${esc(b.kind === 'pt' ? 'Тренировка с тренером' : b.title)}</b><span>${esc([b.trainer, club(b.clubId).short].filter(Boolean).join(', '))}</span><em class="${b.wait ? 'is-wait' : b.kind === 'pt' ? 'is-pend' : 'is-ok'}">${b.wait || b.kind === 'pt' ? '' : icon('check')}${esc(stTxt)}</em></span>
             <button class="bk-b-go" data-act="route" data-id="${esc(b.clubId)}" aria-label="Как добраться">${icon('nav')}</button>
           </div></div>`;
-      }).join('')}</div></div>`).join('') + `<p class="sec bk-hint">${esc(typo('Чтобы отменить, потяните запись влево или коснитесь её.'))}</p>`;
+      }).join('')}</div></div>`).join('') + `<p class="sec bk-hint">${esc(typo('Чтобы отменить, коснитесь записи или потяните её влево.'))}</p>`;
   };
   ctx.el.innerHTML = page({ title: 'Мои записи', body: `<div data-body>${body()}</div>` });
   chrome(ctx);

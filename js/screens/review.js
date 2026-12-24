@@ -6,7 +6,7 @@ import { screen, nav } from '../core/nav.js';
 import { $, $$, esc, typo } from '../core/dom.js';
 import { page, photo } from '../core/ui.js';
 import { haptic } from '../core/platform.js';
-import { store, me, side, myClub, now, trainer, trainersFor, visits } from '../data/model.js';
+import { store, me, side, myClub, membership, now, trainer, trainersFor, visits } from '../data/model.js';
 import { pub } from '../data/relay.js';
 import { route, go } from './routes.js';
 import { devId } from './status.js';
@@ -38,7 +38,7 @@ function pickTrainer() {
 
 // карточка на главной: вопрос и пять звёзд, касание звезды открывает отзыв с этой оценкой
 export function reviewCard() {
-  if (!me() || visits().length < 3) return '';
+  if (!me() || visits().length < 3 || membership()?.state === 'frozen') return '';
   if (items.some(x => Date.now() - new Date(x.t).getTime() < 7 * 864e5)) return '';
   const tr = pickTrainer(); if (!tr) return '';
   return `<div class="sec rv-home"><div class="rv-hc">
@@ -92,7 +92,7 @@ screen('review', ctx => {
       body: `<div class="fbk-done rv-done">
           <span class="fbk-done-ic">${CHECK}</span>
           <h1 class="t-title">${esc(typo(low ? 'Спасибо, что сказали честно' : 'Спасибо за отзыв'))}</h1>
-          <p class="t-call c-2">${esc(typo(low ? 'Управляющий клуба увидит отзыв. Спасибо, что сказали прямо.' : it.stars === 5 ? `Передадим тренеру: ${tr.name}.` : 'Отзыв у управляющего клуба. Тренер узнает, что стоит улучшить.'))}</p>
+          <p class="t-call c-2">${esc(typo(low ? 'Управляющий клуба увидит отзыв и разберётся.' : it.stars === 5 ? `${tr.name} увидит вашу оценку.` : 'Отзыв у управляющего клуба. Тренер узнает, что стоит улучшить.'))}</p>
           <div class="rv-sum"><div class="rv-sum-s">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= it.stars ? 'is-on' : ''}" style="--i:${n}">${STAR}</i>`).join('')}</div>${it.tags.length ? `<p>${esc(it.tags.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t).join(', '))}</p>` : ''}</div>
           <p class="t-foot c-3">${esc(typo(it.anon ? 'Тренер увидит оценку без вашего имени.' : 'Тренер увидит оценку и ваше имя.'))}</p></div>`,
       foot: `<button class="btn btn-y" data-act="close">Готово</button>`,

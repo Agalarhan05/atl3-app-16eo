@@ -427,3 +427,6 @@ html[data-side] .cx-bar i{background:var(--bg)}
 .cx-hero.is-calm{background:linear-gradient(140deg,#FDDF40 0%,#FBE680 52%,#F5E9BE 100%)}
 .cx-hero.is-calm::after{background:linear-gradient(180deg,rgba(250,230,130,0) 22%,rgba(249,232,150,.9) 80%)}
 .is-calm .cx-rhythm{opacity:.62}
+.bk-dh h2,.bk-dh span{white-space:nowrap}
+.bk-dh span{overflow:hidden;text-overflow:ellipsis}
+.bk-hint{text-wrap:balance}

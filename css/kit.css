@@ -112,3 +112,9 @@ html[data-side] .wk i{background:var(--s3)}
 /* выбор одного из списка */
 .radio{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--t4);transition:box-shadow .18s}
 .radio.is-on{box-shadow:inset 0 0 0 7px var(--t1)}
+.pk-next{margin:12px 4px 0}
+.pass-why{position:relative}
+.pass-why::after{content:"";position:absolute;inset:-13px 0}
+.fz-q .chip{padding-inline:13px;white-space:nowrap}
+.ach-goal button{position:relative}
+.ach-goal button::after{content:"";position:absolute;inset:-7px 0}

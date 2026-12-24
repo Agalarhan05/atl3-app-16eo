@@ -7,7 +7,7 @@ import { $, esc, typo, iso, addDays, fmt, toDate } from '../core/dom.js';
 import { page, icon, countUp, smooth, segmented } from '../core/ui.js';
 import { haptic } from '../core/platform.js';
 import { openSheet, toast, actionSheet } from '../core/sheet.js';
-import { now } from '../data/model.js';
+import { now, side, visits } from '../data/model.js';
 import { route } from './routes.js';
 
 const KEY = 'atletica3.body';
@@ -90,7 +90,7 @@ function render(ctx, anim) {
     return;
   }
   const m = f.month, goalLine = f.target == null ? 'Поставить цель' : f.reached ? (f.mode === 'keep' ? `в цели, ${trim(f.target)} кг` : 'цель взята') : `до цели ${trim(f.left)} кг`;
-  const stat = (v, label) => `<div class="bd-st"><b>${arrow(v)}${signed(v)} кг</b><span>${esc(label)}</span></div>`;
+  const stat = (v, label) => `<div class="bd-st"><b>${f.w.length < 2 ? '–' : `${Math.abs(v) < .05 ? '' : arrow(v)}${signed(v)} кг`}</b><span>${esc(label)}</span></div>`;
   const tile = x => {
     const xs = [...(S.m[x.id] || [])].sort((a, b) => a.d.localeCompare(b.d)), l = xs[xs.length - 1], d = xs.length > 1 ? l.v - xs[0].v : null;
     return `<button class="bd-ms tap" data-act="meas" data-id="${x.id}"><span>${x.name}</span>${l ? `<b>${trim(l.v)}<small> см</small></b><em>${d == null ? esc(dayWord(l.d)) : `${arrow(d)}${signed(d, trim)} см`}</em>` : `<b class="is-none">${icon('plus')}</b><em>добавить</em>`}</button>`;
@@ -103,7 +103,7 @@ function render(ctx, anim) {
         <div class="bd-now"><span class="bd-cap">Вес сейчас</span><div class="bd-num"><b data-w>${one(f.last.v)}</b><span>кг</span></div><span class="bd-when">записан ${esc(dayWord(f.last.d))}</span></div>
         <button class="bd-ring tap" data-act="goal" aria-label="Цель">${ring(f.pct)}<span class="bd-ring-c">${f.pct == null ? icon('target') : `<b data-p>${Math.round(f.pct * 100)}</b><i>%</i>`}</span></button>
       </div>
-      <div class="bd-hero-bot">${stat(m, f.ref === f.first && f.w.length > 1 ? `с ${fmt.day(f.first.d)}` : 'за месяц')}${stat(f.all, 'с начала')}<button class="bd-st bd-st-goal" data-act="goal"><b>${esc(MODES.find(x => x.id === f.mode).label)}</b><span>${esc(goalLine)}</span></button></div>
+      <div class="bd-hero-bot">${stat(m, f.ref === f.first && f.w.length > 1 ? `с ${fmt.day(f.first.d)}` : 'за месяц')}${stat(f.all, 'с начала')}<button class="bd-st bd-st-goal" data-act="goal"><b>${esc(f.target == null ? 'Цель' : MODES.find(x => x.id === f.mode).label)}</b><span>${esc(f.target == null ? 'поставить' : goalLine)}</span></button></div>
     </div></section>
     <section class="sec"><div class="sec-h"><h2 class="t-head">Как меняется вес</h2><span class="t-foot c-2">${f.w.length} ${f.w.length % 10 === 1 && f.w.length !== 11 ? 'запись' : f.w.length % 10 >= 2 && f.w.length % 10 <= 4 && (f.w.length < 12 || f.w.length > 14) ? 'записи' : 'записей'}</span></div>
       <div class="bd-card">${f.w.length > 1 ? chart(f) : `<p class="t-call c-2 bd-one">${esc(typo('Первая точка есть. После второй записи здесь появится линия.'))}</p>`}</div></section>
@@ -146,12 +146,14 @@ function openValue({ title, note = '', unit, value, min, max, step = .1, modes =
 }
 
 function setWeight(v, d = iso(now())) { S.w = S.w.filter(x => x.d !== d); S.w.push({ d, v }); S.w.sort((a, b) => a.d.localeCompare(b.d)); save(); }
-function demo() {
-  const t = now(), w = [], plan = [82.6, 82.9, 82.1, 81.8, 81.9, 81.2, 80.7, 80.9, 80.3, 80.0, 79.6, 79.8, 79.1, 78.9, 78.4], days = [56, 52, 49, 45, 42, 38, 35, 31, 28, 24, 21, 16, 12, 6, 0];
+function demo(mark = true) {
+  const t = now(), w = [], fem = side() === 'women', plan = fem ? [64.0, 64.2, 63.8, 63.5, 63.6, 63.1, 62.8, 62.9, 62.4, 62.1, 61.8, 61.9, 61.3, 60.9, 60.5] : [82.6, 82.9, 82.1, 81.8, 81.9, 81.2, 80.7, 80.9, 80.3, 80.0, 79.6, 79.8, 79.1, 78.9, 78.4], days = [56, 52, 49, 45, 42, 38, 35, 31, 28, 24, 21, 16, 12, 6, 0];
   plan.forEach((v, i) => w.push({ d: iso(addDays(t, -days[i])), v }));
   const two = (a, b, c) => [{ d: iso(addDays(t, -56)), v: a }, { d: iso(addDays(t, -28)), v: b }, { d: iso(addDays(t, -2)), v: c }];
-  S = { goal: { mode: 'lose', target: 76 }, w, m: { waist: two(92, 90, 88), chest: two(104, 103.5, 103), hips: two(101, 100, 99), biceps: two(36, 36.5, 37) }, demo: true }; save();
+  S = { goal: { mode: 'lose', target: fem ? 58 : 76 }, w, m: fem ? { waist: two(74, 72, 70), chest: two(92, 91.5, 91), hips: two(100, 98, 96), biceps: two(27, 27, 27.5) } : { waist: two(92, 90, 88), chest: two(104, 103.5, 103), hips: two(101, 100, 99), biceps: two(36, 36.5, 37) }, demo: mark }; save();
 }
+// показ: у клиента с историей посещений вес и замеры уже есть
+try { if (localStorage.getItem(KEY) == null && (visits() || []).length >= 20) demo(false); } catch { }
 
 screen('body', ctx => {
   // каркас один на всю жизнь экрана (полоса и прокрутка привязаны к нему), меняется только содержимое

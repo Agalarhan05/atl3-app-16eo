@@ -4,7 +4,8 @@
 // поэтому кабинет, открытый позже, получает обращения, а телефон — текущее состояние клуба.
 // В боевой версии этот файл заменяется на запросы к серверу клуба, интерфейс pub/sub остаётся.
 //   pub(topic, obj, { retain }) → Promise<boolean>     sub(filter, (obj, topic) => {}) → отписка
-const ROOT = 'atl3/9f4c1e7ab2d85c36/';
+// у проверок на своём компьютере отдельный канал: пробные записи не попадают в кабинет клуба
+const ROOT = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? 'atl3-local/5d1b7c03e9a64f28/' : 'atl3/c27e90b4f1683ad5/';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt'];
 const enc = new TextEncoder(), dec = new TextDecoder();
 

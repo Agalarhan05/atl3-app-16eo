@@ -65,6 +65,7 @@ function opRow(o) {
 /* ───────── пополнение ─────────
    need — сколько не хватает для покупки: подставится ровно эта сумма; then — что сделать, когда деньги пришли */
 export function openTopUp({ to = null, need = 0, then = null, auto = false } = {}) {
+  if (!me()?.phone) return go('profile');      // без номера зачислять некому
   const quick = RULES.topQuick;
   let sum = need ? Math.max(need, RULES.topMin) : quick[1], who = to, phase = 'form', methods = false, email = me()?.email || '', asks = !email, res = null, own = '';
   const inHtml = () => `<div class="sheet-head"><h2 class="t-title2">${esc(who ? `Пополнить: ${who.name}` : 'Пополнить счёт')}</h2>${need ? `<p class="t-call c-2 sh-sub">${T(`Для оплаты не хватает ${rub(need)}`)}</p>` : who ? `<p class="t-call c-2 sh-sub">${T('Деньги сразу будут на счёте близкого')}</p>` : ''}</div>

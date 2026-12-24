@@ -175,7 +175,7 @@ screen('workout', ctx => {
     ctx.last = entry;
   }
   const end = keep => { const res = keep ? mut(s => closeLive(s, s.live)) : (mut(s => { s.live = null; }), null); if (res) finale(res); else { over = true; plan1(0); nav.back(); } };
-  const go1 = i => { draft = null; upd(l => { l.i = i; }); draw(); sc().scrollTop = 0; if (L().rest) reveal(); };
+  const go1 = i => { draft = null; upd(l => { l.i = i; }); draw(); sc().scrollTop = 0; setTimeout(reveal, 60); };
   const addEx = () => choose(e => { const cur = n(); upd(l => { l.items.push({ id: e.id, pl: doseOf(e), sets: [] }); }); if (cur === 0 || full(L().i)) go1(cur); else { draw(); toast('Добавлено в конец'); } });
 
   ctx.acts({
@@ -451,7 +451,7 @@ screen('tp', ctx => {
 function askCode() {
   openSheet({
     detents: ['auto'], render(c) {
-      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Программа от тренера</h3><p class="t-foot c-2">${T('Тренер собирает программу в своём приложении и отправляет ссылку. Откройте её или вставьте сюда.')}</p></div><div class="sheet-body"><label class="tr-inp"><span>Ссылка</span><input data-code autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставьте ссылку"></label><button class="btn btn-y" data-open>Открыть</button><button class="btn btn-quiet" data-tr>Выбрать тренера</button></div>`;
+      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Программа от тренера</h3><p class="t-foot c-2">${T('Тренер составил программу и прислал ссылку? Откройте её или вставьте сюда.')}</p></div><div class="sheet-body"><label class="tr-inp"><span>Ссылка</span><input data-code autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставьте ссылку"></label><button class="btn btn-y" data-open>Открыть</button><button class="btn btn-quiet" data-tr>Выбрать тренера</button></div>`;
       c.el.addEventListener('click', e => { if (e.target.closest('[data-tr]')) { c.close(); go('trainers'); return; } if (!e.target.closest('[data-open]')) return; const code = $('[data-code]', c.el).value; if (!unpackProgram(code)) return toast('Не получилось прочитать. Скопируйте ссылку целиком'); c.close(); nav.push('tp', { code }); });
     },
   });
@@ -461,7 +461,7 @@ function askCode() {
 export function showCoach(e, done) {
   openSheet({
     detents: ['auto'], render(c) {
-      const draw = pts => { const was = trainState().shown?.[e.id]; c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Покажите тренеру</h3><p class="t-foot c-2">${T('Подойдите к тренеру в зале и сделайте один лёгкий подход при нём.')}</p></div><div class="sheet-body"><div class="tr-card">${thumb(e, 'is-l')}<b>${esc(e.name)}</b></div>${pts.length ? `<p class="tr-chk-h">Пусть посмотрит</p><ul class="tr-chk">${pts.map(x => `<li>${icon('check')}<span>${T(x)}</span></li>`).join('')}</ul>` : ''}<button class="btn btn-y" data-shown>${was ? 'Показал ещё раз' : 'Тренер посмотрел'}</button><button class="btn btn-quiet" data-tr>Нужен свой тренер</button>${was ? `<p class="t-foot c-3 tr-was">Смотрел ${esc(dayText(was))}</p>` : ''}</div>`; };
+      const draw = pts => { const was = trainState().shown?.[e.id]; c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Покажите тренеру</h3><p class="t-foot c-2">${T('Подойдите к тренеру в зале и сделайте один лёгкий подход при нём.')}</p></div><div class="sheet-body"><div class="tr-card">${thumb(e, 'is-l')}<b>${esc(e.name)}</b></div>${pts.length ? `<p class="tr-chk-h">Пусть посмотрит</p><ul class="tr-chk">${pts.map(x => `<li>${icon('check')}<span>${T(x)}</span></li>`).join('')}</ul>` : ''}<button class="btn btn-y" data-shown>${was ? 'Показать ещё раз' : 'Тренер посмотрел'}</button><button class="btn btn-quiet" data-tr>Нужен свой тренер</button>${was ? `<p class="t-foot c-3 tr-was">Смотрел ${esc(dayText(was))}</p>` : ''}</div>`; };
       draw([]); import('../data/extext.js').then(({ TEXT }) => { draw((TEXT[e.id]?.e || []).slice(0, 3).map(x => x[1])); c.refresh?.(); }).catch(() => { });
       c.el.addEventListener('click', ev => {
         if (ev.target.closest('[data-shown]')) { mut(s => { s.shown = { ...s.shown, [e.id]: new Date().toISOString() }; }); haptic('success'); c.close(); toast('Отметили. Теперь можно прибавлять', { icon: icon('check') }); done?.(); }

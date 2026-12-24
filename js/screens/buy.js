@@ -510,7 +510,7 @@ function openPay({ mode, t, clubId, period, from, onPaid, acc = false }) {
         </div>
         <div class="group pay-got rise">
           <button class="row has-ic" data-act="receipt"><span class="row-ic">${icon('receipt')}</span><span class="row-main"><span class="row-t">${esc(`Оплачено ${rub(p.amount)}`)}</span><span class="row-s">${esc(`${p.method}, ${when}, № ${p.receipt}`)}</span></span>${icon('right', 'row-ch')}</button>
-          ${!single && m?.guestLeft ? `<button class="row has-ic" data-act="guest"><span class="row-ic">${icon('user-plus')}</span><span class="row-main"><span class="row-t">Позвать друга на тренировку</span><span class="row-s">${esc(`В абонементе ${count(m.guestLeft, 'гостевой визит', 'гостевых визита', 'гостевых визитов')}`)}</span></span>${icon('right', 'row-ch')}</button>` : ''}
+          ${!single && m?.guestLeft ? `<button class="row has-ic" data-act="guest"><span class="row-ic">${icon('user-plus')}</span><span class="row-main"><span class="row-t">${side() === 'women' ? 'Позвать подругу' : 'Позвать друга'} на тренировку</span><span class="row-s">${esc(`В абонементе ${count(m.guestLeft, 'гостевой визит', 'гостевых визита', 'гостевых визитов')}`)}</span></span>${icon('right', 'row-ch')}</button>` : ''}
         </div>
       </div>
       <div class="sheet-foot pay-done-f rise"><button class="btn btn-y" data-act="pass">Открыть пропуск</button><button class="btn btn-line" data-act="done">Готово</button></div>`;
