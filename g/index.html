@@ -69,7 +69,7 @@ function paint() {
   if (st === 'no') { host.innerHTML = `${top}<h1>Хорошо, в другой раз</h1><p class="gp-sub">${T(`${from || 'Друг'} увидит, что вы не сможете прийти.`)}</p><div class="gp-act"><button class="btn btn-line" data-a="ok">Всё-таки приду</button></div>`; }
   else {
     const at = g.c === 'beybulatova' ? 'на Бейбулатова' : `в клуб ${club.short}`;
-    host.innerHTML = `${top}<h1>${T(st === 'ok' ? `Ждём вас ${fmt.day(g.d)}` : `${name ? name + ', ' : ''}${from ? `${from} приглашает` : 'вас приглашают'} на тренировку`)}</h1>
+    host.innerHTML = `${top}<h1>${T(st === 'ok' ? `Ждём вас ${fmt.day(g.d)}` : `${name ? name + ', ' : ''}вас ${from ? `приглашает ${from}` : 'приглашают'} на тренировку`)}</h1>
       <p class="gp-sub">${T(`${when}. Atletica ${at}, ${hall.name.toLowerCase()}. Один визит бесплатно.`)}</p>
       ${st === 'ok' ? `<div class="gp-code"><div class="gp-q">${qr('ATLG:' + g.k)}</div><b>${esc(g.k)}</b><span>${T('Покажите администратору на входе')}</span></div>`
         : `<div class="gp-act"><button class="btn btn-y" data-a="ok">Приду</button><button class="btn btn-quiet" data-a="no">Не смогу</button><p class="hint is-bad" data-err style="text-align:center"></p></div>`}

@@ -33,7 +33,7 @@ export function message(clubId, kindId, on, info = {}) {
   const k = kind(kindId), at = CLUB_AT[clubId] || 'в клубе';
   if (!on) return { title: `${k.back} ${at}`, body: k.backText };
   const u = untilText(info.until);
-  return { title: k.id === 'closed' ? `Клуб ${at} временно закрыт` : `${cap(at)} временно ${k.what}`, body: [k.text, u ? cap(u) + '.' : '', info.note || ''].filter(Boolean).join(' ') };
+  return { title: k.id === 'closed' ? `Клуб ${at} временно закрыт` : `${cap(at)} временно ${k.what}`, body: [k.text, u ? `Срок: ${u}.` : '', info.note || ''].filter(Boolean).join(' ') };
 }
 
 /** Значок перебоя (24×24, линия) */

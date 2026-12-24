@@ -1,7 +1,7 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "077746de3822";
+const VERSION = "f264ff7e2df1";
 const CACHE = 'atl3-app-' + VERSION;
-const CLIPS = 'atl3-ex', CLIP_VERSION = "78afacfcbfe2";
+const CLIPS = 'atl3-ex', CLIP_VERSION = "392472b3c36e";
 const FILES = [
   "index.html",
   "brand/logo-full.svg",

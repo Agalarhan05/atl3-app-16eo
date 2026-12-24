@@ -466,6 +466,8 @@ export function openGuest() {
         wireStrip(ctx.el, d => { date = d; });
       };
       paint();
+      // гость ответил, пока лист открыт: список и остаток обновляются сами
+      let last = store.get().guests.map(guestState); const off = store.sub(() => { const n = store.get().guests.map(guestState), same = n.length !== last.length || n.join() === last.join(); last = n; if (!same) { paint(); ctx.refresh(); } });
       acts(ctx.el, {
         x: () => ctx.close(),
         send: () => made && sendGuest(made),
@@ -485,6 +487,7 @@ export function openGuest() {
         },
         one: b => { const id = b.dataset.id; ctx.close(); setTimeout(() => openGuestCard(id), 200); },
       });
+      return off;
     },
   });
 }

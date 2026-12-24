@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#111110">
-<title>Atletica · Состояние клубов</title>
+<title>Atletica · Кабинет управляющего</title>
 <style>
 @font-face{font-family:"Onest";font-weight:300 900;font-display:swap;src:url(../fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Onest";font-weight:300 900;font-display:swap;src:url(../fonts/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+20BD,U+2122,U+2212}
@@ -139,13 +139,15 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
 .rv-empty{color:var(--t3);font-size:14px;padding:16px;background:var(--p);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:34px}
 .who{margin:0 0 12px}
 .lead a{color:var(--y)}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;max-width:none}.jump a{padding:11px 15px;border-radius:12px;background:var(--p);box-shadow:inset 0 0 0 1px var(--line);color:var(--t1);text-decoration:none;font-weight:600}
+#inbox{margin-bottom:34px}h2{scroll-margin-top:16px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <span class="logo"><svg viewBox="0 0 302.98 223.82"><path fill="#141310" fill-rule="evenodd" d="M272.58 102.49L240.12 126.08L302.98 201.76L277.76 102.13L250.30 0.00L0.00 223.82L272.58 102.49Z"/></svg></span>
-    <div><h1>Состояние клубов</h1><p>Кабинет Atletica · переключили — узнали приложение, посетители и агент</p></div>
+    <div><h1>Кабинет управляющего</h1><p>Замечания, отзывы, перебои и уведомления клубов Atletica</p></div>
     <span class="sp"></span>
     <select id="role" aria-label="Кто вы">
       <option value="">Владелец, маркетолог — все клубы</option>
@@ -156,8 +158,15 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
     <span class="link" id="link"><i></i><span>нет связи</span></span>
   </header>
 
-  <p class="lead" style="margin:0 0 4px"><a href="notify.html"><b>Карта всех уведомлений<span data-n></span></b></a> · <a href="#sch">Сценарии уведомлений</a> · <a href="#rvh">Отзывы о тренерах</a> · <a href="#fbh">Замечания посетителей</a></p>
-  <h2>Перебои</h2>
+  <p class="lead jump"><a href="#fbh">Замечания</a><a href="#rvh">Отзывы о тренерах</a><a href="#out">Перебои</a><a href="#sch">Уведомления</a><a href="notify.html">Карта всех уведомлений<span data-n></span></a></p>
+  <h2 id="fbh">Замечания посетителей</h2>
+  <div class="cols" id="inbox"></div>
+
+  <h2 id="rvh">Отзывы о тренерах</h2>
+  <div class="rv-sum" id="rvSum"></div>
+  <div id="rvList"></div>
+
+  <h2 id="out">Перебои</h2>
   <div class="clubs" id="clubs"></div>
 
   <h2>Объявление посетителям</h2>
@@ -171,18 +180,11 @@ h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
   </section>
 
   <h2 id="sch">Уведомления клиенту: сценарии</h2>
-  <p class="lead">Эти уведомления система отправляет сама, по событию. Кнопка «Отправить сейчас» нужна, чтобы показать, как оно выглядит на телефоне клиента: приходит на экран, остаётся в ленте, по нажатию открывает нужный раздел.</p>
+  <p class="lead">Эти уведомления система отправляет сама, по событию. Кнопкой «Отправить сейчас» можно проверить, как оно выглядит на телефоне клиента: приходит на экран, остаётся в ленте, по нажатию открывает нужный раздел.</p>
   <p class="lead">Здесь главные. <a href="notify.html">Все уведомления по группам: счёт, гости, абонемент, тренер, занятия, клуб, сотрудникам →</a></p>
   <div class="sc-top"><select id="scClub" aria-label="Клуб"><option value="beybulatova">Бейбулатова</option><option value="etazhi">«Этажи»</option><option value="mirkato">«Миркато»</option></select><select id="scSide" aria-label="Зал"><option value="men">мужской зал</option><option value="women">женский зал</option></select><select id="scTr" aria-label="Тренер"></select><span class="devs" id="scDevs"></span></div>
   <div class="sc-grid" id="scGrid"></div>
   <div class="rules" id="scRules"></div>
-
-  <h2 id="rvh">Отзывы о тренерах</h2>
-  <div class="rv-sum" id="rvSum"></div>
-  <div id="rvList"></div>
-
-  <h2 id="fbh">Замечания посетителей</h2>
-  <div class="cols" id="inbox"></div>
 
   <p class="foot">Плакаты с QR-кодами для залов: <a href="../qr/" target="_blank">открыть и распечатать</a> · Приложение: <a href="../" target="_blank">открыть</a></p>
 </div>
@@ -226,8 +228,7 @@ function paint() {
           <input data-note="${k.id}" placeholder="Комментарий посетителям, если нужен" value="${esc(v.note || '')}" maxlength="140"></div>`; }).join('')}
       <div class="fx"><h3>Что происходит прямо сейчас</h3>${m ? `
         <div class="fx-row"><b>Приложение</b><span>Уведомление и строка на главной: <em>«${esc(m.title)}»</em>. ${esc(m.body)}</span></div>
-        <div class="fx-row"><b>Значок</b><span>На иконке приложения у посетителей клуба — метка, пока перебой не снят.</span></div>
-        <div class="fx-row"><b>Агент</b><span>На вопросы в WhatsApp и Instagram отвечает: <em>«${esc(first.agent(CLUB_AT[id]))}»</em></span></div>` : ''}</div>
+        <div class="fx-row"><b>Значок</b><span>На иконке приложения у посетителей клуба — метка, пока перебой не снят.</span></div>` : ''}</div>
     </section>`;
   }).join('');
 }
@@ -245,7 +246,7 @@ $('#clubs').addEventListener('click', e => {
   const tg = e.target.closest('.tg'); if (!tg) return;
   const k = KINDS.find(x => x.id === tg.dataset.kind), was = c[k.id]?.on;
   c[k.id] = was ? { on: false } : { on: true, since: new Date().toISOString(), until: '', note: '' };
-  commit(was ? `${CLUB_NAME[club]}: «${k.back.toLowerCase()}» — посетителям ушло уведомление` : `${CLUB_NAME[club]}: «${k.what}» — приложение, уведомление и агент уже знают`);
+  commit(was ? `${CLUB_NAME[club]}: «${k.back.toLowerCase()}» — посетителям ушло уведомление` : `${CLUB_NAME[club]}: «${k.what}» — посетители увидят это в приложении`);
 });
 $('#clubs').addEventListener('change', e => {
   const inp = e.target.closest('[data-note]'); if (!inp) return;
@@ -283,7 +284,7 @@ $('#inbox').addEventListener('click', e => {
   const art = e.target.closest('[data-fb]'); if (!art) return; const id = art.dataset.fb;
   if (e.target.closest('.fb-ph')) { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${e.target.src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
   const sb = e.target.closest('[data-st]');
-  if (sb) { const inp = $('input', art); answer(id, sb.dataset.st, inp.value.trim() || QUICK[sb.dataset.st]); return; }
+  if (sb) { const inp = $('input', art); const own = inp.value.trim(), old = (fbs[id] || {}).reply || ''; answer(id, sb.dataset.st, own && own !== old && !Object.values(QUICK).includes(own) ? own : QUICK[sb.dataset.st]); return; }
   if (e.target.closest('[data-send]')) answer(id, null, $('input', art).value.trim());
 });
 sub('fb/+', f => {
@@ -322,7 +323,7 @@ function paintSc() {
   const n = Object.keys(devs).length;
   $('#scDevs').textContent = n ? `уйдёт на все телефоны с включёнными уведомлениями: ${n}` : 'открытое приложение получит уведомление сразу; на заблокированный экран — после «Включить уведомления» в приложении';
 }
-function fillTr() { const l = scTrainers(); $('#scTr').innerHTML = l.map(t => `<option value="${esc(t.id)}">${esc(t.name)}${t.role ? ' · ' + esc(String(t.role).toLowerCase().slice(0, 26)) : ''}</option>`).join(''); paintSc(); }
+function fillTr() { const l = scTrainers(); $('#scTr').innerHTML = l.map(t => `<option value="${esc(t.id)}">${esc(t.name)}${t.role ? '' : ''}</option>`).join(''); paintSc(); }
 $('#scClub').addEventListener('change', fillTr); $('#scSide').addEventListener('change', fillTr); $('#scTr').addEventListener('change', paintSc);
 $('#scGrid').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const card = b.closest('.sc'), x = SC.find(s => s.k === card.dataset.k), tr = scTr();
@@ -340,7 +341,7 @@ const AGAIN = { yes: 'продолжит с этим тренером', think: '
 function paintRv() {
   const list = Object.values(rvs).sort((a, b) => String(b.t).localeCompare(String(a.t)));
   $('#rvh').textContent = list.length ? `Отзывы о тренерах · ${list.length}` : 'Отзывы о тренерах';
-  if (!list.length) { $('#rvSum').innerHTML = ''; $('#rvList').innerHTML = '<div class="rv-empty">Отзывов пока нет. Отправьте клиенту сценарий «как прошла тренировка» — оценка появится здесь через пару секунд.</div>'; return; }
+  if (!list.length) { $('#rvSum').innerHTML = ''; $('#rvList').innerHTML = '<div class="rv-empty">Отзывов пока нет. Оценка появится здесь сразу, как клиент поставит её в приложении.</div>'; return; }
   const by = {}; for (const r of list) { const k = r.trainer?.id || r.trainer?.name; (by[k] ||= { name: r.trainer?.name || 'Тренер', club: r.clubName || CLUB_NAME[r.club] || '', a: [] }).a.push(+r.stars || 0); }
   $('#rvSum').innerHTML = Object.values(by).map(t => { const avg = t.a.reduce((x, y) => x + y, 0) / t.a.length, low = t.a.filter(x => x <= 3).length; return `<div class="rv-t ${avg < 4 ? 'is-low' : ''}"><b>${esc(t.name)}</b><span class="who">${esc(t.club)}</span><div class="num">${avg.toFixed(1).replace('.', ',')}<small>${t.a.length} ${t.a.length === 1 ? 'оценка' : t.a.length < 5 ? 'оценки' : 'оценок'}${low ? ` · ниже 4: ${low}` : ''}</small></div><div class="bar">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(avg) ? 'on' : ''}"></i>`).join('')}</div></div>`; }).join('');
   $('#rvList').innerHTML = '<div class="rv-list">' + list.slice(0, 12).map(r => `<article class="rv ${r.stars <= 3 ? 'is-low' : ''}"><div class="rv-h"><b>${esc(r.trainer?.name || 'Тренер')}</b><span class="st">${stars(Math.max(0, Math.min(5, +r.stars || 0)))}</span>${r.n === 3 ? '<span class="who">после 3-й тренировки</span>' : ''}<time>${esc(new Date(r.t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</time><button type="button" data-rvdel="${esc(r.id)}" title="Убрать из списка" style="color:var(--t3);padding:0 4px">✕</button></div>

@@ -28,7 +28,7 @@ screen('account', ctx => {
   let first = true;
   const paint = () => {
     const list = account(), b = balance(), d = due(), sc = ctx.el.querySelector('.scroll'), keep = sc ? sc.scrollTop : 0;
-    const days = []; for (const o of list) { const k = iso(o.t); let g = days.find(x => x.k === k); if (!g) days.push(g = { k, t: o.t, list: [] }); g.list.push(o); }
+    const days = []; for (const o of list) { const k = iso(o.t).slice(0, 7); let g = days.find(x => x.k === k); if (!g) days.push(g = { k, t: o.t, list: [] }); g.list.push(o); }
     const waiting = list.filter(o => o.status === 'wait'), held = -list.filter(o => o.status === 'asked').reduce((a, o) => a + o.amount, 0);
     ctx.el.innerHTML = page({
       title: 'Счёт', large: false,
@@ -38,7 +38,7 @@ screen('account', ctx => {
         <div class="sec ac-acts"><button class="btn btn-y" data-act="top">Пополнить</button><button class="btn" data-act="kin">Близкому</button></div>
         ${waiting.length ? `<section class="sec"><button class="ac-wait tap" data-act="check"><i class="ac-spin"></i><span><b>${T(`Ждём ответ банка: ${rub(waiting.reduce((a, o) => a + o.amount, 0))}`)}</b><span>${T('Если деньги списались, они придут сами. Платить второй раз не нужно')}</span></span><em>Проверить</em></button></section>` : ''}
         ${d ? `<section class="sec"><button class="ac-due tap" data-act="due"><span><b>${T(`Доплата за абонемент: ${rub(d.left)}`)}</b><span>${T(`до ${fmt.day(d.by)}`)}</span></span><em>Внести</em></button></section>` : ''}
-        ${days.length ? days.map(g => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(dayWord(g.t))}</h2></div>${group(g.list.map(opRow))}</section>`).join('')
+        ${days.length ? days.map(g => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(cap(fmt.month(g.t)))}</h2></div>${group(g.list.map(opRow))}</section>`).join('')
           : `<section class="sec ac-none"><p class="t-call c-2">${T('Здесь будет каждое пополнение и каждая покупка: где, когда и на сколько')}</p></section>`}
       </div>`,
     });
@@ -58,7 +58,7 @@ screen('account', ctx => {
 function opRow(o) {
   const st = o.disputed ? 'проверяем' : STATE[o.status] || '', dim = o.status === 'wait' || o.status === 'fail';
   return `<button class="row has-ic ac-op ${dim ? 'is-dim' : ''}" type="button" data-act="op" data-id="${o.id}"><span class="row-ic">${icon(o.to ? 'heart' : OP_IC[o.kind])}</span>
-    <span class="row-main"><span class="row-t">${esc(o.title)}</span><span class="row-s">${esc([st || fmt.time(o.t), String(o.sub || '').replace(/^На /, 'на ')].filter(Boolean).join(', '))}</span></span>
+    <span class="row-main"><span class="row-t">${esc(o.title)}</span><span class="row-s">${esc([st || `${dayWord(o.t)}, ${fmt.time(o.t)}`, String(o.sub || '').replace(/^На /, 'на ')].filter(Boolean).join(', '))}</span></span>
     <span class="row-v tnum ${o.amount > 0 && !dim && !o.to ? 'is-in' : ''}">${o.to ? rub(o.amount) : signed(o.amount)}</span></button>`;
 }
 

@@ -184,7 +184,7 @@ export const programsFor = sd => PROGRAMS.filter(p => !p.side || p.side === sd).
 export const totalOf = p => p.weeks * p.perWeek;
 /** Анимация: на женской стороне — женская фигура в закрытой одежде, на мужской — мужская */
 /* второй ракурс (<id>-2.mp4): включить, когда в img/ex лежат все ролики -2, и поднять SAVE_MB в train.js до 12 */
-export const VIEW2 = false;
+export const VIEW2 = true;
 export const media = (id, sd = 'men') => { const b = `img/ex/${sd === 'women' ? 'f' : 'm'}/${id}`; return { v: `${b}.mp4`, v2: VIEW2 ? `${b}-2.mp4` : '', p: `${b}.webp` }; };
 
 /** План подхода: «3×8–12», «3×30 сек», «7 мин» → { sets, lo, hi, unit: 'rep' | 'sec' } (минуты — в секундах) */
