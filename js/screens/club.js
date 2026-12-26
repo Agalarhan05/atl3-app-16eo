@@ -3,10 +3,10 @@
 // Открывается поверх: с «Сегодня», из шапки «Записи», из профиля. В первой версии, где запись закрыта, это вкладка дока (тогда экран — корень, без «назад»).
 // Адрес go('club') — этот экран; go('club:mirkato') — страница клуба на карте (оба объявлены в clubs.js).
 import { screen, nav } from '../core/nav.js';
-import { esc, fmt, typo, rub, plural } from '../core/dom.js';
-import { icon, photo, row, group } from '../core/ui.js';
+import { esc, fmt, typo, rub, plural, cap } from '../core/dom.js';
+import { icon, photo, row, group, page } from '../core/ui.js';
 import { actionSheet } from '../core/sheet.js';
-import { store, side, myClub, clubs, membership, access, hallStatus, statusLine, loadToday, loadWord, now, untilWord, nextBooking, upcoming, clubHero, trainersFor, hasClasses, classesOn, unread, balance } from '../data/model.js';
+import { store, side, myClub, clubs, membership, access, hallStatus, statusLine, loadToday, loadWord, now, untilWord, nextBooking, upcoming, clubHero, trainersFor, hasClasses, classesOn, club, unread, balance } from '../data/model.js';
 import { go } from './routes.js';
 import { outageLine } from './status.js';
 import { accountLine } from './account.js';
@@ -38,6 +38,7 @@ function rows(m, c, sd) {
     if (hasClasses(sd)) { const c1 = nextClass(sd); main.push(row({ title: 'Групповые занятия', value: c1 ? `${fmt.rel(c1.date)} в ${c1.time}` : '', act: 'classes', chev: true })); }
     const nb = nextBooking(); if (nb) main.push(row({ title: 'Мои записи', value: upcoming().length > 1 ? String(upcoming().length) : `${fmt.rel(nb.date)} в ${nb.time}`, act: 'bookings', chev: true }));
   }
+  else if (has('timetable') && hasClasses(sd)) { const c1 = nextClass(sd); main.push(row({ title: 'Групповые занятия', value: c1 ? `${fmt.rel(c1.date)} в ${c1.time}` : '', act: 'timetable', chev: true })); }
   main.push(row({ title: 'Клубы на карте', value: String(clubs().length), act: 'clubs', chev: true }));
   if (has('membership') && m) own.push(row({ title: 'Абонемент', value: memWord(m), act: 'mem', chev: true }));
   if (has('account') && (m || balance())) own.push(row({ title: 'Счёт', value: rub(balance()), act: 'account', chev: true }));
@@ -89,7 +90,7 @@ screen('club', ctx => {
   const off = store.sub(() => { if (shown) paint(); else dirty = true; });
   const tick = setInterval(() => { if (shown && document.visibilityState === 'visible') paint(); }, 60000);
   ctx.acts({
-    club: () => go('club:' + myClub().id), clubs: () => go('clubs'), classes: () => go('book:classes'), bookings: () => go('bookings'), trainers: () => go('book:trainers'),
+    club: () => go('club:' + myClub().id), clubs: () => go('clubs'), classes: () => go('book:classes'), timetable: () => go('timetable'), bookings: () => go('bookings'), trainers: () => go('book:trainers'),
     mem: () => nav.push('membership'), buy: () => go('buy'), account: () => go('account'), due: () => go('due'), talk: () => openTalk(),
     feedbacks: () => go('feedbacks'), notes: () => go('notes'), news: b => go('news:' + b.dataset.id), outage: () => go('outage'),
   });
@@ -98,4 +99,10 @@ screen('club', ctx => {
     hide() { shown = false; },
     destroy() { off(); clearInterval(tick); },
   };
+});
+
+/* ───────── расписание занятий без записи: только смотреть. Нужно там, где запись закрыта (первая версия) ───────── */
+screen('timetable', ctx => {
+  const sd = side(), days = Array.from({ length: 7 }, (_, i) => new Date(now().getTime() + i * 864e5)).map(d => ({ d, xs: classesOn(d, { sd }).filter(x => !x.past) })).filter(x => x.xs.length);
+  ctx.el.innerHTML = page({ title: 'Расписание', body: days.length ? days.map(({ d, xs }) => `<section class="sec"><div class="sec-h"><h2 class="t-head">${T(cap(fmt.rel(d)))}</h2></div>${group(xs.map(x => row({ title: x.title, sub: [x.trainer, club(x.clubId).short].filter(Boolean).join(', '), value: x.time })))}</section>`).join('') : `<p class="sec t-body c-2">${T('На этой неделе занятий нет')}</p>` });
 });

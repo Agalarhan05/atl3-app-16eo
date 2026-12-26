@@ -202,11 +202,13 @@ export const recents = () => S.recent;
 export function streak() { let n = 0, d = now(); if (!(S.days[dayKey(d)]?.items || []).length) d = addDays(d, -1); while ((S.days[dayKey(d)]?.items || []).length) { n++; d = addDays(d, -1); } return n; }
 /** Итоги за n дней: ряд по дням, среднее по дням с записями, сколько дней в норме */
 export function stats(n = 7) {
-  const days = Array.from({ length: n }, (_, i) => dayOf(addDays(now(), i - n + 1))), logged = days.filter(d => d.items.length), m = logged.length || 1;
-  const avg = k => r0(logged.reduce((a, d) => a + d.eaten[k], 0) / m);
+  const days = Array.from({ length: n }, (_, i) => dayOf(addDays(now(), i - n + 1))), logged = days.filter(d => d.items.length), full = logged.filter(d => !d.today), base = full.length ? full : logged, m = base.length || 1;      // сегодняшний день ещё не кончился и среднее не занижает; тренер видит то же число
+  const avg = k => r0(base.reduce((a, d) => a + d.eaten[k], 0) / m);
   return { days, logged: logged.length, avg: { kcal: avg('kcal'), p: avg('p'), f: avg('f'), c: avg('c') }, ok: logged.filter(d => d.status === 'ok').length, over: logged.filter(d => d.status === 'over').length, target: S.plan || null };
 }
 /** Последний вес: из «Тела» (там человек взвешивается), иначе из анкеты */
+/** Цель по весу одна: если она поставлена в «Теле», питание берёт её оттуда */
+const bodyGoal = () => { try { return +(JSON.parse(localStorage.getItem('atletica3.body') || 'null') || {}).goal?.target || null; } catch { return null; } };
 export function lastWeight() { try { const w = (JSON.parse(localStorage.getItem('atletica3.body') || 'null') || {}).w || []; const x = [...w].sort((a, b) => a.d.localeCompare(b.d)).pop(); if (x && +x.v) return { v: +x.v, d: x.d, body: true }; } catch { } return S.profile ? { v: +S.profile.weight, d: (S.profile.at || '').slice(0, 10), body: false } : null; }
 /** Прогноз по цели от последнего взвешивания: { weight, target, left, weeks, eta, reached } или null (цель «держать», цели нет) */
 export function forecast() {
@@ -358,7 +360,7 @@ export async function foodDemo(force = false) {
   if (!force && (S.profile || S.demo === 'off')) return;
   const base = await foodsDb(), by = id => base.find(x => x.id === id), u = me() || {}, f = side() === 'women';
   const lw = lastWeight(), w0 = lw && lw.body ? Math.round(lw.v * 10) / 10 : (f ? 64 : 84);                 // вес — тот же, что в «Теле»: одна цифра на всех экранах
-  const profile = { goal: 'lose', sex: f ? 'f' : 'm', born: f ? '1996-04-12' : '1993-09-03', height: f ? 165 : 180, weight: w0, target: Math.round(w0 - (f ? 5 : 6)), pace: .5, work: 'sit', trainings: clubTrainings() || 3 };
+  const profile = { goal: 'lose', sex: f ? 'f' : 'm', born: f ? '1996-04-12' : '1993-09-03', height: f ? 165 : 180, weight: w0, target: bodyGoal() || Math.round(w0 - (f ? 5 : 6)), pace: .5, work: 'sit', trainings: clubTrainings() || 3 };
   const s = fresh(); s.profile = { ...profile, at: now().toISOString() }; s.plan = calcPlan(profile); s.demo = true; s.cid = 'demo'; s.premium.trialStart = addDays(now(), -2).toISOString();
   const m = await import('./foods.js'), menu = m.DEMO_DAYS || [];
   for (let back = 8; back >= 0; back--) {
@@ -369,8 +371,8 @@ export async function foodDemo(force = false) {
     }
     if (s.days[k]) {
       s.days[k].water = back === 0 ? 750 : 1500 + ((back * 250) % 750);
-      if (back > 0) {                                                       // прошлые дни подгоняем к норме дня: шесть в норме, один с перебором, один недобор
-        const want = (s.plan.kcal + (s.opts.burn ? burnedFor(k, profile.weight) : 0)) * [1, 1.01, .97, 1.15, 1.02, .96, .8, 1.03, .99][back], got = s.days[k].items.reduce((a, x) => a + x.kcal, 0), f = got ? want / got : 1;
+      {                                                                     // дни подгоняем к норме: шесть в норме, один с перебором, один недобор; сегодня к вечеру остаётся запас
+        const want = (s.plan.kcal + (s.opts.burn ? burnedFor(k, profile.weight) : 0)) * [1, 1.01, .97, 1.15, 1.02, .96, .8, 1.03, .99][back] * (back ? 1 : .93), got = back ? s.days[k].items.reduce((a, x) => a + x.kcal, 0) : day.reduce((a, [, , id, g]) => a + (by(id) ? fromBase(by(id), g).kcal : 0), 0), f = got ? want / got : 1;
         s.days[k].items = s.days[k].items.map(x => { const grams = Math.max(5, Math.round(x.grams * f / 5) * 5), part = { ...x.parts[0], grams }; return { ...x, grams, ...totalOf([part]), parts: [part] }; });
       }
     }

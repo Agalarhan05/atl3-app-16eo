@@ -8,7 +8,7 @@
 .ai-state{display:flex;align-items:center;gap:7px;margin-top:2px;font-weight:500;font-size:13px;color:var(--t2)}
 .ai-state .dot{width:7px;height:7px}
 .ai-state.is-typing .dot{animation:live 1s ease-in-out infinite}
-.ai-hb{width:42px;height:42px;color:var(--t2)}
+.ai-hb{width:44px;height:44px;color:var(--t2)}
 .ai-hb svg{width:22px;height:22px}
 .ai-hb[hidden]{display:none}
 .ai-body{padding-top:18px;padding-bottom:16px}
@@ -21,7 +21,6 @@ html[data-side] .ai-me{background:var(--ink);color:#F6F3EC}
 .ai-a{display:flex;flex-direction:column;gap:12px}
 .ai-text{font-weight:480;font-size:17px;line-height:1.42;letter-spacing:-.008em;text-wrap:pretty;-webkit-user-select:text;user-select:text}
 .ai-say{font-weight:620;font-size:25px;line-height:1.18;letter-spacing:-.028em;text-wrap:pretty}
-.ai-say span{color:var(--t3)}
 .ai-acts{display:flex;flex-wrap:wrap;gap:8px}
 .ai-act{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-m);background:var(--s2);color:var(--t1);font-weight:580;font-size:15px;letter-spacing:-.01em;transition:transform .2s var(--e-out),background .15s}
 html[data-side] .ai-act{background:var(--s3)}

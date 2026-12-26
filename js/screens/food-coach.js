@@ -21,7 +21,7 @@ export function openShare() {
     render(c) {
       const prep = () => { url = ''; diaryLink({ weight }).then(u => { url = u; }).catch(() => { }); };   // ссылка готовится заранее: системное «Поделиться» открывается только прямо из касания
       c.el.innerHTML = `<div class="sheet-head"><h3 class="t-title2">${T('Показать тренеру')}</h3><p class="t-call c-2 fc-sub">${T('Он увидит ваше питание за две недели и поставит норму')}</p></div>
-        <div class="sheet-body">${list.length ? `<div class="fc-faces" data-scroll>${list.map(t => `<button class="${t.id === tid ? 'is-on' : ''}" data-act="who" data-id="${esc(t.id)}"><span>${photo(t.photo, t.name, '', false)}</span><b>${esc(t.name)}</b></button>`).join('')}</div>` : ''}
+        <div class="sheet-body">${list.length ? `<div class="fc-faces" data-scroll>${list.map(t => `<button class="${t.id === tid ? 'is-on' : ''}" data-act="who" data-id="${esc(t.id)}"><span>${photo(t.photo, t.name, '', false)}</span><b>${esc(t.name)}</b>${list.filter(x => x.name === t.name).length > 1 ? `<em>${esc((t.role || '').replace('Персональный тренер', 'Тренер'))}</em>` : ''}</button>`).join('')}</div>` : ''}
           <div class="group"><div class="row"><span class="row-main"><span class="row-t">Показать вес</span></span><button class="sw" role="switch" aria-checked="${weight}" data-act="weight" aria-label="Показать вес"></button></div></div></div>
         <div class="sheet-foot"><button class="btn btn-y" data-act="send">${icon('share')}Отправить ссылку</button></div>`;
       prep();

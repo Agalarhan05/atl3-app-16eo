@@ -42,7 +42,7 @@ const seatsText = c => (c.left <= 0 ? 'мест нет' : c.left <= 5 ? count(c.
 const expShort = t => (t.experience || '').replace(/^Стаж\s*/i, 'стаж ');
 const hallName = (clubId, hallId) => (hallById(hallId)?.name || '').toLowerCase();
 const freeLine = () => (String(DATA.SCHEDULE_NOTE || '').match(/Бесплатно[^.]*\./) || [''])[0];
-const waitLong = n => `вы ${n}-й в\u00A0очереди`;
+const waitLong = n => `вы\u00A0${n}\u2060-\u2060й в\u00A0очереди`;
 const classesSide = () => side() === 'women' && hasClasses();
 const clubsWithClasses = () => clubs().filter(c => DATA.SCHEDULE.some(x => x.clubId === c.id && hallById(x.hallId)?.kind === side()));
 const trainerClubs = () => { const mine = myClub().id; return clubs().filter(c => trainersFor(c.id).length).sort((a, b) => (b.id === mine) - (a.id === mine)); };
@@ -62,7 +62,7 @@ function stateOf(c) {
 }
 /** Действие в строке: круглая кнопка. Что с занятием, сказано словами рядом с названием */
 function ctaOf(c) {
-  if (c.past) return '';
+  if (c.past) return '<span class="bk-gone">Прошло</span>';
   const st = stateOf(c);
   const b = (cls, ic, label) => `<button class="bk-cta ${cls}" data-act="cl" data-key="${esc(c.key)}" aria-label="${esc(`${label}: ${c.title}, ${c.time}`)}">${cls.includes('is-text') ? `<span>${ic}</span>` : icon(ic)}</button>`;
   if (st.s === 'booked') return b('is-mine', 'check', 'Вы записаны, изменить');
@@ -71,7 +71,7 @@ function ctaOf(c) {
   if (st.s === 'full') return b('is-wait is-text', 'В очередь', 'Встать в очередь');
   return b('', 'plus', 'Записаться');
 }
-const stateText = c => { const st = stateOf(c); return c.past ? '' : st.s === 'booked' ? 'вы записаны' : st.s === 'waiting' ? (st.n ? `вы ${st.n}-й в\u00A0очереди` : 'встаём в очередь') : st.s === 'queued' ? 'ждёт сети' : seatsText(c); };
+const stateText = c => { const st = stateOf(c); return c.past ? '' : st.s === 'booked' ? 'вы записаны' : st.s === 'waiting' ? (st.n ? waitLong(st.n) : 'встаём в очередь') : st.s === 'queued' ? 'ждёт сети' : seatsText(c); };
 /** Фигура вида занятия на мягком градиенте. Фон картинки убирает смешивание */
 export const classFig = title => { const l = classLook(title); return `<span class="cx-fig is-${l.mood} f-${l.fig}"><img src="img/ex/f/${l.fig}.webp" alt="" width="480" height="480" decoding="async" draggable="false"></span>`; };
 /** Лицо тренера вместо фигуры: у тренировки один на один */
@@ -82,7 +82,7 @@ function classRow(c, { showClub = true, when = '' } = {}) {
   return `<article class="bk-cl ${c.past ? 'is-past' : ''}" data-row="${esc(c.key)}">
     <button class="bk-cl-open" data-act="cinfo" data-key="${esc(c.key)}" aria-label="${esc(`${c.title}, ${c.time}. Подробнее`)}">
       ${classFig(c.title)}
-      <span class="bk-cl-main"><b class="bk-cl-time">${esc(c.time)}</b><b>${esc(c.title)}</b><span>${esc([when ? cap(when) : c.trainer, showClub && !when ? club(c.clubId).short : ''].filter(Boolean).join(', '))}${st && st !== 'вы записаны' ? `<em>${when || c.trainer || showClub ? ', ' : ''}${esc(st)}</em>` : ''}</span></span>
+      <span class="bk-cl-main"><b class="bk-cl-time">${esc(c.time)}</b><b>${esc(c.title)}</b><span>${esc([when ? cap(when) : c.trainer, showClub && !when ? club(c.clubId).short : ''].filter(Boolean).join(', '))}${st && st !== 'вы записаны' ? `${when || c.trainer || showClub ? ', ' : ''}<em>${esc(st)}</em>` : ''}</span></span>
     </button>
     ${ctaOf(c)}
   </article>`;
@@ -124,10 +124,10 @@ function say(text, { icon: ic = '', ms = 2800 } = {}) {
   sayT = setTimeout(() => { t.classList.remove('is-on'); setTimeout(() => t.remove(), 300); if (sayEl === t) sayEl = null; }, ms);
 }
 let undoEl = null, undoT = 0;
-function undoToast(text, onUndo) {
+function undoToast(text, onUndo, label = 'Вернуть') {
   if (undoEl) undoEl.remove(); if (sayEl) { sayEl.remove(); sayEl = null; }
   clearTimeout(undoT);
-  const t = make(`<div class="toast bk-toast bk-undo" role="status">${icon('check')}<span>${esc(text)}</span><button type="button">Вернуть</button></div>`);
+  const t = make(`<div class="toast bk-toast bk-undo" role="status">${icon('check')}<span>${esc(text)}</span><button type="button">${label}</button></div>`);
   undoEl = t; document.getElementById('overlays').appendChild(t);
   requestAnimationFrame(() => t.classList.add('is-on'));
   const kill = () => { t.classList.remove('is-on'); setTimeout(() => t.remove(), 300); if (undoEl === t) undoEl = null; };
@@ -195,13 +195,14 @@ async function tapClass(c) {
   }
   await doBook(c);
 }
-async function doBook(c) {
+async function doBook(c, tell = true) {
   const full = c.left <= 0;
   pend.set(c.key, full ? 'wait' : 'book'); store.set(() => { });
   haptic(full ? 'medium' : 'success');
   const r = await backend.bookClass(c);
   pend.delete(c.key); store.set(() => { });
   if (r?.wait) haptic('success');
+  if (r?.ok && tell) undoToast(`${r.wait ? 'Вы в очереди' : 'Записали вас'}\n${c.title}, ${c.date === today() ? 'сегодня' : WDS[new Date(c.date + 'T12:00:00').getDay()]}\u00A0${c.time}`, () => { const mine = store.get().bookings.find(b => b.id === c.key); if (mine) cancelBooking(mine); }, 'Отменить');
   return r;
 }
 /* ───────── карточка занятия: что это, для кого, тренер, места, запись ───────── */
@@ -282,7 +283,7 @@ export function openClass(c0, { onTrainer = null } = {}) {
 addEventListener('online', async () => {
   if (!queued.size) return;
   const list = [...queued.values()]; queued.clear();
-  let last = null; for (const c of list) { last = c; await doBook(c); }
+  let last = null; for (const c of list) { last = c; await doBook(c, false); }
   if (last) say(list.length > 1 ? `Сеть появилась. Записали вас на ${count(list.length, 'занятие', 'занятия', 'занятий')}` : `Сеть появилась. Записали: ${last.title.toLowerCase()}, ${last.time}`, { icon: icon('check'), ms: 3200 });
 });
 
@@ -348,16 +349,23 @@ screen('book', ctx => {
 
   /** Ближайшая запись — одна карточка с фигурой. Записей нет — ничего не говорим */
   function hero() {
-    const b = upcoming().filter(b => pend.get(b.id) !== 'cancel')[0]; if (!b) return '';
+    const b = view.seg === 'classes' && upcoming().filter(b => pend.get(b.id) !== 'cancel')[0]; if (!b) return '';
+    if (b.kind !== 'pt' && b.date === view.day && (view.club === 'all' || view.club === b.clubId)) return '';      // оно уже видно в списке этого дня
     const day = b.kind === 'pt' ? [trainer(b.trainerId)?.name || b.trainer, 'ждёт подтверждения'].filter(Boolean).join(', ') : [club(b.clubId).short, b.wait ? waitLong(b.wait) : ''].filter(Boolean).join(', ');
     return `<button class="bk-next tap is-${b.kind === 'pt' ? 'face' : classLook(b.title).mood}" data-act="bookings"><span class="bk-next-t"><b>${esc(b.kind === 'pt' ? 'Тренировка с тренером' : b.title)}</b><span class="bk-next-w">${esc(`${dayWord(b.date)}, ${b.time}`)}</span><span>${esc(day)}</span></span>${b.kind === 'pt' ? faceFig(trainer(b.trainerId)) : classFig(b.title)}</button>`;
   }
 
-  function paintHero() { const h = $('[data-hero]', ctx.el); if (h) h.innerHTML = hero(); const n = upcoming().filter(b => pend.get(b.id) !== 'cancel').length, i = $('.bk-n', ctx.el); if (i) { i.textContent = n || ''; i.hidden = !n; } }
+  /** Карточка появляется и уходит над полосой дней, а полоса остаётся под пальцем: разницу забирает прокрутка */
+  function paintHero(keep) {
+    const h = $('[data-hero]', ctx.el), sc = $('.scroll', ctx.el);
+    if (h) { const was = h.offsetHeight, y = sc.scrollTop; h.innerHTML = hero(); const d = h.offsetHeight - was; if (d && (keep || y > 0) && view.seg === 'classes') sc.scrollTop = Math.max(0, y + d); }
+    const n = upcoming().filter(b => pend.get(b.id) !== 'cancel').length, i = $('.bk-n', ctx.el); if (i) { i.textContent = n || ''; i.hidden = !n; } }
 
+  const clubLine = () => clubSel(view.club === 'all' ? 'Все клубы' : club(view.club).short, 'club', true);
   function classesPanel() {
     const mine = new Set(store.get().bookings.filter(b => pend.get(b.id) !== 'cancel').map(b => b.date));
-    return `<div class="bk-stick" data-stick>
+    return `${clubsWithClasses().length > 1 ? `<div class="bk-pickc" data-clubsel>${clubLine()}</div>` : ''}
+      <div class="bk-stick" data-stick>
         <div class="bk-days" data-scroll data-days>${dayCells(days(), view.day, { has: d => clsOn(d).length > 0, dot: d => mine.has(d) })}</div>
       </div>
       <div data-list></div>`;
@@ -366,14 +374,12 @@ screen('book', ctx => {
   const nextBtn = nx => (nx ? `<button class="btn btn-y" data-act="jump" data-d="${nx.d}">${esc(`Показать ${fmt.day(nx.d)}`)}</button>` : '');
   function listHTML() {
     const d = view.day, xs = clsOn(d), past = xs.filter(c => c.past), rest = xs.filter(c => !c.past), opt = { showClub: view.club === 'all' }; byKey = new Map(xs.map(c => [c.key, c]));
-    const cs = clubsWithClasses();
-    return `<div class="sec bk-listw">
-      ${cs.length > 1 ? clubSel(view.club === 'all' ? 'Все клубы' : club(view.club).short, 'club') : ''}
-      ${rest.length ? `<div class="bk-cls">${rest.map(c => classRow(c, opt)).join('')}</div>`
+    const show = view.pastOpen ? xs : rest, all = show.length ? `<div class="bk-cls">${show.map(c => classRow(c, opt)).join('')}</div>` : '';
+    return `<div class="sec bk-listw">${all}
+      ${rest.length ? ''
         : `<div class="bk-empty">${classFig(past.length ? 'стретчинг' : 'баланс')}<b>${past.length && d === today() ? 'Сегодня занятий больше нет' : 'В этот день занятий нет'}</b>${nextBtn(nextWithClasses(addDays(d, 1)))}</div>`}
       <div class="bk-end">
-        ${past.length && !view.pastOpen ? '<button class="tap" data-act="past">Показать прошедшие</button>' : ''}
-        ${view.pastOpen && past.length ? `<div class="bk-cls">${past.map(c => classRow(c, opt)).join('')}</div>` : ''}
+        ${past.length ? `<button class="tap" data-act="past">${view.pastOpen ? 'Скрыть прошедшие' : 'Показать прошедшие'}</button>` : ''}
         ${DATA.SCHEDULE_NOTE ? '<button class="tap" data-act="about">Как устроено расписание</button>' : ''}
       </div></div>`;
   }
@@ -411,14 +417,18 @@ screen('book', ctx => {
     const sc = $('.scroll', ctx.el);
     sc.addEventListener('scroll', () => { const s = $('[data-stick]', ctx.el); if (s) s.classList.toggle('is-stuck', s.getBoundingClientRect().top <= ($('.tr-hd', ctx.el)?.getBoundingClientRect().bottom || 0) + 8 && sc.scrollTop > 6); }, { passive: true });
   }
+  /** Список с начала: первая карточка сразу под полосой дней */
+  function toList() {
+    const sc = $('.scroll', ctx.el), stick = $('[data-stick]', ctx.el); if (!stick) return;
+    const top = $('[data-list]', ctx.el).offsetTop - stick.offsetHeight - $('.tr-hd', ctx.el).offsetHeight + 10;
+    if (sc.scrollTop > top) sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
   function selectDay(d, { scrollTo } = {}) {
     UI.day = d; view.pastOpen = false; saveUI(); haptic('select'); painted.day = d;
     $$('.bk-day', ctx.el).forEach(b => b.classList.toggle('is-on', b.dataset.d === d));
     centerDay($('[data-days]', ctx.el), false, mref);
-    paintList(true);
-    const sc = $('.scroll', ctx.el), stick = $('[data-stick]', ctx.el);
-    const top = stick ? $('[data-list]', ctx.el).offsetTop - stick.offsetHeight - $('.tr-hd', ctx.el).offsetHeight + 10 : 0;
-    if (stick && sc.scrollTop > top) sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    paintList(true); paintHero(true);
+    const sc = $('.scroll', ctx.el); toList();
     if (scrollTo) requestAnimationFrame(() => { const r = $(`[data-row="${CSS.escape(scrollTo)}"]`, ctx.el); if (r) { const y = r.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 200; sc.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); r.classList.add('is-flash'); setTimeout(() => r.classList.remove('is-flash'), 1400); } });
   }
 
@@ -442,13 +452,13 @@ screen('book', ctx => {
     hub: () => go('club'),
     day: b => { if (b.classList.contains('is-on')) return; selectDay(b.dataset.d); },
     jump: b => { if (UI.seg !== 'classes' && segCtl) { UI.seg = 'classes'; segCtl.set('classes'); paintPanel(); } $$('.bk-day', ctx.el).length && selectDay(b.dataset.d, { scrollTo: b.dataset.key }); },
-    club: async () => { const id = await pickClub([{ id: 'all', short: 'Все клубы' }, ...clubsWithClasses()], view.club); if (!id) return; UI.club = id; saveUI(); paintDots(); paintList(true); },
+    club: async () => { const id = await pickClub([{ id: 'all', short: 'Все клубы' }, ...clubsWithClasses()], view.club); if (!id) return; UI.club = id; saveUI(); $('[data-clubsel]', ctx.el).innerHTML = clubLine(); paintDots(); paintList(true); paintHero(true); },
     tclub: async () => { const id = await pickClub(trainerClubs(), view.tclub); if (!id) return; UI.tclub = id; saveUI(); paintPanel(true); },
     about: async () => { const guest = !classesFree(); if (await actionSheet({ title: 'Как устроено расписание', note: esc(typo(DATA.SCHEDULE_NOTE)), items: guest ? [{ id: 'buy', title: 'Выбрать абонемент', icon: 'ticket' }] : [], cancel: 'Понятно' }) === 'buy') go('buy'); },
     cl: b => tapClass(byKey.get(b.dataset.key)),
     cinfo: b => { haptic('select'); openClass(byKey.get(b.dataset.key)); },
     trainer: openTrainer,
-    past: () => { view.pastOpen = true; haptic('select'); paintList(); },
+    past: () => { view.pastOpen = !view.pastOpen; haptic('select'); paintList(true); toList(); },
   });
   return {
     show() { shown = true; segCtl?.relayout(); if (!sync() && dirty) update(); dirty = false; },
@@ -519,6 +529,8 @@ screen('trainer', ctx => {
   ctx.el.innerHTML = page({ title: '', body, cls: 'tr-pg', foot: awayTill(t) ? `<p class="t-call c-2 tr-away">${esc(awayText(t))}${awayTill(t) > '9000' ? '' : '. Записаться можно на дни после возвращения'}</p>` : `<button class="btn btn-y" data-act="pt">Записаться на тренировку</button>` });
   ctx.el.classList.add('has-foot');
   ctx.title(t.name); chrome(ctx);
+  // портрет ушёл вверх, имя подходит под кнопку «назад»: полоса становится сплошной раньше, чем они встретятся
+  ctx.scroller()?.addEventListener('scroll', e => { const ph = $('.tr-ph', ctx.el); ctx.el.classList.toggle('is-past', ph.offsetTop + ph.offsetHeight - e.target.scrollTop < $('.bar', ctx.el).offsetHeight + 24); }, { passive: true });
   const off = store.sub(() => { $('[data-mine]', ctx.el).innerHTML = mineBlock(); $('[data-slots]', ctx.el).innerHTML = slotsBlock(); byKey = new Map(); $('[data-group]', ctx.el).innerHTML = groupBlock(); });
   ctx.acts({
     pt: () => openPT(t),

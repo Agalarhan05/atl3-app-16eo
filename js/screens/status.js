@@ -122,7 +122,7 @@ async function subscribe() {
   await pub('push/' + dev, { dev, sub: s.toJSON(), club: myClub().id, side: side(), usual, set: { push, remind, pass, work, review, motive, news, quiet, weekMax }, t: Date.now() }, { retain: true });
 }
 export async function enablePush() {
-  if (!canPush()) { toast('Добавьте приложение на экран «Домой» — тогда уведомления будут приходить'); return false; }
+  if (!canPush()) { toast('Добавьте приложение на экран «Домой», тогда уведомления будут приходить'); return false; }
   let p = 'denied'; try { p = await Notification.requestPermission(); } catch { }
   if (p !== 'granted') { toast('Уведомления выключены в настройках телефона'); repaint(); return false; }
   try { await subscribe(); haptic('success'); toast('Уведомления клуба включены'); } catch (e) { console.warn(e); toast('Не получилось включить уведомления'); }

@@ -23,8 +23,8 @@ screen('entry', ctx => {
       title: 'Вход и телефон', sub: '',
       body: `<div class="en">
         <section class="sec en-first">${group([
-          row({ title: d.name, value: off.ok ? 'открыт' : 'нужна сеть' }),
-          row({ title: 'Сменить телефон', value: d.canChange ? '' : `с ${fmt.day(d.next)}`, act: 'swap', chev: true }),
+          row({ title: 'Пропуск на этом телефоне', value: off.ok ? 'работает' : 'нужна сеть' }),
+          row({ title: d.canChange ? 'Сменить телефон' : typo(`Сменить телефон можно с ${fmt.day(d.next)}`), act: 'swap', chev: true }),
           row({ title: 'Телефон потерян или украден', act: 'lost', chev: true }),
         ])}</section>
         ${membership() && vs.length ? `<section class="sec"><div class="sec-h"><h2 class="t-head">Последние входы</h2></div>${group(vs.map(v => row({ title: `${fmt.day(v.t)}, ${fmt.time(v.t)}`, value: v.disputed ? 'проверяем' : club(v.clubId).short, act: v.disputed ? '' : 'notme', chev: !v.disputed, data: `data-t="${esc(v.t)}"` })))}</section>` : ''}
@@ -58,7 +58,7 @@ function info({ ic, title, text, btn, then, quiet = 'Понятно', alt, thenA
 function openSwap() {
   const d = device();
   if (d.canChange) return info({ ic: 'swap', title: 'Телефон можно сменить', text: 'Откройте приложение на новом телефоне и войдите по своему номеру. На этом телефоне пропуск закроется сам.', btn: 'Понятно', then() { }, quiet: 'Закрыть' });
-  return info({ ic: 'swap', title: `Сменить телефон можно с ${fmt.day(d.next)}`, text: `Аккаунт переносится раз в ${count(RULES.deviceDays, 'день', 'дня', 'дней')}: так один абонемент не ходит по рукам. Купили новый телефон раньше — напишите менеджеру, он перенесёт.`, btn: 'Написать менеджеру', then: manager, quiet: 'Закрыть' });
+  return info({ ic: 'swap', title: `Сменить телефон можно с ${fmt.day(d.next)}`, text: `Аккаунт переносится раз в ${count(RULES.deviceDays, 'день', 'дня', 'дней')}: так один абонемент не ходит по рукам. Если новый телефон появился раньше, напишите менеджеру, он перенесёт.`, btn: 'Написать менеджеру', then: manager, quiet: 'Закрыть' });
 }
 function openLost() {
   return info({ ic: 'lock', title: 'Телефон потерян или украден', text: 'Войдите по своему номеру на любом телефоне и нажмите «Закрыть вход на старом телефоне». Пропуск на нём перестанет работать сразу. Новый телефон подключит менеджер.', btn: 'Написать менеджеру', then: manager, quiet: 'Закрыть' });
@@ -66,7 +66,7 @@ function openLost() {
 /** Вход на новом телефоне раньше срока: что случилось, когда можно и как быстрее */
 export function openDeviceLock(next) {
   return info({
-    ic: 'lock', title: 'Аккаунт открыт на другом телефоне', text: `Перенести его сюда самому можно с ${fmt.day(next)}. Если нужно раньше, менеджер перенесёт по вашей просьбе. Телефон потерян — закройте на нём вход прямо сейчас.`,
+    ic: 'lock', title: 'Аккаунт открыт на другом телефоне', text: `Перенести его сюда самому можно с ${fmt.day(next)}. Если нужно раньше, менеджер перенесёт по вашей просьбе. Если телефон потерян, закройте на нём вход прямо сейчас.`,
     btn: 'Написать менеджеру', then: manager, quiet: 'Закрыть', alt: 'Закрыть вход на старом телефоне',
     thenAlt: async (ctx, b) => { b.classList.add('is-busy'); await backend.closePass(); haptic('success'); b.classList.remove('is-busy'); b.disabled = true; b.textContent = 'Вход на старом телефоне закрыт'; },
   });

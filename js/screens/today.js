@@ -29,7 +29,7 @@ function phrase(f, m, c, st) {
     case 'freeze-soon': return ['Завтра начнётся пауза', 'Сегодня пропуск работает'];
     case 'inclub': return [f.title, 'Хорошей тренировки'];
     case 'closed': return [f.title, st.shared && !st.mineToday ? f.sub : ''];
-    case 'booking': return [f.title, f.booking.trainer || ''];
+    case 'booking': return [f.title, f.sub];
     default: return [f.title, has('crowd') ? f.sub : ''];
   }
 }
@@ -91,14 +91,13 @@ function dayBlock() { const f = has('food') ? dayFood() : '', t = has('train') ?
 const deed = (h, more, act, time, date, title, sub) => `<section class="sec"><div class="sec-h"><h2 class="t-head">${h}</h2><button class="more" data-act="${act}">${more}</button></div>
   <button class="nextb tap" data-act="${act}"><span class="nextb-d"><b>${esc(time)}</b><span>${esc(date)}</span></span><span class="nextb-t"><b>${T(title)}</b>${sub ? `<span>${T(sub)}</span>` : ''}</span></button></section>`;
 function nextBlock(m, f) {
-  if (!has('booking')) return '';
-  const nb = nextBooking(), sd = side(), c = myClub();
+  const nb = has('booking') ? nextBooking() : null, sd = side(), c = myClub();
   if (nb && f.kind !== 'booking') return deed('Вы записаны', 'Все', 'bookings', nb.time, fmt.rel(nb.date), nb.title, nb.wait ? `Вы ${nb.wait}-й в очереди` : [nb.trainer, nb.clubId !== c.id ? club(nb.clubId).short : ''].filter(Boolean).join(', '));
-  if (sd === 'women' && f.kind !== 'booking' && hasClasses('women')) {
+  if (sd === 'women' && f.kind !== 'booking' && hasClasses('women') && has('timetable')) {
     let c1 = null; for (let i = 0; i < 3 && !c1; i++) c1 = classesOn(new Date(now().getTime() + i * 864e5), { sd }).find(x => !x.past && x.left > 0);
-    if (c1) return deed('Ближайшее занятие', 'Расписание', 'book', c1.time, fmt.rel(c1.date), c1.title, c1.clubId !== c.id ? club(c1.clubId).short : c1.trainer);
+    if (c1) return deed('Ближайшее занятие', 'Расписание', has('booking') ? 'book' : 'timetable', c1.time, fmt.rel(c1.date), c1.title, c1.clubId !== c.id ? club(c1.clubId).short : c1.trainer);
   }
-  const ts = trainersFor(m ? m.clubId : c.id, sd).filter(t => t.photo).slice(0, 5);
+  const ts = has('booking') ? trainersFor(m ? m.clubId : c.id, sd).filter(t => t.photo).slice(0, 5) : [];
   if (!ts.length) return '';
   return `<section class="sec"><div class="sec-h"><h2 class="t-head">Тренеры</h2><button class="more" data-act="trainers">Все</button></div>
     <div class="faces2" data-scroll>${ts.map(t => `<button class="tap" data-act="trainer" data-id="${t.id}"><span class="f-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${T(craft(t))}</span></button>`).join('')}</div></section>`;
@@ -204,7 +203,7 @@ screen('today', ctx => {
     profile: () => go('profile'), notes: () => go('notes'), payments: () => go('payments'), ask: () => go('ask'), pass: () => go('pass'), buy: () => go('buy'), single: () => go('single'),
     renew: () => go('renew'), freeze: () => go('freeze'), unfreeze: () => go('unfreeze'),
     guest: () => go('guest'), cocktail: () => go('cocktail'),
-    hub: () => go('club'), bookings: () => go('bookings'), book: () => go('book:classes'), trainers: () => go('book:trainers'), trainer: b => go('trainer:' + b.dataset.id),
+    hub: () => go('club'), bookings: () => go('bookings'), book: () => go('book:classes'), timetable: () => go('timetable'), trainers: () => go('book:trainers'), trainer: b => go('trainer:' + b.dataset.id),
     account: () => go('account'), due: () => go('due'),
     form: () => go('form'), news: b => go('news:' + b.dataset.id),
     outage: () => go('outage'), review: b => openReview(b.dataset.id, b.dataset.s), pushon: () => enablePush(),
@@ -214,7 +213,12 @@ screen('today', ctx => {
     wstart: b => { haptic('medium'); import('./workout.js').then(w => w.startWorkout(b.dataset.id)).catch(() => go('train')); },
     wresume: () => { haptic('medium'); const l = trainMod?.trainState().live; if (l) import('./workout.js').then(() => nav.push('workout', { id: `${l.pid}.${l.day}` })).catch(() => go('train')); else go('train'); },
   });
-  const quick = () => { const q = $('.dayt-sec', ctx.el); if (q) { const h = dayBlock(); if (h) q.outerHTML = h; else q.remove(); } };
+  // плитки меняются внутри своего места: блок не пересоздаётся, поэтому нет ни дыры, ни скачка
+  const quick = () => {
+    const q = $('.dayt-sec', ctx.el), h = q && dayBlock(); if (!q) return; if (!h) return q.remove();
+    const t = document.createElement('template'); t.innerHTML = h; const n = t.content.firstElementChild;
+    [...n.children].forEach((x, i) => { const o = q.children[i]; if (!o) q.append(x); else if (o.outerHTML !== x.outerHTML) { x.classList.add('is-set'); o.replaceWith(x); } });
+  };
   onTrainMod = quick;
   const offFood = foodSub(() => { if (shown) quick(); else dirty = true; });
   return { again() { const s = ctx.el.querySelector('.scroll'); if (s) s.scrollTo({ top: 0, behavior: 'instant' }); }, show() { shown = true; if (dirty) { dirty = false; paint(); } else quick(); }, hide() { shown = false; }, destroy() { off(); offFood(); clearInterval(tick); } };

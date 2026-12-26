@@ -38,7 +38,7 @@
 
 /* лист ввода: цифра, ±, линейка */
 .bd-seg{margin-bottom:18px}
-.bd-seg button{flex:1;height:40px;position:relative;z-index:1;font-weight:560;font-size:15px;color:var(--t2)}
+.bd-seg button{flex:1;height:44px;position:relative;z-index:1;font-weight:560;font-size:15px;color:var(--t2)}
 .bd-seg button.is-on{color:var(--t1)}
 .bd-step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 0}
 .bd-step>button{flex:none;width:58px;height:58px;border-radius:50%;background:var(--bg);display:grid;place-items:center;color:var(--t1);transition:transform .12s,background .12s;touch-action:manipulation;user-select:none;-webkit-user-select:none}

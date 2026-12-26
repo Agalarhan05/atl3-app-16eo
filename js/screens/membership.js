@@ -14,12 +14,13 @@ import { has } from '../data/features.js';
 import { store, me, side, membership, myClub, club, hallLabel, hallOf, includedNames, payments, now, today, DATA, wdOf, singleFor, guestState } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
 import { wirePhone, dueLine } from './account.js';
+import { fold } from './train-ui.js';
 
 const days = n => plural(n, 'день', 'дня', 'дней');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const BON = DATA.INCLUDED?.bonuses || {};
-/** «Гостевые посещения: разовые визиты…» → «Гостевые посещения. Разовые визиты…» (текст клуба как есть) */
-const bonusText = k => { const s = BON[k]; if (!s) return ''; const i = s.indexOf(': '); return i < 0 ? s : `${s.slice(0, i)}. ${cap(s.slice(i + 2))}`; };
+/** Условия клуба его же словами; называются так же, как везде в приложении: «Пауза», «Гостевые визиты» */
+const bonusText = k => { const s = (BON[k] || '').replace(/^Заморозка абонемента/, 'Пауза').replace(/^Гостевые посещения: разовые визиты, которые можно/, 'Гостевые визиты: их можно'); if (!s) return ''; const i = s.indexOf(': '); return i < 0 ? s : `${s.slice(0, i)}. ${cap(s.slice(i + 2))}`; };
 /** 12 по 25 декабря / 28 декабря по 3 января */
 const span = (a, b) => { const x = toDate(a), y = toDate(b); return x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear() ? `${x.getDate()} по ${fmt.day(y)}` : `${fmt.day(x)} по ${fmt.day(y)}`; };
 /** дата конца абонемента: год пишем, только если он не текущий и это важно для сравнения */
@@ -111,7 +112,7 @@ function pocketRows(m) {
   const fz = m.frozenNow ? row({ ic: 'play', title: 'Вернуться с паузы', act: 'unfreeze', chev: true })
     : m.freezePlanned ? row({ ic: 'snow', title: 'Пауза', value: `с ${fmt.day(m.frozen.from)}`, act: 'unfreeze', chev: true })
     : row({ ic: 'snow', title: 'Пауза', value: left(m.freezeLeft, m.freezeTotal, days(m.freezeTotal)), act: 'freeze', chev: true });
-  return [fz, row({ ic: 'user-plus', title: 'Гости', value: left(m.guestLeft, m.guestTotal), act: 'guest', chev: true }),
+  return [fz, row({ ic: 'user-plus', title: 'Гостевые визиты', value: left(m.guestLeft, m.guestTotal), act: 'guest', chev: true }),
     has('cocktail') ? row({ ic: 'glass', title: 'Коктейли', value: left(m.cocktailsLeft, m.cocktailsTotal), act: 'cocktail', chev: true }) : ''].filter(Boolean);
 }
 /** Следующий срок уже оплачен: с какого дня и что придёт с ним */
@@ -515,15 +516,19 @@ export function openCocktail() {
 
 /* ───────── переоформление: условия из прайса клуба, оформляет администратор ───────── */
 export function openTransfer() {
-  const svc = (DATA.SERVICES || []).find(s => s.id === 'svc-5');
+  const svc = (DATA.SERVICES || []).find(s => s.id === 'svc-5'), m = membership();
+  // «2 000 ₽ в «Этажах» и Миркато, 3 000 ₽ на Бейбулатова …»: сразу говорим цену своего клуба, остальное — под «Подробнее»
+  const part = String(svc?.price || '').split(/, (?=\d)/).find(p => p.includes({ beybulatova: 'Бейбулатова', etazhi: 'Этажах', mirkato: 'Миркато' }[m?.clubId] || '—')), price = /^[\d\s]+₽/.exec(part || '')?.[0];
+  const started = !m || m.state !== 'planned';
   return openSheet({
     detents: ['auto'], className: 'sh-transfer',
     render(ctx) {
-      ctx.el.innerHTML = `${head('Переоформить на другого человека', 'Оформляет администратор клуба')}
+      ctx.el.innerHTML = `${head('Передать другому человеку', !started ? 'Бесплатно, пока вы не начали ходить' : price ? `Стоит ${price}, можно один раз` : 'Можно один раз')}
         <div class="sheet-body">
-          ${svc ? group([row({ ic: 'wallet', title: 'Стоимость', sub: cap(svc.price) }), svc.note ? row({ ic: 'info', title: 'Условия', sub: cap(svc.note) }) : ''].filter(Boolean)) : ''}
+          ${group([fold('Подробнее', '', [svc?.price, svc?.note, 'Оформляет администратор клуба'].filter(Boolean).map(s => `<p>${esc(typo(cap(s).replace(/ — /g, ', ').replace(/\.?$/, '.')))}</p>`).join(''))])}
         </div>
         <div class="sheet-foot"><button class="btn btn-y" data-act="go">Оставить заявку</button></div>`;
+      ctx.el.addEventListener('toggle', () => ctx.refresh(), true);
       acts(ctx.el, {
         go: b => { if (!needNet()) return; busy(b, async () => {
           await backend.lead({ kind: 'transfer', text: 'Заявка на переоформление абонемента на другого человека' });

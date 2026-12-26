@@ -1,5 +1,5 @@
 // Что показывать в первой версии. Не готово — значит, этого в приложении нет: ни пункта, ни слова «скоро».
-// Полный вид — для показа и дальнейшей работы; первая версия включается ссылкой ?first=1 или в листе «Показ».
+// Полный вид — для показа и дальнейшей работы; первая версия включается ссылкой ?first=1 (на одно открытие) или в листе «Показ».
 // Открыть раздел в первой версии — поменять здесь false на true.
 export const FIRST = {
   pass: true, membership: true, freeze: true, guest: true, account: true, entry: true, clubs: true, news: true, notes: true, status: true, docs: true,
@@ -16,10 +16,13 @@ export const FIRST = {
   food: false,           // питание: счётчик калорий по фото, пробные дни и подписка
   cards: false,          // выбор вида карты: кому какая положена, клуб ещё не решил
 };
-const KEY = 'atletica3.first';
-const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('first') : null;
+// Ссылка действует только на текущее открытие: ?first=1 — первая версия, ?first=0 или ?demo=… без first — полная.
+// Запоминает телефон только переключатель в листе «Показ».
+const KEY = 'atletica3.first.on';
+const link = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 let first = false;
-try { if (q === '1' || q === '0') localStorage.setItem(KEY, q); first = localStorage.getItem(KEY) === '1'; } catch { first = q === '1'; }
+try { localStorage.removeItem('atletica3.first'); first = localStorage.getItem(KEY) === '1'; } catch { }      // прежний ключ запоминал и ссылку
+if (link.has('first')) first = link.get('first') === '1'; else if (link.has('demo')) first = false;
 export const isFirst = () => first;
 export const setFirst = v => { first = !!v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { } };
 export const has = name => !first || FIRST[name] !== false;

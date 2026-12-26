@@ -119,7 +119,7 @@ function phrase(d, live) {
     return { title: `${when} все залы закрыты`, sub: first ? `Первый откроется ${sameDay(first, d) ? '' : dayWord(first) + ' '}в ${hhmm(first)}` : '' };
   }
   if (!has('crowd')) return { title: open.length === xs.length ? `${when} открыты все клубы` : `${when} открыто: ${open.map(x => loc(x.id)).join(' и ')}`, sub };
-  if (open.length === 1) return { title: live ? `Открыт только ${open[0].c.short}` : `${when} открыт только ${open[0].c.short}`, sub };
+  if (open.length === 1) return { title: live ? `Открыт только клуб ${loc(open[0].id)}` : `${when} открыт только клуб ${loc(open[0].id)}`, sub };
   const a = open[0], z = open[open.length - 1];
   if (a.level === z.level) return { title: `${when} ${open.length === xs.length ? 'во всех клубах' : 'в открытых залах'} ${loadWord(a.v)}`, sub };
   return { title: `${when} ${loc(a.id)} ${loadWord(a.v)}`, sub: sub || `${cap(loc(z.id))} ${loadWord(z.v)}` };
@@ -512,7 +512,7 @@ screen('clubs', ctx => {
     },
     photo: b => openViewer(clubPhotos(view.sel), +b.dataset.i),
     trainer: b => go('trainer:' + b.dataset.id),
-    book: () => go('book'),
+    book: () => go(has('booking') ? 'book' : 'timetable'),
     buy: () => go('buy:' + view.sel),
     single: () => go('single:' + view.sel),
     renew: () => go('renew'),
@@ -628,7 +628,7 @@ screen('clubs', ctx => {
     const xs = classesOn(today(), { clubId: c.id }).filter(x => !x.past);
     if (!xs.length) return `<section class="cl-sec"><h3 class="t-head">Занятия сегодня</h3><button class="cl-more tap" data-act="book">${esc(typo('Сегодня групповых больше нет. Посмотреть расписание на неделю'))}${icon('right', 'row-ch')}</button></section>`;
     return `<section class="cl-sec"><div class="sec-h"><h3 class="t-head">Занятия сегодня</h3><button class="more" data-act="book">Расписание</button></div>
-      <div class="group">${xs.slice(0, 4).map(x => `<button class="row cl-cls" data-act="book"><span class="cl-cls-t">${esc(x.time)}</span><span class="row-main"><span class="row-t">${esc(x.title)}</span><span class="row-s">${esc(`${x.trainer}, ${x.left ? `свободно ${x.left} ${plural(x.left, 'место', 'места', 'мест')}` : 'мест нет, есть лист ожидания'}`)}</span></span>${icon('right', 'row-ch')}</button>`).join('')}</div></section>`;
+      <div class="group">${xs.slice(0, 4).map(x => `<button class="row cl-cls" data-act="book"><span class="cl-cls-t">${esc(x.time)}</span><span class="row-main"><span class="row-t">${esc(x.title)}</span><span class="row-s">${esc(!has('booking') ? x.trainer : `${x.trainer}, ${x.left ? `свободно ${x.left} ${plural(x.left, 'место', 'места', 'мест')}` : 'мест нет, есть лист ожидания'}`)}</span></span>${icon('right', 'row-ch')}</button>`).join('')}</div></section>`;
   }
   function includedHTML(c) {
     const inc = includedNames(c.id), paid = paidExtras(c.id);
@@ -651,7 +651,7 @@ screen('clubs', ctx => {
   function trainersHTML(c) {
     const ts = trainersFor(c.id).filter(t => t.photo); if (!ts.length) return '';
     return `<section class="cl-sec"><h3 class="t-head">Тренеры</h3>
-      <div class="faces2" data-scroll>${ts.map(t => `<button class="tap" data-act="trainer" data-id="${t.id}"><span class="f-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${esc(typo(craft(t)))}</span></button>`).join('')}</div></section>`;
+      <div class="faces2" data-scroll>${ts.map(t => `<button ${has('booking') ? 'class="tap" data-act="trainer"' : 'disabled'} data-id="${t.id}"><span class="f-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${esc(typo(craft(t)))}</span></button>`).join('')}</div></section>`;
   }
   function buyHTML(c, m) {
     const pf = priceFrom(c.id), sg = singleFor(c.id), mine = m && m.clubId === c.id;

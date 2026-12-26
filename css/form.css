@@ -11,9 +11,12 @@
 /* раздел: одно число, один график, дальше строки */
 .fm-lead{margin-top:14px}
 .fm-lead .lead-n b,.bd-lead .lead-n b,.fm-sheet .lead-n b{font-weight:640}
-.fm-lead .lead-n{font-variant-numeric:normal;font-size:64px;letter-spacing:-.055em}
+.fm-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.fm-two>*{display:flex;flex-direction:column;gap:4px;text-align:left}
+.fm-two b{font-weight:640;font-size:60px;line-height:1;letter-spacing:-.055em}
+.fm-two span{font-weight:500;font-size:16px;letter-spacing:-.01em;color:var(--t2)}
 .fm-lead .fm-read{margin-top:4px}
-.fm-shr{display:flex;justify-content:center}
+.fm-shr{margin-top:14px}
 
 /* общий почерк графиков */
 .fm-base{stroke:var(--line-2);stroke-width:1}

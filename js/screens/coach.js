@@ -48,7 +48,7 @@ screen('coach', ctx => {
   ctx.acts({ me: () => { haptic('light'); pickCoach(); }, add: () => { haptic('light'); openAdd(); }, open: b => { haptic('light'); nav.push('coach-client', { id: b.dataset.id }); } });
   return { show: paint, destroy: off };
 });
-route('coach', () => { if (nav.top()?.name !== 'coach') nav.push('coach'); });      // дневник по ссылке клиента открывает route('diary') в food-coach.js
+route('coach', () => { coachOn(); if (nav.top()?.name !== 'coach') nav.push('coach'); });      // дневник по ссылке клиента открывает route('diary') в food-coach.js
 
 /** Кто тренер на этом телефоне: свой клуб сверху */
 function pickCoach() {

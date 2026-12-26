@@ -3,7 +3,7 @@
 // Здесь же документы клуба (список, чтение, лист): они нужны и при входе, и в профиле.
 import { screen } from '../core/nav.js';
 import { page, icon, logo, clubCard, photo, group, row } from '../core/ui.js';
-import { $, $$, esc, typo, fmt, acts as bindActs } from '../core/dom.js';
+import { $, $$, esc, typo, fmt, count, acts as bindActs } from '../core/dom.js';
 import { dayArea, hourText } from '../core/charts.js';
 import { Motion, project, clamp, rubber } from '../core/spring.js';
 import { pan } from '../core/gesture.js';
@@ -54,7 +54,7 @@ function objCard(sd) {
   const t = tariffsFor(HOME, sd).find(x => x.months === 12 && !isDayTariff(x));
   const end = addMonths(now(), 12);
   return clubCard({ kind: 'black', name: (sd === 'women' ? DEMO_USER_W : DEMO_USER).name, line: `${club(HOME).short}, ${sd === 'women' ? 'женский' : 'мужской'} зал`, big: String(Math.round((end - now()) / 864e5)), unit: 'дней', note: `до ${fmt.dayY(end)}` })
-    + (t ? `<div class="wl-pk"><span>${icon('snow')}${t.freezeDays} дней паузы</span><span>${icon('user-plus')}${t.guestVisits} гостевых</span></div>` : '');
+    + (t ? `<div class="wl-pk"><span>${icon('snow')}${t.freezeDays} дней паузы</span><span>${icon('user-plus')}${count(t.guestVisits, 'гостевой визит', 'гостевых визита', 'гостевых визитов')}</span></div>` : '');
 }
 function objPass(sd) {
   const c = passCode();
@@ -96,9 +96,8 @@ screen('welcome', ctx => {
     const sd = curSide();
     const el = document.createElement('div');
     el.className = 'wl-step wl-intro';
-    el.innerHTML = `<header class="wl-top">${logo('full', 'wl-logo')}</header>
-      <div class="wl-pager" data-pager><div class="wl-track" data-track>
-        ${PAGES.map((p, i) => `<section class="wl-page" aria-roledescription="страница" aria-label="${i + 1} из 3">
+    el.innerHTML = `<div class="wl-pager" data-pager><div class="wl-track" data-track>
+        ${PAGES.map((p, i) => `<section class="wl-page" aria-roledescription="страница" aria-label="${i + 1} из ${PAGES.length}">
           <div class="wl-obj" data-obj="${i}">${[objCard, objPass, objHall][i](sd)}</div>
           <div class="wl-txt"><h1 class="wl-say">${esc(typo(p.say))}</h1><p class="wl-sub">${esc(typo(p.sub))}</p></div></section>`).join('')}
       </div></div>

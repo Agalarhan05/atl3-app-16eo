@@ -117,7 +117,7 @@ function wireWeek(root, F) {
 /* ───────── 2. недели подряд: 26 недель одной лентой ───────── */
 function weeksBlock(F) {
   const n = F.streak;
-  return `<section class="sec fm-lead"><h1 class="lead-n"><b data-count="${n || F.total}">${n || F.total}</b><small>${n ? `${plural(n, 'неделя', 'недели', 'недель')} подряд` : trW(F.total)}</small></h1>
+  return `<section class="sec fm-lead"><div class="fm-two"><h1><b data-count="${n || F.total}">${n || F.total}</b><span>${n ? `${plural(n, 'неделя', 'недели', 'недель')} подряд` : trW(F.total)}</span></h1>${F.total >= 6 ? `<button class="tap" data-act="block" data-id="year"><b data-count="${inYear(F)}">${inYear(F)}</b><span>${plural(inYear(F), 'день', 'дня', 'дней')} в ${F.d.getFullYear()} году</span></button>` : ''}</div>
     <p class="fm-read t-foot c-2" data-read="weeks">${T(n && n === F.best && n > 3 ? 'Ваш рекорд' : F.best > n ? `Рекорд ${wk(F.best)}` : NB)}</p>
     <div class="fm-chart" data-chart="weeks"></div></section>`;
 }
@@ -508,22 +508,29 @@ function openBlock(id) {
 }
 const line = (act, title, value, id = '') => `<button class="row" data-act="${act}" ${id ? `data-id="${id}"` : ''}><span class="row-main"><span class="row-t">${title}</span></span><span class="row-v">${T(value)}</span>${icon('right', 'row-ch')}</button>`;
 function progressParts(F, extra) {
-  const rich = F.total >= 6, c = F.m ? costPerVisit() : null, parts = [], list = monthChoices(F), M = list.length ? (F.d.getDate() >= 25 ? list[list.length - 1] : list[0]) : null;
+  const parts = [];
   if (F.total && F.weeks.filter(w => !w.pre).length >= 3) parts.push(weeksBlock(F)); else parts.push(emptyBlock(F));
   if (!F.total) parts.push(emptyAct(F));
-  parts.push(`<section class="sec"><div class="group">${line('history', 'История тренировок', String((trainState().log || []).length || ''))}${extra}${bodyRow()}${achieveRow()}${line('goal', 'Цель недели', goalText(F.goal))}</div></section>`);
-  if (F.total) {
-    const y = String(F.d.getFullYear()); let n = 0; for (const k of yearDays().keys()) if (k.startsWith(y)) n++;
-    const rows = [
-      rich && line('block', MON_N[F.d.getMonth()][0].toUpperCase() + MON_N[F.d.getMonth()].slice(1), tr(monthVs(F.d).cur), 'month'), rich && line('block', y, count(n, 'день', 'дня', 'дней'), 'year'),
-      rich && line('block', 'Обычное посещение', dur(F.h.median), 'dur'), rich && F.h.top && line('block', 'Ваши часы', hh(F.h.top.h), 'hours'),
-      line('block', 'Рубежи', String(marks(F).done.length || ''), 'marks'), c && line('block', 'Цена посещения', rub(c.each), 'cost'),
-    ].filter(Boolean);
-    parts.push(`<section class="sec"><div class="group">${rows.join('')}</div></section>`);
-  }
-  if (M) parts.push(`<section class="sec fm-shr"><button class="pill" data-act="month" data-key="${M.key}">${icon('share')}Итог: ${MON_N[M.mo]}</button></section>`);
+  const visitsRow = F.total ? `<button class="row" data-act="visits"><span class="row-main"><span class="row-t">Мои посещения</span></span>${icon('right', 'row-ch')}</button>` : line('goal', 'Цель недели', goalText(F.goal));
+  parts.push(`<section class="sec"><div class="group">${line('history', 'История тренировок', String((trainState().log || []).length || ''))}${extra}${bodyRow()}${achieveRow()}${visitsRow}</div></section>`);
   return parts;
 }
+const inYear = F => { const y = String(F.d.getFullYear()); let n = 0; for (const k of yearDays().keys()) if (k.startsWith(y)) n++; return n; };
+/** Лист «Мои посещения»: месяц, год, часы, рубежи, цена посещения, цель недели и картинка с итогом месяца */
+function openVisits() {
+  const F = facts(), rich = F.total >= 6, c = F.m ? costPerVisit() : null, list = monthChoices(F), M = list.length ? (F.d.getDate() >= 25 ? list[list.length - 1] : list[0]) : null, mon = MON_N[F.d.getMonth()];
+  const rows = [
+    rich && line('block', mon[0].toUpperCase() + mon.slice(1), tr(monthVs(F.d).cur), 'month'), rich && line('block', String(F.d.getFullYear()), count(inYear(F), 'день', 'дня', 'дней'), 'year'),
+    rich && line('block', 'Обычное посещение', dur(F.h.median), 'dur'), rich && F.h.top && line('block', 'Ваши часы', hh(F.h.top.h), 'hours'),
+    line('block', 'Рубежи', String(marks(F).done.length || ''), 'marks'), c && line('block', 'Цена посещения', rub(c.each), 'cost'),
+    line('goal', 'Цель недели', goalText(F.goal)),
+  ].filter(Boolean);
+  openSheet({ detents: ['auto'], className: 'fm-sheet', render(s) {
+    s.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Мои посещения</h3></div><div class="sheet-body"><div class="group">${rows.join('')}</div>${M ? `<button class="btn btn-line fm-shr" data-act="month" data-key="${M.key}">${icon('share')}Итог: ${MON_N[M.mo]}</button>` : ''}</div>`;
+    s.el.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) progressActs[b.dataset.act]?.(b); });      // график открывается поверх, «назад» возвращает сюда
+  } });
+}
+
 /** Раздел «Прогресс» внутри «Тренировок». extra — строки раздела тренировок (рекорды) */
 export function mountProgress(host, { extra = '' } = {}) {
   const F = facts(), anim = !played;
@@ -537,7 +544,7 @@ export function mountProgress(host, { extra = '' } = {}) {
   if (host.isConnected && host.clientWidth) go_(); else requestAnimationFrame(go_);
 }
 /** Действия «Прогресса» для экрана, который его показывает */
-export const progressActs = { achieve: () => go('achieve'), body: () => go('body'), goal: () => go('goal'), month: b => go(b.dataset.key ? 'month:' + b.dataset.key : 'month'), pass: () => go('pass'), buy: () => go('buy'), block: b => openBlock(b.dataset.id), history: () => go('trainlog') };
+export const progressActs = { achieve: () => go('achieve'), body: () => go('body'), goal: () => go('goal'), month: b => go(b.dataset.key ? 'month:' + b.dataset.key : 'month'), pass: () => go('pass'), buy: () => go('buy'), block: b => openBlock(b.dataset.id), visits: () => openVisits(), history: () => go('trainlog') };
 
 function render(ctx) {
   const sc = $('.scroll', ctx.el), keep = sc ? sc.scrollTop : 0;

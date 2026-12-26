@@ -85,7 +85,7 @@ screen('food-quiz', ctx => {
     else if (k === 'height') { html = head('Ваш рост') + RUL; after = () => ruled('height', { min: 130, max: 215, unit: 'см' }); }
     else if (k === 'weight') { html = head('Ваш вес сейчас') + RUL; after = () => ruled('weight', { min: 35, max: 200, step: .5, unit: 'кг', dec: 1 }, () => (fromBody && A.weight === w0 ? 'Последний вес из раздела «Тело»' : '')); }
     else if (k === 'work') html = head('Какая у вас работа?', 'Тренировки спросим отдельно') + opts('work', F.WORK.map(w => [w.id, w.label]));
-    else if (k === 'trainings') html = head('Сколько тренировок в неделю?', club && A.trainings === club && !old ? `Судя по входам в клуб, ${club}` : '') + `<div class="fq-days">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<button data-act="days" data-v="${n}" class="${A.trainings === n ? 'is-on' : ''}" aria-pressed="${A.trainings === n}">${n}</button>`).join('')}</div>`;
+    else if (k === 'trainings') html = head('Сколько тренировок в неделю?', club && A.trainings === club && !old ? `Вы ходите в клуб ${club} ${club % 10 >= 2 && club % 10 <= 4 ? 'раза' : 'раз'} в неделю` : '') + `<div class="fq-days">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<button data-act="days" data-v="${n}" class="${A.trainings === n ? 'is-on' : ''}" aria-pressed="${A.trainings === n}">${n}</button>`).join('')}</div>`;
     else if (k === 'target') {
       if (A.target == null || !ok('target')) A.target = Math.max(35, Math.min(200, Math.round((A.weight + (A.goal === 'lose' ? -Math.max(3, Math.round(A.weight * .07)) : 3)) * 10) / 10));
       html = head('Желаемый вес') + RUL;

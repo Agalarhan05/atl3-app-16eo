@@ -20,7 +20,6 @@ html.side-anim,html.side-anim body,html.side-anim #app,html.side-anim #stage{tra
 /* ── знакомство */
 .wl-intro{padding-top:var(--sat)}
 .wl-top{flex:none;display:flex;align-items:center;padding:18px var(--pad) 6px}
-.wl-logo{overflow:visible;width:78px;color:var(--t1)}
 .wl-pager{flex:1;min-height:0;overflow:hidden;touch-action:pan-y}
 .wl-track{display:flex;height:100%;will-change:transform}
 .wl-page{flex:none;width:100%;height:100%;display:flex;flex-direction:column;padding:0 var(--pad)}
@@ -28,15 +27,15 @@ html.side-anim,html.side-anim body,html.side-anim #app,html.side-anim #stage{tra
 .wl-txt{flex:none;min-height:172px}
 .wl-say{font-weight:620;font-size:31px;line-height:1.12;letter-spacing:-.034em;text-wrap:balance}
 .wl-sub{margin-top:12px;font-weight:480;font-size:17px;line-height:1.42;color:var(--t2);text-wrap:pretty;max-width:34ch}
-.wl-dots{flex:none;display:flex;justify-content:center;gap:0;padding:2px 0 4px}
-.wl-dot{width:30px;height:30px;display:grid;place-items:center}
+.wl-dots{flex:none;display:flex;justify-content:center;gap:0;margin:-7px 0 -3px}
+.wl-dot{width:44px;height:44px;display:grid;place-items:center}
 .wl-dot i{display:block;height:6px;width:calc(6px + 14px * var(--k,0));border-radius:3px;background:var(--t1);opacity:calc(.22 + .78 * var(--k,0))}
 .wl-foot{flex:none;padding:6px var(--pad) calc(max(var(--sab),12px) + 4px)}
 .wl-foot .btn+.btn{margin-top:2px}
 
 /* предмет 1: карта и её запас */
 .wl-obj .ccard{box-shadow:var(--shadow-float)}
-.wl-pk{display:flex;justify-content:center;gap:22px;margin-top:16px;color:var(--t2);font-weight:540;font-size:13.5px}
+.wl-pk{display:flex;justify-content:center;gap:22px;margin-top:16px;color:var(--t2);font-weight:540;font-size:13.5px;white-space:nowrap}
 .wl-pk span{display:flex;align-items:center;gap:6px}
 .wl-pk svg{width:18px;height:18px}
 
@@ -118,7 +117,7 @@ html[data-side] .wl-side{background:var(--s2)}
 .wl-consent .wl-link{font-weight:540;color:var(--t2)}
 
 @media (max-width:370px){.wl-say{font-size:27px}.wl-txt{min-height:160px}.wl-cell{height:60px}}
-@media (max-height:760px){.wl-say{font-size:27px}.wl-sub{font-size:16px}.wl-txt{min-height:150px}.wl-top{padding-top:12px}.wl-logo{width:64px}.wl-pk{margin-top:12px}}
+@media (max-height:760px){.wl-say{font-size:27px}.wl-sub{font-size:16px}.wl-txt{min-height:150px}.wl-top{padding-top:12px}.wl-pk{margin-top:12px}}
 
 /* ── документы */
 .doc-wrap{margin-top:4px}

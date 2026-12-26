@@ -360,7 +360,7 @@ const ANS = {
     const c = club(d.clubId), sd = side();
     if (!c.sharedHall) {
       const FL = { 1: 'первом', 2: 'втором', 3: 'третьем', 4: 'четвёртом', 5: 'пятом' }, fl = c.halls.map(h => `${sideWord(h.kind, 'adj')} на ${FL[h.floor] || h.floor} этаже`);
-      return { text: `${cap(AT[d.clubId])} мужской и женский залы раздельные и работают каждый день: ${fl.join(', ')}.`, acts: [A.ask('Какие сегодня дни в «Этажах»?')], ins: { k: 'week', clubId: d.clubId } };
+      return { text: `${cap(AT[d.clubId])} мужской и женский залы раздельные и работают каждый день: ${fl.join(', ')}.`, acts: [A.ask('В «Этажах» сегодня мужской или женский день?')], ins: { k: 'week', clubId: d.clubId } };
     }
     const o = dayOwner(d.clubId), wd = wdOf(now());
     const part = h => `${h.kind === 'men' ? 'мужские' : 'женские'} дни: ${h.genderDays.weekdays.map(x => WD_S[x]).join(', ')}`;
@@ -422,7 +422,7 @@ function insEl(ins) {
   if (ins.k === 'mem') {
     const m = membership(); if (!m) return '';
     const note = m.state === 'frozen' ? `на паузе до ${fmt.day(m.frozen.to)}` : m.state === 'expired' ? `закончился ${fmt.day(m.end)}` : `до ${fmt.dayY(m.end)}`;
-    return `<button class="ai-box ai-mem tap" data-act="go" data-go="membership"><span class="ai-mem-n"><b class="tnum">${m.left}</b><span>${esc(plural(m.left, 'день', 'дня', 'дней'))}</span></span><span class="ai-mem-t"><b>${esc(typo(`${m.club.short}, ${m.title.toLowerCase()}`))}</b><span>${esc(typo(note))}</span><span>${esc(typo(`в запасе ${days(m.freezeLeft || 0)} паузы и ${count(m.guestLeft || 0, 'гостевой', 'гостевых', 'гостевых')}`))}</span></span><i class="ai-mem-bar"><i style="transform:scaleX(${Math.max(.02, 1 - m.pct).toFixed(3)})"></i></i></button>`;
+    return `<button class="ai-box ai-mem tap" data-act="go" data-go="membership"><span class="ai-mem-n"><b class="tnum">${m.left}</b><span>${esc(plural(m.left, 'день', 'дня', 'дней'))}</span></span><span class="ai-mem-t"><b>${esc(typo(`${m.club.short}, ${m.title.toLowerCase()}`))}</b><span>${esc(typo(note))}</span><span>${esc(typo(`в запасе ${days(m.freezeLeft || 0)} паузы и ${count(m.guestLeft || 0, 'гостевой визит', 'гостевых визита', 'гостевых визитов')}`))}</span></span><i class="ai-mem-bar"><i style="transform:scaleX(${Math.max(.02, 1 - m.pct).toFixed(3)})"></i></i></button>`;
   }
   if (ins.k === 'faces') {
     const ts = trainersFor(ins.clubId, sd).filter(t => t.photo).slice(0, 8);
@@ -444,7 +444,7 @@ function wireIns(root) {
 }
 
 /* ───────── лист помощника ───────── */
-const FAQ = ['Когда в зале свободно?', 'Сколько стоит абонемент?', 'Какие сегодня дни в «Этажах»?', 'Как поставить абонемент на паузу?', 'Сколько у меня осталось дней?', 'Кто тренеры в моём клубе?', 'Что входит в абонемент?', 'Как добраться до «Миркато»?', 'Можно привести друга?'];
+const FAQ = ['Когда в зале свободно?', 'Сколько стоит абонемент?', 'В «Этажах» сегодня мужской или женский день?', 'Как поставить абонемент на паузу?', 'Сколько у меня осталось дней?', 'Кто тренеры в моём клубе?', 'Что входит в абонемент?', 'Как добраться до «Миркато»?', 'Можно привести друга?'];
 const chat = () => store.get().chat || [];
 let cur = null;
 
@@ -478,7 +478,7 @@ function openerEl() {
     booking: [A.go('Мои записи', 'bookings'), ...(ok ? [A.go('Открыть пропуск', 'pass')] : [])],
     closed: [A.ask('До скольки работает зал?', 'Часы работы на неделю')],
   }[f.kind] || [];
-  return `<div class="ai-msg ai-a ai-open"><p class="ai-say">${esc(typo(f.title))}<span> ${esc(typo(f.sub))}</span></p>${acts.length ? `<div class="ai-acts">${acts.map(actBtn).join('')}</div>` : ''}</div>`;
+  return `<div class="ai-msg ai-a ai-open"><p class="ai-say">Что подсказать?</p>${acts.length ? `<div class="ai-acts">${acts.map(actBtn).join('')}</div>` : ''}</div>`;
 }
 function faqEl() {
   const q = x => `<button class="row ai-q" data-act="ask" data-q="${esc(x)}"><span class="row-main"><span class="row-t">${esc(x)}</span></span>${icon('right', 'row-ch')}</button>`;

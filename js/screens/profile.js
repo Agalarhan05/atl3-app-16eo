@@ -13,6 +13,7 @@ import * as backend from '../data/backend.mock.js';
 import { balance } from '../data/model.js';
 import { RULES } from '../data/rules.js';
 import { CATS } from '../data/notify.js';
+import { isCoach } from '../data/coach.js';
 import { has, isFirst, setFirst } from '../data/features.js';
 import { needNet, busy } from './membership.js';
 import { openTalk } from './club.js';
@@ -76,7 +77,7 @@ screen('profile', ctx => {
           anon ? '' : row({ ic: 'lock', title: 'Вход и телефон', act: 'entry', chev: true }),
           row({ ic: 'swap', title: 'Зал', value: sd === 'women' ? 'женский' : 'мужской', act: 'side', chev: true }),
           row({ ic: 'nav', title: 'Маршруты', value: routeTitle(S().routeApp) || 'спрашивать', act: 'routes', chev: true }),
-          has('food') ? row({ ic: 'group', title: 'Кабинет тренера', act: 'coach', chev: true }) : '',      // на сервере строку увидит только тренер: право выдаёт клуб
+          has('food') && isCoach() ? row({ ic: 'group', title: 'Кабинет тренера', act: 'coach', chev: true }) : '',      // видит только тот, кто открыл дневник клиента по ссылке или ссылку для тренеров; на сервере право выдаёт клуб
           row({ ic: 'tap', title: 'Вибрация', right: sw(st.haptics, 'haptics', 'Вибрация') }),
         ].filter(Boolean))}</section>
         ${anon ? '' : `<section class="sec">${group([row({ ic: 'signout', title: 'Выйти', act: 'out', danger: true })])}</section>
@@ -120,16 +121,16 @@ screen('settings', ctx => {
   const KINDS = CATS.filter(x => !x.need || has(x.need));
   const hh = h => String(h).padStart(2, '0') + ':00';
   const paint = () => {
-    const st = S().settings, sc = ctx.el.querySelector('.scroll'), keep = sc ? sc.scrollTop : 0, off = st.push ? '' : 'aria-disabled="true"', wk = st.weekMax || RULES.weekMax;
+    const st = S().settings, sc = ctx.el.querySelector('.scroll'), keep = sc ? sc.scrollTop : 0, on = st.push && !pushAsk(), off = on ? '' : 'aria-disabled="true"', wk = st.weekMax || RULES.weekMax;
     ctx.el.innerHTML = page({
       title: 'Уведомления',
       body: `<div class="st">
-        <section class="sec st-first">${group([row({ title: 'Присылать уведомления', right: sw(st.push && !pushAsk(), 'push', 'Присылать уведомления') })])}</section>
-        <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">О чём</h2><button class="more" data-act="why">Подробнее</button></div>
-          ${group(KINDS.map(x => row({ title: x.title, right: sw(st.push && st[x.k] !== false, 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${off}`) })))}
+        <section class="sec st-first">${group([row({ title: 'Присылать уведомления', right: sw(on, 'push', 'Присылать уведомления') })])}</section>
+        <section class="sec ${on ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">О чём</h2><button class="more" data-act="why">Подробнее</button></div>
+          ${group(KINDS.map(x => row({ title: x.title, right: sw(on && st[x.k] !== false, 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${off}`) })))}
         </section>
-        <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">Когда</h2></div>
-          <div class="group">${row({ title: 'Не беспокоить ночью', sub: `С ${hh(RULES.quietFrom)} до ${hh(RULES.quietTo)}`, right: sw(st.push && st.quiet !== false, 'k', 'Не беспокоить ночью').replace('data-act="k"', `data-act="k" data-k="quiet" ${off}`) })}
+        <section class="sec ${on ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">Когда</h2></div>
+          <div class="group">${row({ title: 'Не беспокоить ночью', sub: `С ${hh(RULES.quietFrom)} до ${hh(RULES.quietTo)}`, right: sw(on && st.quiet !== false, 'k', 'Не беспокоить ночью').replace('data-act="k"', `data-act="k" data-k="quiet" ${off}`) })}
           ${row({ title: 'Не больше в неделю' })}
           <div class="st-seg"><div data-week></div></div></div>
         </section>
@@ -148,7 +149,7 @@ screen('settings', ctx => {
   };
   ctx.acts({
     push: async b => { if (b.getAttribute('aria-checked') !== 'true' && pushAsk() && !(await enablePush())) return paint(); return flip(b, 'push'); },
-    k: b => flip(b, b.dataset.k),
+    k: b => { if (!b.closest('.is-off')) flip(b, b.dataset.k); },
     why: () => openSheet({ detents: ['auto'], className: 'sh-why', render(c) {
       c.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Что мы присылаем</h2></div><div class="sheet-body">${group(KINDS.map(x => row({ ic: x.ic, title: x.title, sub: x.sub })))}<p class="hint">${esc(typo('Про деньги, вход и гостей сообщаем всегда. Что не вошло в недельный предел, остаётся в ленте.'))}</p></div>
         <div class="sheet-foot"><button class="btn btn-quiet" data-act="x">Закрыть</button></div>`;
@@ -156,7 +157,7 @@ screen('settings', ctx => {
     } }),
   });
   // выключенные строки объясняют, почему не нажимаются
-  ctx.el.addEventListener('click', e => { if (e.target.closest('.is-off .sw')) toast('Сначала включите уведомления'); });
+  ctx.el.addEventListener('click', e => { if (e.target.closest('.is-off .group')) toast('Сначала включите уведомления'); });
   return { destroy() { off(); } };
 });
 

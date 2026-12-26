@@ -112,7 +112,7 @@ screen('workout', ctx => {
 
   const target = x => { const t = nextTarget(x.e, x.pl), last = x.sets[x.sets.length - 1] || L().items.filter(y => y.id === x.id).flatMap(y => y.sets).pop(); if (last && t.first) t.say = ''; const kg = last ? last[0] : t.kg; return { kg: x.e.kind === 'w' ? kg : 0, n: x.e.kind === 't' ? (t.first ? x.q.lo : t.n) : last ? Math.max(x.q.lo, Math.min(last[1], x.q.hi)) : t.n }; };
   const size = v => (String(v).length > 4 ? 'is-xs' : String(v).length > 3 ? 'is-s' : '');
-  const stepper = (k, v, label) => { const s = v == null ? '' : k === 'kg' ? kgText(v) : v; return `<div class="wk-st"><button data-act="less" data-k="${k}" aria-label="Меньше">${icon('minus')}</button><label><input class="${size(s)}" inputmode="${k === 'kg' ? 'decimal' : 'numeric'}" data-in="${k}" value="${s}" placeholder="${k === 'kg' ? '–' : ''}" aria-label="${label}"><span>${label}</span></label><button data-act="more" data-k="${k}" aria-label="Больше">${icon('plus')}</button></div>`; };
+  const stepper = (k, v, label) => { const s = v == null ? '' : k === 'kg' ? kgText(v) : v; return `<div class="wk-st"><button data-act="less" data-k="${k}" aria-label="Меньше">${icon('minus')}</button><label><input class="${size(s)}" inputmode="${k === 'kg' ? 'decimal' : 'numeric'}" data-in="${k}" value="${s}" placeholder="${k === 'kg' ? 'Вес' : ''}" aria-label="${label}"><span>${label}</span></label><button data-act="more" data-k="${k}" aria-label="Больше">${icon('plus')}</button></div>`; };
   function top() {
     if (!n()) { el('top').innerHTML = ''; shownId = null; return; }
     const x = at(L().i); if (shownId === x.e.id) return; shownId = x.e.id;
@@ -125,21 +125,22 @@ screen('workout', ctx => {
     const l = L(), x = at(l.i), { e, q, sets } = x, h = historyOf(e.id)[0], done = sets.length >= q.sets, k = sets.length, note = trainState().notes?.[e.id], was = h && (h.sets[k] || h.sets[h.sets.length - 1]);
     if (!draft || draft.i !== l.i || draft.id !== e.id) draft = { i: l.i, id: e.id, ...target(x) };
     const work = l.work?.i === l.i ? l.work : null;
-    const say = done && !draft.extra ? 'Все подходы сделаны' : q.sets > 1 || k ? `Подход ${k + 1}${done ? '' : ` из ${q.sets}`}` : planText(x.pl);
-    el('mid').innerHTML = `<section class="sec wk-h"><h1>${T(e.name)}</h1><p class="tnum">${esc(say)}</p>
+    const say = done && !draft.extra ? 'Все подходы сделаны' : q.sets > 1 || k ? `Подход ${k + 1}${done ? '' : ` из ${q.sets}`}` : e.kind === 't' ? '' : planText(x.pl);
+    el('mid').innerHTML = `<section class="sec wk-h"><h1>${T(e.name)}</h1>${say ? `<p class="tnum">${esc(say)}</p>` : ''}
         ${h || note ? `<button class="wk-was" data-act="last">${esc(note || `Прошлый раз ${setText(e, was)}`)}</button>` : ''}</section>
       ${k ? `<div class="wk-sets" data-scroll>${sets.map((s, j) => `<button data-act="fix" data-j="${j}" aria-label="Подход ${j + 1}, исправить"><b class="tnum">${esc(setText(e, s).replace(/ кг/, ''))}</b></button>`).join('')}</div>` : ''}
-      <section class="sec wk-b">${done && !draft.extra ? `<button class="btn btn-ink wk-extra" data-act="extra">Ещё подход</button>` : `<div class="wk-now">${e.kind === 't'
+      <section class="sec wk-b">${done && !draft.extra ? `<button class="btn btn-ink wk-extra" data-act="extra">Ещё подход</button>` : `<div class="wk-now ${e.kind === 'w' ? 'is-two' : ''}">${e.kind === 't'
       ? `<div class="wk-st is-t">${work ? '' : `<button data-act="less" data-k="n" aria-label="Меньше">${icon('minus')}</button>`}<b data-work>${work ? mmss(Math.max(0, Math.ceil((work.end - Date.now()) / 1000))) : mmss(draft.n)}</b>${work ? '' : `<button data-act="more" data-k="n" aria-label="Больше">${icon('plus')}</button>`}</div>`
       : `${e.kind === 'w' ? stepper('kg', draft.kg, pairOf(e) || 'кг') : ''}${stepper('n', draft.n, oneSide(e) ? 'раз на сторону' : 'повторов')}`}</div>`}</section>`;
   }
   /** Что было раньше: план, подсказка, прошлые тренировки, заметка */
   function openLast() {
     const x = at(L().i), t = nextTarget(x.e, x.pl), h = historyOf(x.e.id).slice(0, 5), note = trainState().notes?.[x.e.id];
+    const say = t.up ? `В прошлый раз получились все подходы. Теперь попробуйте ${kgText(t.kg)} кг` : t.say;
     openSheet({ detents: ['auto'], render(c) {
       c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">${T(x.e.name)}</h3></div><div class="sheet-body"><div class="group"><div class="row"><span class="row-main"><span class="row-t">План</span></span><span class="row-v">${esc(planText(x.pl))}${oneSide(x.e) && x.e.kind === 't' ? ' на сторону' : ''}${x.note ? `, ${esc(x.note)}` : ''}</span></div>
         ${h.map(y => `<div class="row"><span class="row-main"><span class="row-t">${esc(dayText(y.t))}</span></span><span class="row-v">${esc(setsText(x.e, y.sets))}</span></div>`).join('')}
-        <button class="row" data-note><span class="row-main"><span class="row-t">Заметка</span></span><span class="row-v wk-el">${esc(note || '')}</span>${icon('right', 'row-ch')}</button></div>${t.say ? `<p class="t-call c-2 wk-say">${T(t.say)}</p>` : ''}</div>`;
+        <button class="row" data-note><span class="row-main"><span class="row-t">Заметка</span></span><span class="row-v wk-el">${esc(note || '')}</span>${icon('right', 'row-ch')}</button></div>${say ? `<p class="t-call c-2 wk-say">${T(say)}</p>` : ''}</div>`;
       c.el.addEventListener('click', ev => { if (ev.target.closest('[data-note]')) { c.close(); noteSheet(x.e, () => mid()); } });
     } });
   }
@@ -149,7 +150,7 @@ screen('workout', ctx => {
     const l = L(), x = at(l.i), done = full(l.i) && !draft?.extra, r = l.rest && l.rest.end > Date.now() ? l.rest : null, work = l.work?.i === l.i ? l.work : null, away = l.work && !work ? l.work : null, no = nextOpen();
     const main = work ? `<button class="btn btn-ink" data-act="stopwork">Закончить раньше</button>`
       : done ? (no >= 0 ? `<button class="btn btn-y" data-act="to" data-i="${no}"><span class="wk-el">Дальше: ${esc(at(no).e.name)}</span></button>` : `${pid === 'free' ? `<button class="btn btn-ink" data-act="more1">${icon('plus')}Добавить упражнение</button>` : ''}<button class="btn btn-y" data-act="finish">${icon('check')}Закончить тренировку</button>`)
-        : x.e.kind === 't' ? `<button class="btn btn-y" data-act="work">${icon('play-fill')}Начать ${secText(draft.n)}</button>` : `<button class="btn btn-y" data-act="log">${icon('check')}Записать подход</button>`;
+        : x.e.kind === 't' ? `<button class="btn btn-y" data-act="work">${icon('play-fill')}Начать</button>` : `<button class="btn btn-y" data-act="log">${icon('check')}Записать подход</button>`;
     el('foot').innerHTML = `${away ? `<div class="wk-rest"><span class="wk-el">${esc(at(away.i).e.name)}</span><b data-away>${mmss(Math.ceil((away.end - Date.now()) / 1000))}</b><button data-act="stopwork">Готово</button></div>` : ''}${r && !work ? `<div class="wk-rest"><button class="wk-rt" data-act="restset" aria-label="Отдых, настроить"><b data-rest>${mmss(Math.ceil((r.end - Date.now()) / 1000))}</b><span>отдых</span></button><button data-act="rest15" aria-label="Добавить 15 секунд">+15</button><button data-act="skip">Хватит</button><i class="tr-bar"><i data-restbar style="transform:scaleX(${((r.end - Date.now()) / r.total).toFixed(3)})"></i></i></div>` : ''}${main}`;
   }
   const draw = () => { if (over || !L()) return; top(); seg(); mid(); foot(); };
