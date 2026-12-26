@@ -7,11 +7,7 @@ import { $, $$, esc, rub, count, plural, typo, fmt, iso, addDays, daysBetween, c
 import { dayArea, hourText } from '../core/charts.js';
 import { haptic, openExternal, share } from '../core/platform.js';
 import { openSheet, actionSheet, toast } from '../core/sheet.js';
-import { promo,
-  store, me, side, club, clubs, myClub, hallOf, hallStatus, statusLine, weekPlan, dayOwner, sideWord, loadToday, loadWord, loadLevel,
-  tariffsFor, singlesFor, singleFor, isDayTariff, perMonth, membership, access, upcoming, trainersFor, classesOn, hasClasses,
-  includedNames, notes, todayFocus, now, today, wdOf, passCode, passLeft, untilWord, DATA,
-} from '../data/model.js';
+import { promo, store, me, side, club, myClub, hallOf, hallStatus, statusLine, weekPlan, dayOwner, sideWord, loadToday, loadWord, loadLevel, tariffsFor, singlesFor, singleFor, isDayTariff, perMonth, membership, access, upcoming, trainersFor, classesOn, hasClasses, includedNames, notes, todayFocus, now, today, wdOf, passCode, passLeft, untilWord, DATA } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
 import { has } from '../data/features.js';
 import { route, go } from './routes.js';
@@ -485,7 +481,8 @@ function openerEl() {
   return `<div class="ai-msg ai-a ai-open"><p class="ai-say">${esc(typo(f.title))}<span> ${esc(typo(f.sub))}</span></p>${acts.length ? `<div class="ai-acts">${acts.map(actBtn).join('')}</div>` : ''}</div>`;
 }
 function faqEl() {
-  return `<section class="ai-faq"><h3 class="ai-faq-h">Часто спрашивают</h3><div class="group">${FAQ.map(q => `<button class="row ai-q" data-act="ask" data-q="${esc(q)}"><span class="row-main"><span class="row-t">${esc(q)}</span></span>${icon('right', 'row-ch')}</button>`).join('')}</div></section>`;
+  const q = x => `<button class="row ai-q" data-act="ask" data-q="${esc(x)}"><span class="row-main"><span class="row-t">${esc(x)}</span></span>${icon('right', 'row-ch')}</button>`;
+  return `<section class="ai-faq"><div class="group">${FAQ.slice(0, 4).map(q).join('')}${FAQ.length > 4 ? `<details class="tr-d ai-more"><summary class="row"><span class="row-main"><span class="row-t">Ещё вопросы</span></span>${icon('down', 'row-ch')}</summary>${FAQ.slice(4).map(q).join('')}</details>` : ''}</div></section>`;
 }
 
 function openAsk(q) {
@@ -574,7 +571,6 @@ async function reply(c, text) {
 route('ask', q => openAsk(q));
 
 /* ───────── уведомления: лента-история ───────── */
-const NOTE_IC = { money: 'wallet', club: 'clock', news: 'doc', booking: 'calendar-check', support: 'headset', guest: 'user-plus', pass: 'qr', outage: 'warn' };
 function noteTime(t) {
   const d = new Date(t), n = daysBetween(iso(d), today());
   if (n === 0) return fmt.time(d);
@@ -587,17 +583,15 @@ screen('notes', ctx => {
   const paint = () => {
     const ns = notes(), t = today();
     if (!ns.length) {
-      host.innerHTML = `<div class="nt-empty"><span class="nt-empty-ic">${icon('bell')}</span><h2 class="t-title2">Пока тихо</h2><p class="t-call c-2">${esc(typo('Здесь собираются записи, оплаты и новости клуба. Ничего не пропадает: лента хранит всё.'))}</p><button class="btn btn-s btn-line" data-act="settings">Выбрать, о чём сообщать</button></div>`;
+      host.innerHTML = `<div class="nt-empty"><h2 class="t-title2">Уведомлений пока нет</h2><button class="btn btn-s btn-line" data-act="settings">Выбрать, о чём сообщать</button></div>`;
       return;
     }
     const today_ = ns.filter(n => iso(n.t) === t), before = ns.filter(n => iso(n.t) !== t);
     const item = n => `<button class="nt ${n.read ? '' : 'is-new'} ${n.go ? 'tap' : 'is-static'}" ${n.go ? `data-act="open" data-go="${esc(n.go)}"` : ''}>
-      <span class="nt-ic">${icon(NOTE_IC[n.kind] || 'bell')}</span>
       <span class="nt-m"><span class="nt-top"><b>${esc(typo(n.title))}</b><time>${esc(noteTime(n.t))}</time></span><span class="nt-t">${esc(typo(n.text || ''))}</span></span>
       <i class="nt-dot" aria-hidden="true"></i></button>`;
     host.innerHTML = [today_.length ? `<section class="sec nt-sec"><h2 class="nt-h">Сегодня</h2><div class="nt-list">${today_.map(item).join('')}</div></section>` : '',
-      before.length ? `<section class="sec nt-sec"><h2 class="nt-h">Раньше</h2><div class="nt-list">${before.map(item).join('')}</div></section>` : '',
-      `<div class="sec nt-set"><button class="nt-setb tap" data-act="settings">${icon('gear')}<span>Настройки уведомлений</span>${icon('right', 'row-ch')}</button></div>`].join('');
+      before.length ? `<section class="sec nt-sec"><h2 class="nt-h">Раньше</h2><div class="nt-list">${before.map(item).join('')}</div></section>` : ''].join('');
   };
   paint();
   const off = store.sub(paint);
@@ -635,7 +629,7 @@ function md(text) {
 screen('news', ctx => {
   const n = DATA.NEWS.find(x => x.id === ctx.params.id);
   if (!n) {
-    ctx.el.innerHTML = page({ title: 'Новость', body: `<div class="nt-empty"><span class="nt-empty-ic">${icon('doc')}</span><h2 class="t-title2">Новость не нашлась</h2><p class="t-call c-2">Возможно, её уже убрали из ленты клуба.</p><button class="btn btn-s btn-line" data-nav="back">Вернуться</button></div>` });
+    ctx.el.innerHTML = page({ title: 'Новость', body: `<div class="nt-empty"><span class="nt-empty-ic">${icon('doc')}</span><h2 class="t-title2">Новости уже нет</h2><button class="btn btn-s btn-line" data-nav="back">Вернуться</button></div>` });
     return {};
   }
   const yr = new Date(n.date).getFullYear() !== now().getFullYear();
@@ -663,34 +657,35 @@ screen('news', ctx => {
 /* ───────── поддержка ───────── */
 screen('support', ctx => {
   const mine = myClub().id, order = [mine, ...IDS.filter(x => x !== mine)], C = DATA.CONTACTS, sd = side();
-  const clubGroup = id => {
-    const c = club(id), k = contactOf(id);
-    return `<div class="sp-club"><h3 class="sp-h">${esc(NAME[id])}${id === mine ? '<span>ваш клуб</span>' : ''}</h3>${group([
-      row({ ic: 'whatsapp', title: 'Написать в WhatsApp', act: 'ext', chev: true, data: `data-href="${esc(c.whatsapp || k.whatsapp)}"` }),
-      row({ ic: 'phone', title: 'Позвонить', value: c.phone || k.phone, act: 'ext', data: `data-href="${esc(tel(c))}"` }),
-    ])}</div>`;
-  };
-  ctx.el.innerHTML = page({
-    title: 'Поддержка', sub: has('ask') ? 'Ответим здесь, в WhatsApp или по телефону' : 'Ответим в WhatsApp или по телефону',
-    body: `${!has('ask') ? '' : `<div class="sec" style="margin-top:6px">${group([row({ ic: 'chat', title: 'Спросить онлайн-помощника', sub: 'Ответит сразу и поможет с абонементом', act: 'ask', chev: true })])}</div>`}
-      <div class="sec sp-sec"><h2 class="sec-h t-head">Администраторы клубов</h2>${order.map(clubGroup).join('')}</div>
-      <div class="sec sp-sec"><h2 class="sec-h t-head">Если что-то не так</h2>${group([
-        row({ ic: 'door', title: 'Не открывается дверь по пропуску', sub: 'Что проверить и что сказать на стойке', act: 'door', chev: true }),
-        !has('feedback') ? '' : row({ ic: 'warn', title: 'Сообщить о проблеме в зале', sub: 'Поломка, чистота или что-то другое', act: 'report', chev: true }),
-        !has('review') ? '' : row({ ic: 'smile', title: 'Оценить визит', sub: store.get().flags.rated === today() ? 'Сегодня вы уже оценили, спасибо' : 'Клуб читает каждую оценку', act: 'rate', chev: true }),
+  const ways = id => { const c = club(id), k = contactOf(id); return { wa: c.whatsapp || k.whatsapp, phone: c.phone || k.phone, tel: tel(c) }; };
+  const m = ways(mine), rated = () => store.get().flags.rated === today();
+  const paint = () => { ctx.el.innerHTML = page({
+    title: 'Поддержка',
+    body: `${!has('ask') ? '' : `<div class="sec" style="margin-top:6px">${group([row({ ic: 'chat', title: 'Спросить онлайн-помощника', act: 'ask', chev: true })])}</div>`}
+      <div class="sec"><div class="sec-h"><h2 class="t-head">${esc(club(mine).short)}</h2></div>${group([
+        row({ ic: 'whatsapp', title: 'Написать в WhatsApp', act: 'ext', chev: true, data: `data-href="${esc(m.wa)}"` }),
+        row({ ic: 'phone', title: 'Позвонить', value: m.phone, act: 'ext', data: `data-href="${esc(m.tel)}"` }),
       ])}</div>
-      <div class="sec sp-sec"><h2 class="sec-h t-head">Atletica в сети</h2>${group([
-        row({ ic: 'instagram', title: 'Instagram', value: C.instagramHandle, act: 'ext', data: `data-href="${esc(C.instagram)}"` }),
-        ...(sd === 'women' && C.instagramWoman ? [row({ ic: 'instagram', title: 'Instagram женского зала', value: C.instagramWoman, act: 'ext', data: `data-href="https://instagram.com/${esc(C.instagramWoman.replace(/^@/, ''))}"` })] : []),
-        row({ ic: 'telegram', title: 'Telegram', value: '@' + C.telegram.split('/').pop(), act: 'ext', data: `data-href="${esc(C.telegram)}"` }),
+      <div class="sec"><div class="sec-h"><h2 class="t-head">Другие клубы</h2></div>${group(order.slice(1).map(id => row({ title: club(id).short, value: ways(id).phone, act: 'clubway', chev: true, data: `data-id="${id}"` })))}</div>
+      <div class="sec"><div class="sec-h"><h2 class="t-head">Если что-то не так</h2></div>${group([
+        row({ title: 'Не открывается дверь', act: 'door', chev: true }),
+        !has('feedback') ? '' : row({ title: 'Проблема в зале', act: 'report', chev: true }),
+        !has('review') ? '' : row({ title: 'Оценить визит', value: rated() ? 'спасибо' : '', act: 'rate', chev: true }),
       ])}</div>
-      <div class="sec sp-sec">${group([row({ ic: 'doc', title: 'Документы', sub: 'Политика и согласия', act: 'docs', chev: true })])}</div>`,
-  });
+      <div class="sec">${group([
+        row({ title: 'Instagram', value: C.instagramHandle, act: 'ext', data: `data-href="${esc(C.instagram)}"` }),
+        ...(sd === 'women' && C.instagramWoman ? [row({ title: 'Женский зал', value: C.instagramWoman, act: 'ext', data: `data-href="https://instagram.com/${esc(C.instagramWoman.replace(/^@/, ''))}"` })] : []),
+        row({ title: 'Telegram', value: '@' + C.telegram.split('/').pop(), act: 'ext', data: `data-href="${esc(C.telegram)}"` }),
+        row({ title: 'Документы', act: 'docs', chev: true }),
+      ])}</div>`,
+  }); };
+  paint();
   ctx.acts({
     ask: () => go('ask'),
     ext: b => openExternal(b.dataset.href),
     docs: b => ctx.nav.push('docs', {}, { from: b }),
-    rate: () => openRate(() => { const s = $('[data-act="rate"] .row-s', ctx.el); if (s) s.textContent = 'Сегодня вы уже оценили, спасибо'; }),
+    rate: () => openRate(() => { const y = ctx.scroller().scrollTop; paint(); ctx.scroller().scrollTop = y; }),
+    clubway: async b => { const w = ways(b.dataset.id), r = await actionSheet({ title: esc(club(b.dataset.id).short), items: [{ id: 'wa', title: 'Написать в WhatsApp', icon: 'whatsapp' }, { id: 'tel', title: esc(`Позвонить, ${w.phone}`), icon: 'phone' }], cancel: 'Закрыть' }); if (r === 'wa') openExternal(w.wa); if (r === 'tel') openExternal(w.tel); },
     door: () => openDoor(),
     report: () => go('feedback'),
   });
@@ -737,62 +732,6 @@ function openDoor() {
       upd(); const t = setInterval(upd, 1000);
       const off = bindActs(s.el, { pass: () => { s.close(); setTimeout(() => go('pass'), 140); }, go: b => { s.close(); setTimeout(() => go(b.dataset.go), 140); }, call: () => openExternal(tel(c)) });
       return () => { clearInterval(t); off(); };
-    },
-  });
-}
-
-/* сообщение о проблеме в зале: вид, клуб, текст, до трёх фото (остаются на телефоне) */
-const CAMERA = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.2c0-.9.7-1.6 1.6-1.6h2.4l1.5-2.2h6l1.5 2.2h2.4c.9 0 1.6.7 1.6 1.6v9.7c0 .9-.7 1.6-1.6 1.6H5.1c-.9 0-1.6-.7-1.6-1.6z"/><circle cx="12" cy="12.9" r="3.7"/></svg>';
-const KINDS = [{ id: 'broken', t: 'Поломка' }, { id: 'clean', t: 'Чистота' }, { id: 'other', t: 'Другое' }];
-function openReport() {
-  const st = { kind: 'broken', clubId: myClub().id, photos: [] };
-  openSheet({
-    detents: [1], className: 'sp-sheet rp-sheet',
-    onClose() { st.photos.forEach(p => URL.revokeObjectURL(p.url)); },
-    render(s) {
-      s.el.innerHTML = `<div class="sheet-head rp-head"><h2 class="t-title2">Проблема в зале</h2><button class="sheet-x ibtn" data-act="x" aria-label="Закрыть">${icon('x')}</button></div>
-        <div class="sheet-body rp-body">
-          <h3 class="rp-h">Что случилось</h3>
-          <div class="rp-seg" role="radiogroup">${KINDS.map(k => `<button class="rp-k" role="radio" data-act="kind" data-id="${k.id}">${esc(k.t)}</button>`).join('')}</div>
-          <h3 class="rp-h">Где</h3>
-          <div class="rp-clubs" data-scroll>${IDS.map(id => `<button class="chip rp-c" data-act="club" data-id="${id}">${esc(club(id).short)}</button>`).join('')}</div>
-          <h3 class="rp-h">Подробности</h3>
-          <label class="field rt-f"><textarea data-t rows="3" maxlength="800" placeholder="Например: на второй беговой дорожке не работает экран"></textarea></label>
-          <div class="rp-ph" data-ph></div>
-          <input type="file" accept="image/*" multiple hidden data-file>
-          <p class="hint rp-hint" data-hint></p>
-        </div>
-        <div class="sheet-foot"><button class="btn btn-y" data-act="send" data-keep-kb>Отправить администратору</button></div>`;
-      const ta = $('[data-t]', s.el), file = $('[data-file]', s.el), ph = $('[data-ph]', s.el), hint = $('[data-hint]', s.el);
-      const paint = () => {
-        $$('.rp-k', s.el).forEach(b => { const on = b.dataset.id === st.kind; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on); });
-        $$('.rp-c', s.el).forEach(b => b.classList.toggle('is-on', b.dataset.id === st.clubId));
-        ph.innerHTML = st.photos.map((p, i) => `<button class="rp-th tap" data-act="rm" data-i="${i}" aria-label="Убрать фото"><img src="${p.url}" alt=""><i>${icon('x')}</i></button>`).join('')
-          + (st.photos.length < 3 ? `<button class="rp-add tap" data-act="add">${CAMERA}<span>${st.photos.length ? 'Ещё фото' : 'Добавить фото'}</span><small>${st.photos.length ? `${st.photos.length} из 3` : 'до трёх'}</small></button>` : '');
-      };
-      paint();
-      file.addEventListener('change', () => {
-        const fs = [...file.files].filter(f => /^image\//.test(f.type)).slice(0, 3 - st.photos.length);
-        if (file.files.length > fs.length) toast('Можно приложить до трёх фото');
-        fs.forEach(f => st.photos.push({ url: URL.createObjectURL(f) }));
-        file.value = ''; hint.textContent = ''; paint();
-      });
-      ta.addEventListener('input', () => { hint.textContent = ''; });
-      return bindActs(s.el, {
-        x: () => s.close(),
-        kind: b => { st.kind = b.dataset.id; haptic('select'); paint(); },
-        club: b => { st.clubId = b.dataset.id; haptic('select'); paint(); },
-        add: () => file.click(),
-        rm: b => { const [p] = st.photos.splice(+b.dataset.i, 1); if (p) URL.revokeObjectURL(p.url); haptic('light'); paint(); },
-        send: async b => {
-          const text = ta.value.trim();
-          if (!text && !st.photos.length) { hint.textContent = 'Опишите, что случилось, или приложите фото'; ta.closest('.field').classList.add('is-shake'); setTimeout(() => ta.closest('.field').classList.remove('is-shake'), 450); haptic('error'); return; }
-          b.classList.add('is-busy');
-          await backend.report({ kind: KINDS.find(k => k.id === st.kind).t, text, clubId: st.clubId, photos: st.photos.length });
-          haptic('success'); s.close('ok');
-          toast('Сообщение у администратора клуба. Ответ придёт в уведомления', { icon: icon('check'), ms: 3400 });
-        },
-      });
     },
   });
 }

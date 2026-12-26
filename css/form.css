@@ -1,22 +1,19 @@
 /* «Форма»: своя история в зале. Плавные линии, круги и дуги; жёлтая точка — только «сейчас / эта неделя». */
-.fm{padding-top:var(--sat)}
-.fm-top{display:flex;align-items:center;height:56px;padding:0 10px 0 var(--pad)}
-.fm-top .t-head{color:var(--t2)}
-.fm-say{padding-top:4px}
-.fm-body>.sec:first-child{margin-top:24px}
-.fm-body>.fm-act+.sec{margin-top:28px}
-.fm-empty .group+*{margin-top:0}
-.fm .sec{margin-top:40px}
-.fm-h{color:var(--t2);font-weight:560;font-size:15px;margin-bottom:8px}
-.fm .t-title2{font-size:23px}
-.fm .t-title2 .c-3{color:var(--t3)}
-.fm-big{display:flex;align-items:baseline;gap:10px;margin-top:2px}
-.fm-big b{font-weight:600;font-size:60px;line-height:.95;letter-spacing:-.05em}
-.fm-big span{font-weight:560;font-size:19px;letter-spacing:-.015em;color:var(--t1)}
+.fm-sheet .sheet-body.fm>.sec{margin:0;padding:0}
+.fm .t-title2{font-size:28px;font-weight:640;letter-spacing:-.035em;line-height:1.12}
+.fm-big{display:flex;align-items:baseline;gap:8px}
+.fm-big b{font-weight:640;font-size:44px;line-height:1;letter-spacing:-.045em}
+.fm-big span{font-weight:500;font-size:16px;color:var(--t2)}
 .fm-read{margin-top:6px;min-height:21px;transition:color .15s}
-.fm-read.is-live,.fm-week-t .is-live{color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm-read.is-live,.fm-wk-r.is-live{color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm-chart{margin-top:16px;touch-action:pan-y;position:relative}
 .fm-svg{display:block;overflow:visible}
+/* раздел: одно число, один график, дальше строки */
+.fm-lead{margin-top:14px}
+.fm-lead .lead-n b,.bd-lead .lead-n b,.fm-sheet .lead-n b{font-weight:640}
+.fm-lead .lead-n{font-variant-numeric:normal;font-size:64px;letter-spacing:-.055em}
+.fm-lead .fm-read{margin-top:4px}
+.fm-shr{display:flex;justify-content:center}
 
 /* общий почерк графиков */
 .fm-base{stroke:var(--line-2);stroke-width:1}
@@ -38,22 +35,15 @@ html[data-side] .fm-now{stroke:var(--ink);stroke-width:1.6}
 .fm-run.is-cur{fill:var(--t1)}
 .fm-pause{fill:none;stroke:var(--t3);stroke-width:1.3}
 
-/* 1. неделя и цель */
-.fm-week{background:var(--s1);border-radius:var(--r-l);margin-left:var(--pad);margin-right:var(--pad);padding:18px 16px 4px}
-html[data-side] .fm-week{background:var(--s2)}
-.fm-week-top{display:flex;align-items:center;gap:16px}
-.fm-ring{position:relative;flex:none;width:104px;height:104px}
-.fm-seg{fill:none;stroke:var(--s3);stroke-width:9;stroke-linecap:round}
-html[data-side] .fm-seg{stroke:var(--s3)}
-.fm-seg.is-on{stroke:var(--t1)}
-.fm-ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-.fm-ring-c b{font-weight:600;font-size:38px;letter-spacing:-.045em}
-.fm-ring-c em{font-style:normal;font-weight:540;font-size:12.5px;color:var(--t2);margin-top:3px}
-.fm-week-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.fm-week-t .t-head{font-size:18px;line-height:1.24;text-wrap:balance}
-.fm-week-t .t-foot{font-size:13.5px}
-.fm-week-t .is-live{color:var(--t1)}
-.fm-days{display:flex;margin-top:18px;touch-action:pan-y}
+/* неделя: строка «Плана» и лист */
+.fm-w7{flex:none;display:flex;gap:5px}
+.fm-w7 i{width:9px;height:9px;border-radius:50%;background:var(--s4)}
+.fm-w7 i.is-on{background:var(--t1)}
+.fm-w7 i.is-today:not(.is-on){background:none;box-shadow:inset 0 0 0 1.5px var(--t1)}
+.fm-wr .row-v{min-width:44px}
+.fm-wk-r{margin-top:6px}
+.fm-wk-g{margin-top:20px}
+.fm-days{display:flex;margin-top:2px;touch-action:pan-y}
 .fm-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;padding-bottom:10px}
 .fm-day i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:580;font-size:14px;color:var(--t3);background:var(--s2);transition:transform .2s var(--e-out),box-shadow .15s;}
 html[data-side] .fm-day i{background:var(--s3)}
@@ -65,10 +55,6 @@ html[data-side] .fm-day i{background:var(--s3)}
 html[data-side] .fm-day.is-today::after{box-shadow:0 0 0 1.4px var(--ink)}
 .fm-day.is-pick i{transform:scale(1.12);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--t1)}
 .fm-day.is-future.is-pick i{box-shadow:inset 0 0 0 1.2px var(--line-2),0 0 0 2px var(--bg),0 0 0 3.5px var(--t1)}
-.fm-goal{display:flex;align-items:center;justify-content:space-between;width:calc(100% + 32px);margin:6px -16px 0;min-height:52px;padding:0 16px;border-top:1px solid var(--line);font-weight:540;font-size:15px;color:var(--t1);border-radius:0 0 var(--r-l) var(--r-l)}
-.fm-goal.is-down{background:var(--s2);transform:none}
-html[data-side] .fm-goal.is-down{background:var(--s3)}
-
 /* 3. часы */
 .fm-dial{position:relative;margin:14px auto 0;touch-action:pan-y}
 .fm-dial .fm-svg{position:absolute;inset:0}
@@ -91,9 +77,7 @@ html[data-side] .fm-wedge{fill:var(--ink)}
 .fm-wd.is-top em{color:var(--t1)}
 .fm-wd.is-pick b{transform:scale(1.15);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--t1)}
 
-/* 4. месяц против прошлого: карточка-поверхность, чтобы ритм страницы не был одинаковым */
-.fm-month{background:var(--s1);border-radius:var(--r-l);margin-left:var(--pad);margin-right:var(--pad);padding:18px 16px 16px}
-html[data-side] .fm-month{background:var(--s2)}
+/* 4. месяц против прошлого */
 .fm-legend{display:flex;gap:18px;margin-top:8px;font-weight:520;font-size:12.5px;color:var(--t2)}
 .fm-legend span{display:flex;align-items:center;gap:7px}
 .fm-legend i{width:16px;height:2px;border-radius:1px;background:var(--t3)}
@@ -133,20 +117,8 @@ html[data-side] .fm-dd.fm-now{stroke:var(--ink);stroke-width:1}
 .fm-mk-t b{font-weight:580;font-size:16px;letter-spacing:-.012em}
 .fm-mk-t span{font-weight:480;font-size:13.5px;color:var(--t2)}
 .fm-mk.is-next .fm-mk-t span{color:var(--t1)}
-.fm-more{margin-top:4px;min-height:44px;font-weight:540;font-size:15px;color:var(--t2)}
 
-/* 8. цена */
-.fm-cost .t-title2{font-size:21px}
-
-/* 9. итог месяца */
-.fm-mentry{display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px 12px 12px;border-radius:var(--r-l);background:var(--s1);text-align:left}
-html[data-side] .fm-mentry{background:var(--s2)}
-.fm-mthumb{flex:none;width:44px;height:64px;border-radius:8px;background:var(--bg);display:grid;place-items:end start;padding:7px;color:var(--t1);box-shadow:inset 0 0 0 1px var(--line-2)}
-.fm-mthumb .logo{width:20px}
-.fm-mentry-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.fm-mentry-t b{font-weight:600;font-size:16px}
-.fm-mentry-t span{font-weight:480;font-size:13.5px;color:var(--t2)}
-.fm-mentry-ic{flex:none;width:22px;height:22px;color:var(--t2)}
+/* итог месяца */
 .fm-msheet .sheet-head{padding-bottom:10px}
 .fm-mseg{margin-top:12px}
 .fm-card-wrap{display:flex;justify-content:center}
@@ -160,26 +132,11 @@ html[data-side] .fm-mentry{background:var(--s2)}
 html[data-side] .fm-gn{background:var(--s3)}
 .fm-gn.is-on,html[data-side] .fm-gn.is-on{background:var(--t1);color:var(--bg)}
 .fm-gn.is-down{transform:scale(.92)}
-.fm-gwhy{margin-top:20px;min-height:44px;text-wrap:pretty}
-.fm-gwhy2{margin-top:6px;min-height:40px}
+.fm-gwhy{margin-top:18px;min-height:44px}
 
-/* мало данных */
-.fm-soon{padding:14px 16px;border-radius:var(--r-m);background:var(--s1)}
-html[data-side] .fm-soon{background:var(--s2)}
-html[data-side] .fm-empty .group{background:var(--s2)}
-
-@media (max-width:370px){.fm-big b{font-size:52px}.fm-ring{width:92px;height:92px}.fm-ring svg{width:92px;height:92px}.fm-day i{width:32px;height:32px}.fm-gn{width:44px;height:44px}}
+@media (max-width:370px){.fm-day i{width:32px;height:32px}.fm-gn{width:44px;height:44px}}
 
 /* первый показ: бусины недель и точки года появляются волной, один раз */
 @keyframes fmPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
 .fm-anim .fm-bead,.fm-anim .fm-yd{transform-box:fill-box;transform-origin:center;animation:fmPop .5s var(--e-out) both;animation-delay:calc(var(--i) * 22ms + .15s)}
 .fm-anim .fm-yd{animation-delay:calc(var(--i) * 45ms + .1s)}
-/* свёрнутые блоки «Прогресса» */
-.fm-folds{overflow:hidden}
-.fm-fold>summary{list-style:none;cursor:pointer;width:100%}
-.fm-fold>summary::-webkit-details-marker{display:none}
-.fm-fold>summary .row-ch{transition:transform .2s}
-.fm-fold[open]>summary .row-ch{transform:rotate(90deg)}
-.fm-fold+.fm-fold{border-top:1px solid rgba(0,0,0,.06)}
-.fm-fold>.sec{margin:0;padding:6px 16px 18px}
-.fm-fold>.sec>.fm-h{display:none}

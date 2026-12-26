@@ -15,7 +15,7 @@
 .cl-top{position:absolute;left:0;right:0;top:0;z-index:2;transition:opacity .15s;padding:calc(var(--sat) + 14px) 72px 30px var(--pad);pointer-events:none;
   background:linear-gradient(to bottom,var(--bg) 0,var(--bg) calc(var(--sat) + 8px),color-mix(in srgb,var(--bg) 88%,transparent) 55%,transparent)}
 .cl-say{font-size:23px;line-height:1.2;letter-spacing:-.026em;text-wrap:pretty;max-width:340px}
-.cl-say span{display:block;color:var(--t3)}
+.cl-say span{display:block;margin-top:5px;font-weight:480;font-size:15px;line-height:1.3;letter-spacing:-.01em;color:var(--t2)}
 @media (max-width:370px){.cl-say{font-size:21px}}
 
 /* слой над картой: кнопки и лист; низ — над доком */
@@ -102,7 +102,7 @@ html[data-side] .cl-card{background:var(--s2);box-shadow:inset 0 0 0 1px var(--l
 .cl-head .t-title2{font-size:26px;padding-right:44px}
 .cl-head .sheet-x{top:0;right:14px}
 .cl-st{margin-top:3px}
-.cl-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cl-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .cl-tag{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:10px;background:var(--s2);font-weight:540;font-size:13.5px;color:var(--t1);white-space:nowrap}
 html[data-side] .cl-tag{background:var(--s3)}
 .cl-tag svg{width:15px;height:15px}
@@ -119,7 +119,7 @@ html[data-side] .cl-sheet .act i{background:var(--s3)}
 .cl-sheet .chip{background:var(--s2)}
 html[data-side] .cl-sheet .chip{background:var(--s3)}
 .cl-sheet .chip.is-on,html[data-side] .cl-sheet .chip.is-on{background:var(--t1);color:var(--bg)}
-.cl-verdict{margin-top:14px;min-height:2.72em;font-weight:540;text-wrap:pretty}
+.cl-verdict{margin-top:14px;min-height:1.36em;font-weight:540;text-wrap:pretty}
 .cl-chart{position:relative;margin-top:6px}
 .cl-chart [data-area]{position:relative}
 .cl-chart.is-empty{display:none}
@@ -148,23 +148,18 @@ html[data-side] .cl-day{background:var(--s3)}
 .cl-note{margin-top:10px}
 
 .cl-photos{display:flex;gap:8px;overflow-x:auto;margin:0 calc(var(--pad) * -1);padding:0 var(--pad);scroll-snap-type:x proximity;scroll-padding-inline:var(--pad);overscroll-behavior-x:contain}
-.cl-ph{flex:none;width:214px;height:150px;border-radius:var(--r-m);overflow:hidden;background:var(--s2);scroll-snap-align:start}
-.cl-ph:first-child{width:250px}
+.cl-ph{flex:none;width:196px;height:128px;border-radius:20px;overflow:hidden;background:var(--s2);scroll-snap-align:start}
 .cl-photos.is-top{margin-top:8px}
-.cl-photos.is-top .cl-ph,.cl-photos.is-top .cl-ph:first-child{width:138px;height:92px}
-.cl-photos.is-top .cl-ph:first-child{width:164px}
-.cl-tags{margin-top:12px}
-button.cl-tag.is-buy{background:var(--y);color:var(--on-y);padding-right:6px;gap:2px}
+button.cl-tag.is-buy{background:var(--act);color:var(--on-act);height:36px;border-radius:18px;padding:0 8px 0 14px;gap:2px}
 button.cl-tag.is-buy svg{width:16px;height:16px}
 
-.cl-sheet .faces{scroll-padding-inline:var(--pad)}
 .cl-cls-t{flex:none;width:50px;font-weight:620;font-size:17px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .cl-more{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:var(--r-l);background:var(--s2);font-weight:520;font-size:15px;text-align:left}
 
 .cl-inc{display:grid;grid-template-columns:1fr;gap:9px}
 .cl-inc li{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:15px;line-height:1.35}
 .cl-inc li svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--t2)}
-.cl-inc:not(.is-all) li:nth-child(n+7){display:none}
+.cl-inc:not(.is-all) li:nth-child(n+5){display:none}
 .cl-all{margin-top:10px;min-height:40px;font-weight:560;font-size:15px;color:var(--t2)}
 
 .cl-wrap{white-space:normal}
@@ -175,7 +170,6 @@ button.cl-tag.is-buy svg{width:16px;height:16px}
 .cl-buy{padding-top:4px}
 .cl-price{display:flex;flex-direction:column;gap:4px;margin-bottom:16px}
 .cl-price b small{font-size:16px;font-weight:540;letter-spacing:-.01em;color:var(--t2)}
-.cl-own{padding:2px 0}
 .cl-attr{margin-top:28px;text-align:center}
 
 /* без карты (нет WebGL): те же карточки списком */

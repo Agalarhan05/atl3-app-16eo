@@ -4,13 +4,15 @@ import { icon } from '../core/ui.js';
 import { env, haptic, online } from '../core/platform.js';
 import { toast } from '../core/sheet.js';
 import { side } from '../data/model.js';
-import { EXERCISES, LEVELS, exercise, media, plan, kgText } from '../data/exercises.js';
+import { EXERCISES, exercise, media, plan, kgText } from '../data/exercises.js';
+
+/** Свёрнутая строка: заголовок, по касанию — подробности. Стили .tr-d в train.css */
+export const fold = (title, value, html, cls = '') => `<details class="tr-d ${cls}"><summary class="row"><span class="row-main"><span class="row-t">${title}</span></span>${value ? `<span class="row-v">${esc(value)}</span>` : ''}${icon('down', 'row-ch')}</summary><div class="tr-d-b">${html}</div></details>`;
 
 export const T = s => esc(typo(s));
 export const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const exWord = n => `${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}`;
 export const mmss = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
-export const level = n => `<span class="tr-lvl" role="img" aria-label="Уровень: ${LEVELS[n]}"><i class="is-on"></i><i class="${n > 1 ? 'is-on' : ''}"></i><i class="${n > 2 ? 'is-on' : ''}"></i></span>`;
 export const norm = t => String(t).toLowerCase().replace(/ё/g, 'е').replace(/[«»"—–-]/g, ' ').replace(/\s+/g, ' ').trim();
 export const dayText = t => { const a = new Date(t), b = new Date(); a.setHours(12, 0, 0, 0); b.setHours(12, 0, 0, 0); const d = Math.round((b - a) / 864e5); return d <= 0 ? 'сегодня' : d === 1 ? 'вчера' : d < 7 ? `${d} ${plural(d, 'день', 'дня', 'дней')} назад` : a.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }); };
 /** Значение подхода словами: «40 кг × 10», «12 повторов», «30 сек», «10 мин» */
@@ -27,7 +29,7 @@ export const planText = str => String(str).replace(/×/g, ' × ').replace(/\s+/g
 
 const MISS = `onerror="this.closest('[data-ph]').classList.add('is-none')"`;
 export const thumb = (e, cls = '') => e.own ? `<span class="tx-th is-none ${cls}"><i>${esc(e.name[0])}</i></span>` : `<span class="tx-th ${cls}" data-ph><img src="${media(e.id, side()).p}" alt="" loading="lazy" decoding="async" draggable="false" ${MISS}><i>${esc(e.name[0])}</i></span>`;
-export const exRow = (e, sub = '', right = '') => `<button class="row tx-row" data-act="exercise" data-id="${e.id}">${thumb(e)}<span class="row-main"><span class="row-t">${T(e.name)}</span><span class="row-s">${esc(sub || e.gear)}</span></span>${right || level(e.level)}${right.trim() ? '' : icon('right', 'row-ch')}</button>`;
+export const exRow = (e, sub = '', right = '') => `<button class="row tx-row" data-act="exercise" data-id="${e.id}">${thumb(e)}<span class="row-main"><span class="row-t">${T(e.name)}</span><span class="row-s">${esc(sub || e.gear)}</span></span>${right || icon('right', 'row-ch')}</button>`;
 
 /* ───── живой показ ─────
    Если есть второй ролик (VIEW2), он грузится по первому касанию «Другой ракурс». Играет только то, что видно на экране. */
@@ -38,7 +40,7 @@ export function player(e, cls = '') {
     ${m.v2 ? `<video class="tv-v" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture data-src="${m.v2}" aria-label="Показ с другой стороны"></video>` : ''}
     <button class="tv-tap" data-tv-play aria-label="Остановить или продолжить показ"><i>${icon('play-fill')}</i></button>
     <span class="tv-off">${icon('offline')}Показ откроется, когда будет сеть</span>
-    <div class="tv-b"><button data-tv-slow aria-pressed="false">Медленнее</button>${m.v2 ? `<button data-tv-view>${icon('refresh')}Другой ракурс</button>` : ''}</div></div>`;
+    <div class="tv-b"><button class="glass" data-tv-slow aria-pressed="false" aria-label="Медленнее">½×</button>${m.v2 ? `<button class="glass" data-tv-view aria-label="Другой ракурс">${icon('refresh')}</button>` : ''}</div></div>`;
 }
 export function wirePlayers(root) {
   const cur = tv => $('.tv-v.is-on', tv), start = tv => { if (tv.dataset.stop) return; const v = cur(tv); v.playbackRate = tv.dataset.slow ? .5 : 1; v.play?.().then(() => tv.classList.remove('is-paused')).catch(() => tv.classList.add('is-paused')); };

@@ -8,7 +8,7 @@ import { RULES } from './rules.js';
 
 const KEY = 'atletica3.food';
 const fresh = () => ({
-  v: 1, profile: null, plan: null, days: {}, fav: [], recent: [], codes: {},
+  v: 1, profile: null, plan: null, coach: null, cid: '', days: {}, fav: [], recent: [], codes: {},
   opts: { burn: true, fast: false, glass: 250, waterGoal: 2000, remind: { on: false, times: ['08:30', '13:30', '19:30'] } },
   premium: { trialStart: null, sub: null }, seen: {}, demo: false,
 });
@@ -74,10 +74,38 @@ export function calcPlan(p, burn = S.opts.burn) {
   const trainAdd = burn && tr > 0 ? Math.round(5 * w * 1 / 10) * 10 : 0;   // час силовой тренировки, около 5 МЕТ
   return { kcal, p: pr, f: ft, c: cb, bmr: r0(bmr), tdee: r0(tdee), delta: r0(delta), pace: r1(realPace * 100) / 100, weeks, eta, warn, auto: true, burn: !!burn, trainAdd, trainKcal: kcal + trainAdd };
 }
-export function setProfile(p) { foodSet(s => { s.profile = { ...p, at: now().toISOString() }; s.plan = calcPlan(p); }); return S.plan; }
-/** Человек поправил цифры плана руками: дальше анкета их не перезаписывает, пока он сам не нажмёт «Пересчитать» */
-export function setPlan(patch) { foodSet(s => { s.plan = { ...s.plan, ...patch, auto: false }; s.plan.trainKcal = s.plan.kcal + (s.plan.trainAdd || 0); }); }
+/** Анкета пройдена. Норму, которую поставил тренер, анкета не перебивает: меняются только расчётные числа (обмен, расход, прогноз) */
+export function setProfile(p) { foodSet(s => { s.profile = { ...p, at: now().toISOString() }; const a = calcPlan(p), was = s.plan; s.plan = was?.by ? { ...a, kcal: was.kcal, p: was.p, f: was.f, c: was.c, trainAdd: was.trainAdd, trainKcal: was.kcal + (was.trainAdd || 0), auto: false, by: was.by } : a; }); return S.plan; }
+/* Норма всегда сходится: калории = белки × 4 + жиры × 9 + углеводы × 4. Меняют граммы — пересчитываются калории, меняют калории — добирают углеводы (потом жиры). */
+export const kcalOf = n => (+n.p || 0) * 4 + (+n.f || 0) * 9 + (+n.c || 0) * 4;
+export const NORM_LIM = { kcal: [1000, 6000], p: [30, 350], f: [20, 250], c: [0, 800], add: [0, 1000] };
+export function normSet(n, k, v) {
+  const [lo, hi] = NORM_LIM[k], x = { ...n, [k]: clamp(r0(+v || 0), lo, hi) };
+  if (k === 'kcal') {
+    let c = r0((x.kcal - x.p * 4 - x.f * 9) / 4);
+    if (c < 50) { x.f = clamp(r0((x.kcal - x.p * 4 - 200) / 9), NORM_LIM.f[0], x.f); c = Math.max(0, r0((x.kcal - x.p * 4 - x.f * 9) / 4)); }
+    if (kcalOf({ ...x, c }) > x.kcal + 12) x.p = clamp(r0((x.kcal - x.f * 9 - c * 4) / 4), NORM_LIM.p[0], x.p);
+    x.c = Math.min(c, NORM_LIM.c[1]);
+  } else if (k !== 'add') x.kcal = clamp(Math.round(kcalOf(x) / 10) * 10, ...NORM_LIM.kcal);
+  return x;
+}
+export const normOf = pl => ({ kcal: pl?.kcal || 0, p: pl?.p || 0, f: pl?.f || 0, c: pl?.c || 0, add: pl?.trainAdd || 0 });
+/** Человек поправил норму сам: дальше анкета её не перезаписывает, пока он не вернёт расчёт */
+export function setPlan(n) { foodSet(s => { s.plan = { ...s.plan, kcal: n.kcal, p: n.p, f: n.f, c: n.c, trainAdd: n.add ?? s.plan.trainAdd, auto: false }; delete s.plan.by; s.plan.trainKcal = s.plan.kcal + (s.plan.trainAdd || 0); }); }
 export function recalcPlan() { if (S.profile) foodSet(s => { s.plan = calcPlan(s.profile); }); }
+
+/* ───────── тренер: кому человек показывает питание и чью норму принял ───────── */
+export const coach = () => S.coach;
+export const setCoach = c => foodSet(s => { s.coach = c ? { ...s.coach, ...c } : null; });
+export const clientId = () => { if (!S.cid) foodSet(s => { s.cid = uid('k'); }); return S.cid; };
+/** Принять норму тренера. n: { kcal, p, f, c, add, by, tid, note, at } */
+export function takeNorm(n) {
+  foodSet(s => {
+    s.plan = { ...(s.plan || {}), kcal: n.kcal, p: n.p, f: n.f, c: n.c, trainAdd: n.add || 0, trainKcal: n.kcal + (n.add || 0), auto: false, by: { name: n.by, tid: n.tid || '', note: n.note || '', at: n.at } };
+    s.opts.burn = (n.add || 0) > 0; if (!s.profile) s.profile = { goal: 'keep', byCoach: true, trainings: clubTrainings(), at: now().toISOString() };
+    s.coach = { ...(s.coach || {}), name: n.by, tid: n.tid || '' };
+  });
+}
 export const isSetup = () => !!(S.profile && S.plan);
 
 /* ───────── приёмы пищи ───────── */
@@ -109,7 +137,7 @@ function burnedFor(date, w) {
  *  status: 'none' (пусто) | 'low' (меньше 75 % нормы) | 'ok' (в пределах ±10 %) | 'near' | 'over' */
 export function dayOf(date) {
   const k = dayKey(date), d = S.days[k] || { items: [], water: 0 }, items = [...(d.items || [])].sort((a, b) => (a.t || '').localeCompare(b.t || ''));
-  const eaten = sum(items), plan = S.plan || { kcal: 0, p: 0, f: 0, c: 0 }, burned = S.opts.burn ? burnedOn(k) : 0;
+  const eaten = sum(items), plan = S.plan || { kcal: 0, p: 0, f: 0, c: 0 }, burnt = S.opts.burn ? burnedOn(k) : 0, burned = burnt && plan.by ? plan.trainAdd || 0 : burnt;   // тренер ставит прибавку в день тренировки сам, без тренера берём сожжённое
   const target = { kcal: plan.kcal + burned, p: plan.p, f: plan.f, c: plan.c + r0(burned / 4) };
   const ratio = target.kcal ? eaten.kcal / target.kcal : 0, today = k === dayKey(now());
   const status = !items.length ? 'none' : ratio > 1.1 ? 'over' : ratio >= .9 ? 'ok' : ratio >= .75 || today ? 'near' : 'low';
@@ -155,6 +183,7 @@ export function addWater(ml, date = now()) { foodSet(s => { const d = ensure(s, 
 export const setOpt = (k, v) => foodSet(s => {
   const was = s.opts[k]; s.opts[k] = v;
   if (k !== 'burn' || !s.profile || !s.plan || !!was === !!v) return;
+  if (s.plan.by || s.profile.byCoach) return;                              // норму поставил тренер: переключатель только прячет его прибавку
   if (s.plan.auto) { s.plan = calcPlan(s.profile, !!v); return; }
   const a = calcPlan(s.profile, !!was), b = calcPlan(s.profile, !!v);          // норму правили руками: переносим только разницу способов счёта
   Object.assign(s.plan, { kcal: s.plan.kcal + b.kcal - a.kcal, c: Math.max(0, s.plan.c + b.c - a.c), burn: !!v, trainAdd: b.trainAdd }); s.plan.trainKcal = s.plan.kcal + b.trainAdd;
@@ -289,7 +318,7 @@ export async function barcode(code) {
    recognize({ image, hint, mode, text, fix }) → { name, parts: [{ name, grams, k100, hidden? }], kcal, p, f, c, grams, conf, question, note, notFood, demo }
    mode: 'photo' (блюдо), 'label' (этикетка с таблицей пищевой ценности), 'text' (описание словами: «тарелка плова и чай с сахаром»).
    fix: { prev, say } — человек написал, что не так («это не рис, а булгур, и порция меньше»), сервер пересчитывает.
-   Если сервер клуба недоступен, работает запасной разбор на телефоне (demo: true): слова ищутся в базе, для фото показывается пример. */
+   Если сервер клуба недоступен, работает запасной разбор на телефоне (demo: true): слова ищутся в базе, для фото честный ответ «нет связи» (offline: true). */
 const DEV = (() => { try { let d = localStorage.getItem('atletica3.dev'); if (!d) { d = uid() + uid(); localStorage.setItem('atletica3.dev', d); } return d; } catch { return 'x'; } })();
 const shape = (dish, demo = false) => {
   const parts = (dish.parts || []).filter(x => x && x.name && +x.grams > 0).map(x => ({ name: String(x.name), grams: r0(+x.grams), k100: x.k100 || { kcal: +x.kcal100 || 0, p: +x.p100 || 0, f: +x.f100 || 0, c: +x.c100 || 0 }, hidden: !!x.hidden }));
@@ -308,9 +337,9 @@ export async function recognize({ image = '', hint = '', mode = 'photo', text = 
   }
   return localGuess({ mode, text: fix ? `${fix.say}` : text || hint, prev: fix?.prev });
 }
-/** Запасной разбор без сервера: описание словами раскладывается по базе; для фото без подписи — пример блюда */
+/** Запасной разбор без сервера: описание словами раскладывается по базе; фото без подписи без сервера не разобрать */
 async function localGuess({ mode, text, prev }) {
-  const base = await foodsDb(), parts = [], missed = [];
+  const parts = [], missed = [];
   const clean = t => t.replace(/\d+\s*(грамм[а-я]*|гр|г|мл|шт[а-я]*)(?![а-я])/g, ' ').replace(/(^| )(тарелк[а-я]*|порци[а-я]*|кусо[а-я]*|кусоч[а-я]*|стакан[а-я]*|чашк[а-я]*|кружк[а-я]*|миск[а-я]*|пиал[а-я]*|немного|больш[а-я]*|маленьк[а-я]*|полови[а-я]*|пол|одн[а-я]|один|дв[ае]|три|мо[йяю]|на|в|из|еще|съел[а-я]*|выпил[а-я]*)(?= |$)/g, ' ').replace(/\s+/g, ' ').trim();
   const pick = async chunk => { const q = clean(chunk); if (!q) return null; const g = /(\d{2,4})\s*(г|гр|грам|мл)/.exec(chunk), found = (await searchFood(q, 4)).find(x => x.k100); return found ? { name: found.name, grams: g ? +g[1] : found.portion, k100: found.k100 } : null; };
   for (const phrase of String(text || '').toLowerCase().replace(/ё/g, 'е').split(/,|;|\+|\n| и (?=[а-я])/).map(s => s.trim()).filter(Boolean)) {
@@ -320,10 +349,7 @@ async function localGuess({ mode, text, prev }) {
   }
   if (parts.length) return shape({ name: parts.length === 1 ? parts[0].name : parts.map(x => x.name.split(' ')[0]).slice(0, 3).join(', '), parts, conf: .5, note: missed.length ? `Не нашли в базе: ${missed.join(', ')}. Добавьте продукт вручную` : '' }, true);
   if (prev) return { ...prev, demo: true };
-  const m = await import('./foods.js'), list = m.DEMO_DISHES || [], d = list[Math.floor(Math.random() * list.length)];
-  if (!d) return shape({ name: 'Блюдо', parts: [] }, true);
-  const by = id => base.find(x => x.id === id);
-  return shape({ name: d.name, conf: .7, note: 'Пример: связь с сервером распознавания недоступна', parts: d.parts.map(([id, grams, hidden]) => { const x = by(id); return x && { name: x.name, grams, k100: x.k100, hidden: !!hidden }; }).filter(Boolean) }, true);
+  return { ...shape({ name: '', parts: [] }, true), offline: true };        // придуманное блюдо в дневник не попадает
 }
 
 /* ───────── показ: у профиля с историей дневник не пустой ───────── */
@@ -333,7 +359,7 @@ export async function foodDemo(force = false) {
   const base = await foodsDb(), by = id => base.find(x => x.id === id), u = me() || {}, f = side() === 'women';
   const lw = lastWeight(), w0 = lw && lw.body ? Math.round(lw.v * 10) / 10 : (f ? 64 : 84);                 // вес — тот же, что в «Теле»: одна цифра на всех экранах
   const profile = { goal: 'lose', sex: f ? 'f' : 'm', born: f ? '1996-04-12' : '1993-09-03', height: f ? 165 : 180, weight: w0, target: Math.round(w0 - (f ? 5 : 6)), pace: .5, work: 'sit', trainings: clubTrainings() || 3 };
-  const s = fresh(); s.profile = { ...profile, at: now().toISOString() }; s.plan = calcPlan(profile); s.demo = true; s.premium.trialStart = addDays(now(), -2).toISOString();
+  const s = fresh(); s.profile = { ...profile, at: now().toISOString() }; s.plan = calcPlan(profile); s.demo = true; s.cid = 'demo'; s.premium.trialStart = addDays(now(), -2).toISOString();
   const m = await import('./foods.js'), menu = m.DEMO_DAYS || [];
   for (let back = 8; back >= 0; back--) {
     const k = iso(addDays(now(), -back)), day = menu[(8 - back) % Math.max(1, menu.length)] || [], hNow = now().getHours() + now().getMinutes() / 60;

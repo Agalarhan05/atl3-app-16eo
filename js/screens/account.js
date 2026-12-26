@@ -7,7 +7,7 @@ import { page, icon, row, group, countUp } from '../core/ui.js';
 import { $, $$, esc, num, rub, count, typo, fmt, iso, acts, cap } from '../core/dom.js';
 import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { haptic, share, online, openExternal } from '../core/platform.js';
-import { store, me, myClub, membership, account, balance, refundable, due, now, today } from '../data/model.js';
+import { store, me, myClub, membership, account, balance, refundable, due, payments, now, today } from '../data/model.js';
 import { RULES } from '../data/rules.js';
 import { has } from '../data/features.js';
 import * as backend from '../data/backend.mock.js';
@@ -31,15 +31,15 @@ screen('account', ctx => {
     const days = []; for (const o of list) { const k = iso(o.t).slice(0, 7); let g = days.find(x => x.k === k); if (!g) days.push(g = { k, t: o.t, list: [] }); g.list.push(o); }
     const waiting = list.filter(o => o.status === 'wait'), held = -list.filter(o => o.status === 'asked').reduce((a, o) => a + o.amount, 0);
     ctx.el.innerHTML = page({
-      title: 'Счёт', large: false,
+      title: 'Счёт', large: false, right: `<button class="ibtn" data-act="how" aria-label="Как платить со счёта">${icon('info')}</button>`,
       body: `<div class="ac ${first ? 'rise' : ''}">
-        <div class="sec ac-top"><span class="t-call c-2">На счёте</span><b class="ac-sum tnum" data-sum>${rub(b)}</b>
-          <p class="t-foot c-2">${T('Платите в клубе без карты и наличных: назовите имя или покажите пропуск')}</p>${held ? `<p class="t-foot ac-held">${T(`Ещё ${rub(held)} отложено: вы попросили возврат, администратор проверяет`)}</p>` : ''}</div>
+        <div class="sec ac-top"><b class="ac-sum" data-sum>${rub(b)}</b>${held ? `<p class="t-call c-2">${T(`${rub(held)} ждут возврата`)}</p>` : ''}</div>
         <div class="sec ac-acts"><button class="btn btn-y" data-act="top">Пополнить</button><button class="btn" data-act="kin">Близкому</button></div>
-        ${waiting.length ? `<section class="sec"><button class="ac-wait tap" data-act="check"><i class="ac-spin"></i><span><b>${T(`Ждём ответ банка: ${rub(waiting.reduce((a, o) => a + o.amount, 0))}`)}</b><span>${T('Если деньги списались, они придут сами. Платить второй раз не нужно')}</span></span><em>Проверить</em></button></section>` : ''}
-        ${d ? `<section class="sec"><button class="ac-due tap" data-act="due"><span><b>${T(`Доплата за абонемент: ${rub(d.left)}`)}</b><span>${T(`до ${fmt.day(d.by)}`)}</span></span><em>Внести</em></button></section>` : ''}
+        ${waiting.length ? `<section class="sec"><button class="ac-due tap" data-act="check"><i class="ac-spin"></i><span><b>${T(`Ждём банк: ${rub(waiting.reduce((a, o) => a + o.amount, 0))}`)}</b><span>${T('Второй раз платить не нужно')}</span></span><em>Проверить</em></button></section>` : ''}
+        ${d ? `<section class="sec">${dueLine(d)}</section>` : ''}
+        <section class="sec">${group([row({ title: 'Способы оплаты', value: methodName(methodOk()), act: 'cards', chev: true }), row({ title: 'Все платежи', value: payments().length ? String(payments().length) : '', act: 'payments', chev: true })])}</section>
         ${days.length ? days.map(g => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(cap(fmt.month(g.t)))}</h2></div>${group(g.list.map(opRow))}</section>`).join('')
-          : `<section class="sec ac-none"><p class="t-call c-2">${T('Здесь будет каждое пополнение и каждая покупка: где, когда и на сколько')}</p></section>`}
+          : `<section class="sec ac-none"><p class="t-call c-2">${T('Здесь появятся пополнения и покупки')}</p></section>`}
       </div>`,
     });
     ctx.el.querySelector('.scroll').scrollTop = keep;
@@ -50,15 +50,22 @@ screen('account', ctx => {
   const net = () => { if (online()) backend.checkTops(); };
   addEventListener('online', net);
   ctx.acts({
-    top: () => openTopUp(), kin: () => openKin(), due: () => openDue(), op: b => openOp(b.dataset.id),
+    how: () => openHow(), cards: () => nav.push('cards'), payments: () => go('payments'), top: () => openTopUp(), kin: () => openKin(), due: () => openDue(), op: b => openOp(b.dataset.id),
     check: async () => { if (!needNet()) return; const n = await backend.checkTops(); if (n) { haptic('success'); toast('Деньги пришли', { icon: icon('check') }); } },
   });
   return { destroy() { off(); removeEventListener('online', net); } };
 });
+/** Как платить со счёта: коротко, по касанию значка в шапке */
+function openHow() {
+  return openSheet({ detents: ['auto'], className: 'sh-info', render(ctx) {
+    ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Платите в клубе без карты и наличных</h2><p class="t-body c-2 sh-sub">${T('Назовите имя или покажите пропуск. Каждая покупка появится здесь.')}</p></div><div class="sheet-foot"><button class="btn btn-quiet" data-act="x">Понятно</button></div>`;
+    acts(ctx.el, { x: () => ctx.close() });
+  } });
+}
 function opRow(o) {
   const st = o.disputed ? 'проверяем' : STATE[o.status] || '', dim = o.status === 'wait' || o.status === 'fail';
   return `<button class="row has-ic ac-op ${dim ? 'is-dim' : ''}" type="button" data-act="op" data-id="${o.id}"><span class="row-ic">${icon(o.to ? 'heart' : OP_IC[o.kind])}</span>
-    <span class="row-main"><span class="row-t">${esc(o.title)}</span><span class="row-s">${esc([st || `${dayWord(o.t)}, ${fmt.time(o.t)}`, String(o.sub || '').replace(/^На /, 'на ')].filter(Boolean).join(', '))}</span></span>
+    <span class="row-main"><span class="row-t">${esc(o.title)}</span><span class="row-s">${esc(st ? cap(st) : dayWord(o.t))}</span></span>
     <span class="row-v tnum ${o.amount > 0 && !dim && !o.to ? 'is-in' : ''}">${o.to ? rub(o.amount) : signed(o.amount)}</span></button>`;
 }
 
@@ -79,7 +86,7 @@ export function openTopUp({ to = null, need = 0, then = null, auto = false } = {
         ${methods ? `<div class="pay-methods">${[{ id: 'sbp', t: 'СБП', ic: 'bank' }, ...S().cards.map(c => ({ id: c.id, t: `${c.brand} ·· ${c.last4}`, ic: 'card' }))].map(x => `<button class="row has-ic" data-act="pm" data-id="${x.id}"><span class="row-ic">${icon(x.ic)}</span><span class="row-main"><span class="row-t">${esc(x.t)}</span></span><span class="radio ${methodOk() === x.id ? 'is-on' : ''}"></span></button>`).join('')}</div>` : ''}
         ${asks ? '' : `<button class="kv" data-act="mail"><span>Чек</span><b class="tu-mail">${esc(email)}</b>${icon('pencil', 'row-ch')}</button>`}
       </div>
-      ${asks ? `<label class="field tu-f"><input data-mail type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="done" placeholder="Почта для чека" value="${esc(email)}"></label><p class="hint" data-mhint>Спросим один раз: сюда будут приходить чеки</p>` : ''}
+      ${asks ? `<label class="field tu-f"><input data-mail type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="done" placeholder="Почта для чека" value="${esc(email)}"></label><p class="hint" data-mhint>Сюда будут приходить чеки</p>` : ''}
     </div>
     <div class="sheet-foot"><button class="btn btn-y" data-act="go" data-keep-kb></button><p class="tu-show t-cap c-3">Это показ приложения: деньги не списываются</p></div>`;
   const doneHtml = () => `<div class="sheet-body tu-res"><span class="tu-ic is-ok">${icon('check')}</span><h2 class="t-title2">${esc(who ? `${who.name}: +${rub(sum)}` : `На счёте ${rub(balance())}`)}</h2>
@@ -192,7 +199,7 @@ function openOp(id) {
         const o = account().find(x => x.id === id); if (!o) return ctx.close();
         const can = refundable(o), rows = [['Когда', `${fmt.dayY(o.t)}, ${fmt.time(o.t)}`], [o.kind === 'spend' ? 'Где' : o.kind === 'refund' ? 'Куда' : 'Оплата', o.sub], o.receipt && ['Чек', `№ ${o.receipt}`]].filter(Boolean);
         const say = { wait: 'Ждём ответ банка. Если деньги списались, они придут на счёт сами', fail: 'Банк не подтвердил оплату. Деньги не списаны', asked: 'Администратор проверит и вернёт деньги. Сумма пока отложена и на счёте не видна' }[o.status] || (o.disputed ? 'Администратор проверяет эту покупку и ответит в уведомлениях' : '');
-        ctx.el.innerHTML = `<div class="sheet-head"><p class="t-call c-2">${esc(o.title)}</p><b class="pay-amt tnum ${o.status === 'fail' ? 'c-3' : ''}">${o.to ? rub(o.amount) : signed(o.amount)}</b></div>
+        ctx.el.innerHTML = `<div class="sheet-head"><p class="t-call c-2">${esc(o.title)}</p><b class="pay-amt ${o.status === 'fail' ? 'c-3' : ''}">${o.to ? rub(o.amount) : signed(o.amount)}</b></div>
           <div class="sheet-body"><div class="group pay-kv">${rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>${say ? `<p class="op-say t-call c-2">${T(say)}</p>` : ''}</div>
           <div class="sheet-foot">${o.receipt ? `<button class="btn btn-ink" data-act="share">${icon('share')}Поделиться чеком</button>` : ''}
             ${o.kind === 'spend' && o.status === 'ok' && !o.disputed ? '<button class="btn btn-quiet" data-act="notme">Это не я</button>' : ''}
@@ -238,7 +245,7 @@ export function openDue() {
     render(ctx) {
       const paint = () => {
         const b = balance(), lack = Math.max(0, d.left - b);
-        ctx.el.innerHTML = `<div class="sheet-head"><p class="t-call c-2">Доплата за абонемент</p><b class="pay-amt tnum">${rub(d.left)}</b></div>
+        ctx.el.innerHTML = `<div class="sheet-head"><p class="t-call c-2">Доплата за абонемент</p><b class="pay-amt">${rub(d.left)}</b></div>
           <div class="sheet-body"><div class="group pay-kv"><div class="kv"><span>Внести до</span><b>${esc(fmt.day(d.by))}</b></div><div class="kv"><span>Весь абонемент</span><b>${rub(d.total)}</b></div><div class="kv"><span>На счёте</span><b>${rub(b)}</b></div></div></div>
           <div class="sheet-foot"><button class="btn btn-y" data-act="acc">${lack ? `Пополнить на ${rub(lack)} и внести` : 'Внести со счёта'}</button><button class="btn btn-quiet" data-act="pay">${esc(`Оплатить всю сумму ${methodOk() === 'sbp' ? 'через СБП' : 'картой ' + methodName(methodOk())}`)}</button></div>`;
       };
@@ -265,13 +272,14 @@ export function openClubBuy(what = 'buy') {
   });
 }
 
-/** Строка счёта для главной: остаток и одно действие. Показываем, когда счётом есть смысл пользоваться. */
+/** Доплата по рассрочке: одна и та же строка на всех экранах */
+export const dueLine = d => `<button class="ac-due tap" data-act="due"><span><b>${T(`Доплата ${rub(d.left)}`)}</b><span>${T(`до ${fmt.day(d.by)}`)}</span></span><em>Внести</em></button>`;
+/** Строка о деньгах для главной, «Клуба» и «Абонемента»: только когда есть повод — доплата или платёж ждёт банка */
 export function accountLine() {
   if (!has('account')) return '';
-  const m = membership(), b = balance(), d = due(), w = account().some(o => o.status === 'wait');
-  if (!m && !b) return '';
-  return `<div class="acl ${d ? 'has-due' : ''}"><button class="acl-m tap" data-act="account"><span>Счёт</span><b class="tnum">${rub(b)}</b>${w ? '<em>ждём банк</em>' : ''}</button><button class="acl-b tap" data-act="topup" aria-label="Пополнить счёт">${icon('plus')}</button></div>
-    ${d ? `<button class="ac-due tap" data-act="due"><span><b>${T(`Доплата за абонемент: ${rub(d.left)}`)}</b><span>${T(`до ${fmt.day(d.by)}`)}</span></span><em>Внести</em></button>` : ''}`;
+  const d = due(), w = account().filter(o => o.status === 'wait');
+  if (d) return dueLine(d);
+  return w.length ? `<button class="ac-due tap" data-act="account"><i class="ac-spin"></i><span><b>${T(`Ждём банк: ${rub(w.reduce((a, o) => a + o.amount, 0))}`)}</b></span>${icon('right', 'row-ch')}</button>` : '';
 }
 route('account', () => nav.push('account'));
 route('topup', () => openTopUp());

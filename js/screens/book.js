@@ -2,17 +2,18 @@
 // Расписание и тренеры лежат на телефоне: экран открывается сразу и без сети. Сеть нужна только чтобы записаться.
 // Экраны: book (вкладка), trainers {clubId?}, trainer {id}, bookings. Переход: go('trainers:etazhi').
 import { screen, nav } from '../core/nav.js';
-import { page, icon, row, group, photo, segmented, countUp } from '../core/ui.js';
-import { $, $$, esc, rub, count, plural, typo, fmt, iso, addDays, daysBetween, cap, acts, el as make } from '../core/dom.js';
+import { page, icon, row, group, photo, segmented } from '../core/ui.js';
+import { $, $$, esc, rub, count, typo, fmt, iso, addDays, daysBetween, cap, acts, el as make } from '../core/dom.js';
 import { openSheet, actionSheet } from '../core/sheet.js';
 import { motion } from '../core/spring.js';
 import { pan } from '../core/gesture.js';
 import { haptic, online, share, env } from '../core/platform.js';
-import { awayTill, awayText, store, side, me, myClub, club, clubs, now, today, hhmm, classesOn, singleFor, membership, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
+import { awayTill, awayText, store, side, myClub, club, clubs, now, today, classesOn, singleFor, membership, hasClasses, classesFree, upcoming, trainersFor, trainer, ptSlots, hallById, DATA } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
-import { classInfo, classLook, classArt, LEVEL_WORD } from '../data/classes.js';
+import { classInfo, classLook, LEVEL_WORD } from '../data/classes.js';
 import { MUSCLE_NAMES } from '../data/exercises.js';
 import { route, go } from './routes.js';
+import { fold } from './train-ui.js';
 import { CLUB_AT } from '../data/outage.js';
 
 /* ───────── состояние вида (не данные): выбранный день, клуб, сегмент. Переживает перезагрузку страницы. ───────── */
@@ -37,14 +38,11 @@ function untilText(date, time) {
   if (n === 2) return 'послезавтра';
   return `${WDS[new Date(date + 'T12:00:00').getDay()]}, ${fmt.short(date)}`;
 }
-const seatsText = c => (c.left <= 0 ? 'мест нет' : c.left <= 3 ? `осталось ${count(c.left, 'место', 'места', 'мест')}` : `свободно ${c.left} из ${c.cap}`);
-const roleFull = t => { const r = t.role || ''; return !t.badge || r.toLowerCase().startsWith(t.badge.toLowerCase()) ? r : `${t.badge}, ${r.charAt(0).toLowerCase()}${r.slice(1)}`; };
-const roleShort = t => (t.role || '').split(/;|:| — /)[0].trim();
+const seatsText = c => (c.left <= 0 ? 'мест нет' : c.left <= 5 ? count(c.left, 'место', 'места', 'мест') : '');
 const expShort = t => (t.experience || '').replace(/^Стаж\s*/i, 'стаж ');
 const hallName = (clubId, hallId) => (hallById(hallId)?.name || '').toLowerCase();
 const freeLine = () => (String(DATA.SCHEDULE_NOTE || '').match(/Бесплатно[^.]*\./) || [''])[0];
-const waitWord = n => `Вы ${n}-й в\u00A0очереди`;
-const waitLong = n => `вы ${n}-й в листе ожидания`;
+const waitLong = n => `вы ${n}-й в\u00A0очереди`;
 const classesSide = () => side() === 'women' && hasClasses();
 const clubsWithClasses = () => clubs().filter(c => DATA.SCHEDULE.some(x => x.clubId === c.id && hallById(x.hallId)?.kind === side()));
 const trainerClubs = () => { const mine = myClub().id; return clubs().filter(c => trainersFor(c.id).length).sort((a, b) => (b.id === mine) - (a.id === mine)); };
@@ -62,25 +60,32 @@ function stateOf(c) {
   if (c.wait) return { s: 'waiting', n: c.wait };
   return { s: c.left > 0 ? 'free' : 'full' };
 }
+/** Действие в строке: круглая кнопка. Что с занятием, сказано словами рядом с названием */
 function ctaOf(c) {
-  if (c.past) return `<span class="bk-past">прошло</span>`;
+  if (c.past) return '';
   const st = stateOf(c);
-  const b = (cls, label, ic = '') => `<button class="bk-cta ${cls}" data-act="cl" data-key="${esc(c.key)}">${ic ? icon(ic) : ''}<span>${label}</span></button>`;
-  if (st.s === 'booked') return b('is-booked', 'Вы записаны', 'check');
-  if (st.s === 'waiting') return b('is-waiting', st.n ? waitWord(st.n) : 'Встаём в\u00A0лист');
-  if (st.s === 'queued') return b('is-queued', 'Ждёт сети', 'offline');
-  if (st.s === 'full') return b('is-full', 'В лист ожидания');
-  return b('', 'Записаться');
+  const b = (cls, ic, label) => `<button class="bk-cta ${cls}" data-act="cl" data-key="${esc(c.key)}" aria-label="${esc(`${label}: ${c.title}, ${c.time}`)}">${cls.includes('is-text') ? `<span>${ic}</span>` : icon(ic)}</button>`;
+  if (st.s === 'booked') return b('is-mine', 'check', 'Вы записаны, изменить');
+  if (st.s === 'waiting') return b('is-wait', 'hourglass', 'Вы в очереди, изменить');
+  if (st.s === 'queued') return b('is-wait', 'offline', 'Ждёт сети');
+  if (st.s === 'full') return b('is-wait is-text', 'В очередь', 'Встать в очередь');
+  return b('', 'plus', 'Записаться');
 }
-function classRow(c, { showClub = true } = {}) {
-  const st = stateOf(c);
-  return `<div class="bk-cl ${c.past ? 'is-past' : ''} ${st.s === 'booked' || st.s === 'waiting' ? 'is-mine' : ''}" data-row="${esc(c.key)}">
-    <button class="bk-cl-open" data-act="cinfo" data-key="${esc(c.key)}" aria-label="${esc(`О занятии: ${c.title}, ${c.time}`)}">
-      <span class="bk-cl-time"><b>${esc(c.time)}</b><span>${c.durationMin || 60} мин</span></span>
-      <span class="bk-cl-main"><b>${esc(c.title)}</b><span>${esc([c.trainer, showClub ? club(c.clubId).short : ''].filter(Boolean).join(', '))}</span><em class="${!c.past && c.left <= 3 ? 'is-low' : ''}">${esc(c.past ? '' : seatsText(c))}</em></span>
+const stateText = c => { const st = stateOf(c); return c.past ? '' : st.s === 'booked' ? 'вы записаны' : st.s === 'waiting' ? (st.n ? `вы ${st.n}-й в\u00A0очереди` : 'встаём в очередь') : st.s === 'queued' ? 'ждёт сети' : seatsText(c); };
+/** Фигура вида занятия на мягком градиенте. Фон картинки убирает смешивание */
+export const classFig = title => { const l = classLook(title); return `<span class="cx-fig is-${l.mood} f-${l.fig}"><img src="img/ex/f/${l.fig}.webp" alt="" width="480" height="480" decoding="async" draggable="false"></span>`; };
+/** Лицо тренера вместо фигуры: у тренировки один на один */
+const faceFig = t => `<span class="cx-fig is-face">${photo(t?.photo, t?.name || 'A', '', false)}</span>`;
+/** Карточка занятия. when: день вместо клуба — на странице тренера, где дни идут подряд */
+function classRow(c, { showClub = true, when = '' } = {}) {
+  const st = stateText(c);
+  return `<article class="bk-cl ${c.past ? 'is-past' : ''}" data-row="${esc(c.key)}">
+    <button class="bk-cl-open" data-act="cinfo" data-key="${esc(c.key)}" aria-label="${esc(`${c.title}, ${c.time}. Подробнее`)}">
+      ${classFig(c.title)}
+      <span class="bk-cl-main"><b class="bk-cl-time">${esc(c.time)}</b><b>${esc(c.title)}</b><span>${esc([when ? cap(when) : c.trainer, showClub && !when ? club(c.clubId).short : ''].filter(Boolean).join(', '))}${st && st !== 'вы записаны' ? `<em>${when || c.trainer || showClub ? ', ' : ''}${esc(st)}</em>` : ''}</span></span>
     </button>
     ${ctaOf(c)}
-  </div>`;
+  </article>`;
 }
 
 /* ───────── календарь: .ics файлом, в оболочке приложения — текстом через «поделиться» ───────── */
@@ -136,7 +141,7 @@ async function cancelBooking(b) {
   pend.set(b.id, 'cancel'); store.set(() => { });             // экран сразу показывает отмену
   haptic('medium');
   await backend.cancelBooking(b.id); pend.delete(b.id); store.set(() => { });
-  const what = b.kind === 'pt' ? 'Заявка тренеру отменена' : b.wait ? 'Вы вышли из листа ожидания' : 'Запись отменена';
+  const what = b.kind === 'pt' ? 'Заявка тренеру отменена' : b.wait ? 'Вы вышли из очереди' : 'Запись отменена';
   undoToast(what, async () => {
     if (b.kind === 'pt') { const t = trainer(b.trainerId); if (t) await backend.bookPT({ trainer: t, date: b.date, time: b.time }); }
     else await backend.bookClass(classOf(b));
@@ -146,7 +151,7 @@ async function cancelBooking(b) {
 function bookingMenu(b, { route: withRoute = true } = {}) {
   const ri = n => `<span class="row-ic">${icon(n)}</span>`;
   const items = [
-    { id: 'cancel', title: b.kind === 'pt' ? 'Отменить заявку' : b.wait ? 'Выйти из листа ожидания' : 'Отменить запись', icon: ri('x-circle'), danger: true },
+    { id: 'cancel', title: b.kind === 'pt' ? 'Отменить заявку' : b.wait ? 'Выйти из очереди' : 'Отменить запись', icon: ri('x-circle'), danger: true },
     { id: 'cal', title: 'Добавить в календарь', icon: ri('calendar-plus') },
     ...(withRoute ? [{ id: 'route', title: 'Как добраться', note: `${club(b.clubId).short}, ${club(b.clubId).address}`, icon: ri('nav') }] : []),
   ];
@@ -207,84 +212,50 @@ const trainerOfClass = c => { const xs = trainersFor(c.clubId).filter(t => t.nam
 export function openClass(c0, { onTrainer = null } = {}) {
   if (!c0) return null;
   const info = classInfo(c0.title), dur = c0.durationMin || 60, look = classLook(c0.title, dur);
-  let firstPaint = true;
   const fresh = () => classesOn(c0.date, { clubId: c0.clubId }).find(x => x.key === c0.key) || c0;
   return openSheet({
     detents: ['auto'], className: 'bk-ci bk-cx',
     render(ctx) {
       const paint = () => {
         const c = fresh(), st = stateOf(c), tr = trainerOfClass(c), cl = club(c.clubId), fl = freeLine(), mineSt = st.s === 'booked' || st.s === 'waiting';
-        const lvl = `<span class="ci-lvl" role="img" aria-label="${esc(`Нагрузка ${info.level} из 5`)}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= info.level ? 'is-on' : ''}"></i>`).join('')}</span>`;
-        const taken = Math.max(0, (c.cap || 0) - c.left);
-        const seats = c.past ? `<div class="ci-seats is-past">${icon('clock')}<span><b>Занятие уже прошло</b><span>${esc(typo('Посмотрите это же занятие в другие дни расписания.'))}</span></span></div>`
-          : st.s === 'booked' ? `<div class="ci-seats is-mine">${icon('check-circle-fill')}<span><b>Вы записаны</b><span>${esc(typo('Место за вами. Если планы изменятся, отмените запись: место освободится.'))}</span></span></div>`
-          : st.s === 'waiting' ? `<div class="ci-seats is-wait">${icon('hourglass')}<span><b>${esc(st.n ? cap(waitLong(st.n)) : 'Встаём в лист ожидания')}</b><span>${esc(typo('Если кто-то отменит запись, место перейдёт вам.'))}</span></span></div>`
-          : st.s === 'queued' ? `<div class="ci-seats is-wait">${icon('offline')}<span><b>Ждёт сети</b><span>${esc(typo('Занятие запомнили: запишем вас, когда сеть появится.'))}</span></span></div>`
-          : st.s === 'full' ? `<div class="ci-seats is-full">${icon('users')}<span><b>Мест нет</b><span>${esc(typo('Можно встать в лист ожидания: если кто-то отменит запись, место перейдёт вам.'))}</span></span></div>`
-          : `<div class="ci-seats ${c.left <= 3 ? 'is-low' : ''}"><span class="ci-seats-t"><b>${esc(c.left <= 3 ? `Осталось ${count(c.left, 'место', 'места', 'мест')}` : `Свободно ${count(c.left, 'место', 'места', 'мест')}`)}</b><span>${esc(`в группе до ${c.cap}`)}</span></span><span class="ci-bar"><i style="width:${Math.round(taken / (c.cap || 1) * 100)}%"></i></span></div>`;
-        const away = foreign(c), terms = away ? `<p class="ci-terms">${icon('info')}<span>${esc(typo(away))}</span></p>` : classesFree(c.clubId) ? `<p class="ci-terms is-ok">${icon('check-circle')}<span>${esc(typo('Для вас бесплатно: входит в ваш абонемент.'))}</span></p>`
-          : fl ? `<p class="ci-terms">${icon('info')}<span>${esc(typo(fl))} <button class="bk-link" data-act="buy">Выбрать абонемент</button></span></p>` : '';
+        const seats = c.past ? '' : mineSt || st.s === 'queued' ? cap(stateText(c)) : c.left <= 0 ? 'Мест нет' : `${count(c.left, 'место', 'места', 'мест')} из ${c.cap}`;
+        const hint = st.s === 'full' || st.s === 'waiting' ? 'Если кто-то отменит запись, место перейдёт вам.' : st.s === 'queued' ? 'Запишем вас, когда сеть появится.' : '';
+        const away = foreign(c), terms = c.past ? '' : away ? esc(typo(away)) : classesFree(c.clubId) ? 'Бесплатно по вашему абонементу' : fl ? `${esc(typo(fl))} <button class="bk-link" data-act="buy">Выбрать абонемент</button>` : '';
         const cta = c.past ? `<button class="btn btn-line" data-act="ok">Понятно</button>`
-          : mineSt ? `<button class="btn btn-line" data-act="cancel">${st.s === 'waiting' ? 'Выйти из листа ожидания' : 'Отменить запись'}</button>`
+          : mineSt ? `<button class="btn btn-line" data-act="cancel">${st.s === 'waiting' ? 'Выйти из очереди' : 'Отменить запись'}</button>`
           : st.s === 'queued' ? `<button class="btn btn-line" data-act="book">${icon('offline')}Ждёт сети</button>`
-          : `<button class="btn btn-y" data-act="book">${st.s === 'full' ? 'Встать в лист ожидания' : foreign(c) ? 'Записаться, разовое оплачу в клубе' : 'Записаться'}</button>`;
+          : `<button class="btn btn-y" data-act="book">${st.s === 'full' ? 'Встать в очередь' : foreign(c) ? 'Записаться, разовое оплачу в клубе' : 'Записаться'}</button>`;
         const keep = $('.sheet-body', ctx.el)?.scrollTop || 0;
-        const arc = (i, on) => { const a0 = (180 + i * 36 + 3) * Math.PI / 180, a1 = (180 + (i + 1) * 36 - 3) * Math.PI / 180, P = a => `${(40 + 30 * Math.cos(a)).toFixed(1)} ${(42 + 30 * Math.sin(a)).toFixed(1)}`; return `<path class="${on ? 'is-on' : ''}" style="animation-delay:${.18 + i * .07}s" d="M${P(a0)} A30 30 0 0 1 ${P(a1)}"/>`; };
-        const capN = Math.max(0, c.cap || 0), meIdx = st.s === 'booked' ? Math.min(taken, capN - 1) : -1, freeN = Math.max(0, c.left - (st.s === 'booked' && c.left > 0 ? 1 : 0));
-        const dots = capN && capN <= 40 && !c.past ? `<div class="cx-dots" ${capN > 13 ? `style="display:grid;grid-template-columns:repeat(${Math.ceil(capN / 2)},19px)"` : ''} role="img" aria-label="${esc(`Занято ${taken} из ${capN}`)}">${Array.from({ length: capN }, (_, i) => `<i class="${i === meIdx ? 'is-me' : i < taken ? 'is-on' : ''}" style="animation-delay:${(.1 + i * .018).toFixed(3)}s"></i>`).join('')}</div>` : '';
-        const open = !c.past && !mineSt && st.s !== 'queued' && st.s !== 'full';
-        const lead = String(info.about).split(/(?<=[.!?])\s+/)[0], who = String(info.forWho).split(/(?<=[.!?])\s+/)[0];
-        const short = t => String(t).split(/[:,;]/)[0];
+        const openD = $$('.tr-d', ctx.el).map(d => d.open), [lead, ...rest] = String(info.about).split(/(?<=[.!?])\s+/), at = $('.cx-vid', ctx.el)?.currentTime || 0;
+        const link = tr && tr.id !== onTrainer;
         ctx.el.innerHTML = `<div class="sheet-head cx-head"></div>
           <div class="sheet-body cx-body">
-            <div class="cx-hero is-${look.mood}">${classArt(look.art)}
-              <span class="cx-kind">${esc(info.kind)}</span>
+            <div class="cx-hero is-${look.mood} f-${look.fig}">
+              <video class="cx-vid" muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="img/ex/f/${look.fig}.webp" src="img/ex/f/${look.fig}.mp4" aria-hidden="true"></video>
               <div class="cx-hero-t"><h2>${esc(c.title)}</h2><p>${esc(`${dayTitle(c.date)}, ${c.time}–${endTime(c.time, dur)}`)}</p></div>
             </div>
-            <div class="cx-dials">
-              <div class="cx-dial"><svg viewBox="0 0 80 48" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => arc(i, i < info.level)).join('')}</svg><b class="cx-dial-in">${info.level}<small>/5</small></b><span>${esc(`нагрузка ${LEVEL_WORD[info.level] || ''}`)}</span></div>
-              <div class="cx-dial"><svg viewBox="0 0 80 80" class="is-ring" aria-hidden="true"><circle cx="40" cy="40" r="32"/><circle class="is-on" cx="40" cy="40" r="32" pathLength="100" stroke-dasharray="${Math.min(100, Math.round(dur / 60 * 100))} 100" transform="rotate(-90 40 40)"/><path class="cx-hand" d="M40 40V22"/></svg><b class="cx-dial-in is-mid" data-n="${dur}">${dur}</b><span>минут</span></div>
-              <div class="cx-dial"><i class="cx-fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.6c.5 3.2-1 4.9-2.6 6.7C8.300 11 6.800 12.700 6.800 15.300a5.200 5.200 0 0 0 10.400 0c0-1.900-.8-3.400-1.900-4.700-.3 1.300-.9 2.100-1.800 2.600.4-3.600-.3-7.600-1.100-10.600Z" fill="currentColor"/><path d="M12 20.300a2.700 2.700 0 0 0 2.700-2.700c0-1.500-1.200-2.400-2.200-3.700-.5 1.500-3.200 1.900-3.200 3.900a2.700 2.700 0 0 0 2.700 2.500Z" fill="#FDDF40"/></svg></i><b class="cx-kcal">${info.kcal[0]}–${info.kcal[1]}</b><span>ккал, примерно</span></div>
+            <div class="group">
+              ${c.trainer ? `<${link ? 'button' : 'div'} class="row cx-coach" ${link ? 'data-act="trainer"' : ''}><span class="cx-coach-ph">${tr?.photo ? photo(tr.photo, tr.name, '', false) : esc((c.trainer || 'A')[0])}</span><span class="row-main"><span class="row-t">${esc(c.trainer)}</span></span>${tr?.experience ? `<span class="row-v">${esc(expShort(tr))}</span>` : ''}${link ? icon('right', 'row-ch') : ''}</${link ? 'button' : 'div'}>` : ''}
+              ${row({ title: cl.short, value: cap(hallName(c.clubId, c.hallId)), act: 'place', chev: true })}
+              ${seats ? `<div class="row"><span class="row-main"><span class="row-t">${hint ? esc(seats) : mineSt ? 'Запись' : 'Свободно'}</span>${hint ? `<span class="row-s">${esc(typo(hint))}</span>` : ''}</span>${hint ? '' : `<span class="row-v">${esc(seats)}</span>`}</div>` : ''}
+              <div class="row"><span class="row-main"><span class="row-t">Нагрузка</span></span><span class="cx-lvl" role="img" aria-label="${esc(`${LEVEL_WORD[info.level]}, ${info.level} из 5`)}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= info.level ? 'is-on' : ''}"></i>`).join('')}</span></div>
             </div>
             <p class="cx-lead">${esc(typo(lead))}</p>
-            ${open || c.past || !dots ? '' : seats}
-            <section class="cx-sec">
-              <div class="cx-sec-h"><h3>Места</h3><span>${esc(c.past ? 'занятие прошло' : freeN > 0 ? `свободно ${freeN} из ${capN}` : 'все заняты')}</span></div>
-              ${dots || seats}
-              ${dots ? `<div class="cx-legend"><span><i class="is-on"></i>занято</span><span><i></i>свободно</span>${st.s === 'booked' ? '<span><i class="is-me"></i>ваше</span>' : ''}</div>` : ''}
-            </section>
-            <section class="cx-sec">
-              <div class="cx-sec-h"><h3>Как проходит</h3><span>${dur} минут</span></div>
-              <div class="cx-flow">${look.flow.map((f, i) => `<i style="flex:${f.min};animation-delay:${.15 + i * .18}s" class="${i === 1 ? 'is-main' : ''}"></i>`).join('')}</div>
-              <div class="cx-steps">${look.flow.map((f, i) => `<div class="${i === 1 ? 'is-main' : ''}"><b>${f.min} мин</b><span>${esc(f.t)}</span></div>`).join('')}</div>
-            </section>
-            <section class="cx-sec">
-              <div class="cx-sec-h"><h3>Что работает</h3></div>
-              <div class="cx-body-map"><div class="cx-bars">${[...look.mus[0].map(m => [m, 1]), ...look.mus[1].map(m => [m, 0])].slice(0, 6).map(([m, p], i) => `<div class="cx-bar ${p ? 'is-1' : ''}" style="--i:${i}"><span>${esc(cap(MUSCLE_NAMES[m] || m))}</span><i><b style="--w:${p ? 94 - i * 6 : 52 - i * 3}%"></b></i><em>${p ? 'основная' : 'помогает'}</em></div>`).join('')}</div>
-                <div class="cx-focus">${info.focus.map(f => `<span>${esc(f)}</span>`).join('')}</div></div>
-            </section>
-            <button class="cx-coach" data-act="trainer" ${tr && tr.id !== onTrainer ? '' : 'aria-disabled="true"'}>
-              <span class="cx-coach-ph">${tr?.photo ? photo(tr.photo, tr.name, '', false) : esc((c.trainer || 'A')[0])}</span>
-              <span class="cx-coach-t"><small>Ведёт занятие</small><b>${esc(c.trainer)}</b><span>${esc(typo(tr ? [roleShort(tr), (tr.experience || '').replace(/^Стаж\s*/i, 'стаж ')].filter(Boolean).join(', ') : ''))}</span></span>${tr && tr.id !== onTrainer ? icon('right', 'row-ch') : ''}
-            </button>
-            <button class="cx-place" data-act="place">${icon('pin')}<span><b>${esc(`Atletica ${cl.short}`)}</b>${esc([cap(hallName(c.clubId, c.hallId)), cl.address].filter(Boolean).join(', '))}</span>${icon('right', 'row-ch')}</button>
-            <section class="cx-sec">
-              <div class="cx-sec-h"><h3>Возьмите с собой</h3></div>
-              <div class="cx-bring">${info.bring.map(b => `<div><i>${icon(b.ic)}</i><span>${esc(typo(short(b.t)))}</span></div>`).join('')}</div>
-            </section>
-            <section class="cx-sec">
-              <div class="cx-sec-h"><h3>Кому подойдёт</h3></div>
-              <p class="cx-who">${esc(typo(who))}</p>
-              ${info.tip ? `<blockquote class="cx-tip">${esc(typo(info.tip))}</blockquote>` : ''}
-            </section>
-            ${terms}
+            <section class="cx-sec"><h3 class="t-head">Как проходит</h3>
+              <div class="cx-flow">${look.flow.map(f => `<div style="flex:${f.min} 1 0"><i>${f.min}</i></div>`).join('')}</div>
+              <div class="cx-flow-t">${look.flow.map(f => `<span>${esc(f.t)}</span>`).join('')}</div></section>
+            <section class="cx-sec"><h3 class="t-head">Что взять</h3>
+              <ul class="cx-bring">${info.bring.map(x => `<li><i>${icon(x.ic)}</i><span>${esc(typo(x.t))}</span></li>`).join('')}</ul></section>
+            <div class="group cx-g">${fold('Подробнее о занятии', '', `${rest.length ? `<p>${esc(typo(rest.join(' ')))}</p>` : ''}<p><b>Кому подойдёт</b>${esc(typo(info.forWho))}</p>${info.tip ? `<p><b>Совет</b>${esc(typo(info.tip))}</p>` : ''}<p>${esc(typo(`${info.kind}: ${info.focus.map(f => f.charAt(0).toLowerCase() + f.slice(1)).join(', ')}. Примерно ${info.kcal[0]}–${info.kcal[1]} ккал за занятие.`))}</p>${look.mus[0].length ? `<p>${esc(typo(`Больше всего работают: ${look.mus[0].filter(m => m !== 'glutes').map(m => (MUSCLE_NAMES[m] || m).toLowerCase()).join(', ')}.`))}</p>` : ''}`)}</div>
+            ${terms ? `<p class="cx-terms">${terms}</p>` : ''}
           </div>
           <div class="sheet-foot cx-foot">
             ${cta}
-            ${c.past ? '' : `<button class="cx-round" data-act="cal" aria-label="В календарь">${icon('calendar-plus')}</button><button class="cx-round" data-act="share" aria-label="Позвать с собой">${icon('share')}</button>`}
+            ${c.past ? '' : `<button class="cx-round glass" data-act="cal" aria-label="В календарь">${icon('calendar-plus')}</button><button class="cx-round glass" data-act="share" aria-label="Позвать с собой">${icon('share')}</button>`}
           </div>`;
-        if (firstPaint) { firstPaint = false; const n = $('[data-n]', ctx.el); if (n) countUp(n, +n.dataset.n, { ms: 800 }); } else ctx.el.classList.add('cx-still');
-        const b = $('.sheet-body', ctx.el); if (b) b.scrollTop = keep;
+        $$('.tr-d', ctx.el).forEach((d, i) => { d.open = !!openD[i]; });
+        const v = $('.cx-vid', ctx.el); v.currentTime = at; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) v.play?.().catch(() => { });
+        const b = $('.sheet-body', ctx.el); if (b) { b.scrollTop = keep; b.addEventListener('scroll', () => b.closest('.sheet')?.classList.toggle('is-deep', b.scrollTop > 330), { passive: true }); }
       };
       paint();
       const later = fn => { ctx.close(); setTimeout(fn, 180); };
@@ -303,7 +274,7 @@ export function openClass(c0, { onTrainer = null } = {}) {
         ok: () => ctx.close(),
       });
       const off = store.sub(() => { paint(); ctx.refresh?.(); });
-      return () => off();
+      return () => { off(); $('.cx-vid', ctx.el)?.pause(); };
     },
   });
 }
@@ -330,22 +301,25 @@ function centerDay(strip, instant, mref) {
 }
 
 /* ───────── тренеры: портрет в скруглённом окне, имя, роль, стаж, звание ───────── */
-/** Чем тренер отличается от соседей: два первых направления, иначе его дисциплина */
-const specShort = t => { const xs = t.specializations || []; if (!xs.length) return ''; const two = xs[1] ? `${xs[0]}, ${xs[1].charAt(0).toLowerCase() + xs[1].slice(1)}` : xs[0]; return two.length <= 44 ? two : xs[0]; };
-export const craft = t => { if (t.badge) return t.badge; const r = roleShort(t); if (!/^Персональный тренер( по фитнесу)?$/.test(r)) return r; const ti = String(t.titles || '').split(/[;.]/)[0].trim(); return ti && ti.length <= 26 ? ti : 'Персональный тренер'; };
+/** Должность одной строкой: «Тренер по боксу». Полная — на странице тренера */
+export const craft = t => {
+  if (t.badge) return t.badge;
+  const r = cap((t.role || '').split(/[;:,]| — /)[0].trim().replace(/^Персональный тренер/, 'Тренер'));
+  if (r !== 'Тренер') return r;
+  const ti = String(t.titles || '').split(/[;.]/)[0].trim();
+  return ti && ti.length <= 26 ? ti : r;
+};
 function trainerGrid(list) {
-  return `<div class="bk-tg">${list.map(t => `<div class="bk-tc">
-    <button class="bk-tc-m" data-act="trainer" data-id="${esc(t.id)}">
-      <span class="bk-tc-ph">${photo(t.photo, t.name, '', false)}${t.experience ? `<i class="bk-tc-x">${esc(cap(expShort(t)))}</i>` : ''}</span>
-      <b>${esc(t.name)}</b><span class="bk-tc-r">${esc(craft(t))}</span>
-      <span class="bk-tc-ti">${esc(typo(specShort(t)))}</span>
-    </button>
-    ${awayTill(t) ? `<span class="btn btn-s bk-tc-b is-away">${esc(awayText(t))}</span>` : `<button class="btn btn-s bk-tc-b" data-act="ptof" data-id="${esc(t.id)}">Записаться</button>`}
-  </div>`).join('')}</div>`;
+  return `<div class="bk-tg">${list.map(t => `<button class="bk-tc" data-act="trainer" data-id="${esc(t.id)}">
+      <span class="bk-tc-ph">${photo(t.photo, t.name, '', false)}${awayTill(t) ? `<i class="glass on-photo">${esc(awayText(t))}</i>` : ''}</span>
+      <b>${esc(t.name)}</b><span>${esc(craft(t))}</span>${t.experience ? `<span>${esc(cap(expShort(t)))}</span>` : ''}
+    </button>`).join('')}</div>`;
 }
-function trainerChips(sel) {
-  const cs = trainerClubs(); if (cs.length < 2) return '';
-  return `<div class="chips bk-chips" data-scroll>${cs.map(c => `<button class="chip ${c.id === sel ? 'is-on' : ''}" data-act="tclub" data-id="${c.id}">${esc(c.short)}</button>`).join('')}</div>`;
+/** Выбор клуба: одна строка-кнопка, список клубов — в листе */
+const clubSel = (label, act, head) => `<button class="bk-sel tap ${head ? 't-head' : ''}" data-act="${act}">${esc(label)}${icon('down')}</button>`;
+async function pickClub(list, sel, title = 'Клуб') {
+  const id = await actionSheet({ title, items: list.map(c => ({ id: c.id, title: esc(c.short), icon: c.id === sel ? 'check' : '<span class="row-ic"></span>' })), cancel: 'Закрыть' });
+  return id && id !== sel ? id : null;
 }
 const openTrainer = b => { const ph = $('.bk-tc-ph', b) || b; haptic('light'); nav.push('trainer', { id: b.dataset.id }, { from: ph }); };
 /** «Мои записи» вырастают из того, что нажали */
@@ -372,51 +346,36 @@ screen('book', ctx => {
   const clsOn = d => classesOn(d, { clubId: view.club === 'all' ? null : view.club });
   const nextWithClasses = from => { for (let i = 0; i < 21; i++) { const d = iso(addDays(from, i)); const xs = clsOn(d).filter(c => !c.past); if (xs.length) return { d, c: xs[0] }; } return null; };
 
+  /** Ближайшая запись — одна карточка с фигурой. Записей нет — ничего не говорим */
   function hero() {
-    const up = upcoming().filter(b => pend.get(b.id) !== 'cancel'), b = up[0];
-    if (b) {
-      const more = up.length - 1;
-      return `<button class="bk-next tap" data-act="bookings">
-        <span class="bk-next-when"><b>${esc(b.time)}</b><span>${esc(untilText(b.date, b.time))}</span></span>
-        <span class="bk-next-t"><b>${esc(b.kind === 'pt' ? 'Тренировка с тренером' : b.title)}</b>
-          <span>${esc([b.trainer, club(b.clubId).short].filter(Boolean).join(', '))}${b.wait ? esc(`, ${waitLong(b.wait)}`) : b.kind === 'pt' ? ', ждёт подтверждения' : ''}</span>
-          ${more ? `<em>${esc(`и ещё ${count(more, 'запись', 'записи', 'записей')}`)}</em>` : ''}</span>
-        ${icon('right', 'row-ch')}</button>`;
-    }
-    if (view.seg === 'classes') {
-      const t = today(), left = classesOn(t).filter(c => !c.past);
-      if (left.length) return `<button class="bk-say" data-act="jump" data-d="${t}" data-key="${esc(left[0].key)}"><h2 class="t-title">${esc(typo(`Сегодня ${left.length === 1 ? 'ещё одно занятие' : `ещё ${count(left.length, 'занятие', 'занятия', 'занятий')}`}`))}<span> ${esc(typo(`Ближайшее в ${left[0].time}, ${left[0].title.toLowerCase()}`))}</span></h2></button>`;
-      const nx = nextWithClasses(addDays(t, 1));
-      return `<button class="bk-say" data-act="jump" data-d="${nx?.d || t}" data-key="${esc(nx?.c.key || '')}"><h2 class="t-title">Сегодня занятий больше нет${nx ? `<span> ${esc(typo(`${cap(whenDay(nx.d))} первое в ${nx.c.time}, ${nx.c.title.toLowerCase()}`))}</span>` : ''}</h2></button>`;
-    }
-    return `<div class="bk-say"><h2 class="t-title">Тренировка с тренером<span> ${esc(typo('Выберите своего, время согласуем'))}</span></h2></div>`;
+    const b = upcoming().filter(b => pend.get(b.id) !== 'cancel')[0]; if (!b) return '';
+    const day = b.kind === 'pt' ? [trainer(b.trainerId)?.name || b.trainer, 'ждёт подтверждения'].filter(Boolean).join(', ') : [club(b.clubId).short, b.wait ? waitLong(b.wait) : ''].filter(Boolean).join(', ');
+    return `<button class="bk-next tap is-${b.kind === 'pt' ? 'face' : classLook(b.title).mood}" data-act="bookings"><span class="bk-next-t"><b>${esc(b.kind === 'pt' ? 'Тренировка с тренером' : b.title)}</b><span class="bk-next-w">${esc(`${dayWord(b.date)}, ${b.time}`)}</span><span>${esc(day)}</span></span>${b.kind === 'pt' ? faceFig(trainer(b.trainerId)) : classFig(b.title)}</button>`;
   }
 
-  function paintHero() { const h = $('[data-hero]', ctx.el); if (h) h.innerHTML = hero(); const n = upcoming().filter(b => pend.get(b.id) !== 'cancel').length, i = $('.bk-mine i', ctx.el); if (i) { i.textContent = n || ''; i.hidden = !n; } }
+  function paintHero() { const h = $('[data-hero]', ctx.el); if (h) h.innerHTML = hero(); const n = upcoming().filter(b => pend.get(b.id) !== 'cancel').length, i = $('.bk-n', ctx.el); if (i) { i.textContent = n || ''; i.hidden = !n; } }
 
   function classesPanel() {
-    const cs = clubsWithClasses(), mine = new Set(store.get().bookings.filter(b => pend.get(b.id) !== 'cancel').map(b => b.date));
+    const mine = new Set(store.get().bookings.filter(b => pend.get(b.id) !== 'cancel').map(b => b.date));
     return `<div class="bk-stick" data-stick>
         <div class="bk-days" data-scroll data-days>${dayCells(days(), view.day, { has: d => clsOn(d).length > 0, dot: d => mine.has(d) })}</div>
-        ${cs.length > 1 ? `<div class="chips bk-chips" data-scroll>${[{ id: 'all', short: 'Все' }, ...cs].map(c => `<button class="chip ${c.id === view.club ? 'is-on' : ''}" data-act="club" data-id="${c.id}">${esc(c.short)}</button>`).join('')}</div>` : ''}
       </div>
       <div data-list></div>`;
   }
+  /** «Показать понедельник, 28 декабря» — ближайший день с занятиями */
+  const nextBtn = nx => (nx ? `<button class="btn btn-y" data-act="jump" data-d="${nx.d}">${esc(`Показать ${fmt.day(nx.d)}`)}</button>` : '');
   function listHTML() {
-    const d = view.day, xs = clsOn(d); byKey = new Map(xs.map(c => [c.key, c]));
-    const fl = freeLine(), guestLine = !classesFree() && fl ? `<p class="bk-free">${esc(typo(fl))} <button class="bk-link" data-act="buy">Выбрать абонемент</button></p>` : '';
-    const head = `<div class="bk-dh"><h2 class="t-head">${esc(dayTitle(d))}</h2>${xs.length ? `<span>${esc(count(xs.length, 'занятие', 'занятия', 'занятий'))}</span>` : ''}</div>`;
-    if (!xs.length) {
-      const nx = nextWithClasses(addDays(d, 1));
-      return `<div class="sec bk-listw">${head}<div class="bk-empty"><p class="t-call c-2">${esc(typo(view.club === 'all' ? 'В этот день групповых занятий в расписании нет.' : `В этот день в расписании клуба ${club(view.club).short} занятий нет.`))}</p>
-        ${nx ? `<button class="btn btn-line" data-act="jump" data-d="${nx.d}">${esc(`Показать ${dayWord(nx.d) === 'Завтра' ? 'завтра' : fmt.wd(nx.d)}, ${fmt.day(nx.d)}`)}</button>` : ''}</div></div>`;
-    }
-    const allPast = xs.every(c => c.past), nx = allPast ? nextWithClasses(addDays(d, 1)) : null;
-    const over = allPast ? `<div class="bk-empty bk-over"><p class="t-call c-2">${esc(typo(d === today() ? 'Занятия на сегодня закончились.' : 'Занятия этого дня прошли.'))}</p>${nx ? `<button class="btn btn-line" data-act="jump" data-d="${nx.d}">${esc(`Показать ${dayWord(nx.d) === 'Завтра' ? 'завтра' : fmt.wd(nx.d)}, ${fmt.day(nx.d)}`)}</button>` : ''}</div>` : '';
-    return `<div class="sec bk-listw">${head}${guestLine}${over}
-      ${(() => { const past = allPast ? [] : xs.filter(c => c.past), rest = allPast ? xs : xs.filter(c => !c.past);
-        return `${past.length && !view.pastOpen ? `<button class="bk-past tap" data-act="past">${esc(`Уже прошло: ${count(past.length, 'занятие', 'занятия', 'занятий')}`)}${icon('down', 'row-ch')}</button>` : ''}<div class="bk-cls">${(view.pastOpen ? xs : rest).map(c => classRow(c, { showClub: view.club === 'all' })).join('')}</div>`; })()}
-      <p class="bk-note">${esc(typo(DATA.SCHEDULE_NOTE || ''))}</p></div>`;
+    const d = view.day, xs = clsOn(d), past = xs.filter(c => c.past), rest = xs.filter(c => !c.past), opt = { showClub: view.club === 'all' }; byKey = new Map(xs.map(c => [c.key, c]));
+    const cs = clubsWithClasses();
+    return `<div class="sec bk-listw">
+      ${cs.length > 1 ? clubSel(view.club === 'all' ? 'Все клубы' : club(view.club).short, 'club') : ''}
+      ${rest.length ? `<div class="bk-cls">${rest.map(c => classRow(c, opt)).join('')}</div>`
+        : `<div class="bk-empty">${classFig(past.length ? 'стретчинг' : 'баланс')}<b>${past.length && d === today() ? 'Сегодня занятий больше нет' : 'В этот день занятий нет'}</b>${nextBtn(nextWithClasses(addDays(d, 1)))}</div>`}
+      <div class="bk-end">
+        ${past.length && !view.pastOpen ? '<button class="tap" data-act="past">Показать прошедшие</button>' : ''}
+        ${view.pastOpen && past.length ? `<div class="bk-cls">${past.map(c => classRow(c, opt)).join('')}</div>` : ''}
+        ${DATA.SCHEDULE_NOTE ? '<button class="tap" data-act="about">Как устроено расписание</button>' : ''}
+      </div></div>`;
   }
   function paintList(anim) { const l = $('[data-list]', ctx.el); if (!l) return; l.innerHTML = listHTML(); if (anim) { l.classList.remove('rise'); void l.offsetWidth; l.firstElementChild?.classList.add('bk-in'); } }
   function paintDots() {
@@ -425,8 +384,8 @@ screen('book', ctx => {
   }
   function trainersPanel() {
     const tc = view.tclub;
-    return `<div class="sec bk-th">${trainerChips(tc)}</div>
-      <div class="sec" data-tgrid>${trainerGrid(trainersFor(tc))}</div>`;
+    return `<div class="sec bk-listw"><div class="bk-dh">${trainerClubs().length > 1 ? clubSel(club(tc).short, 'tclub', true) : '<h2 class="t-head">Тренеры</h2>'}</div>
+      <div data-tgrid>${trainerGrid(trainersFor(tc))}</div></div>`;
   }
   function paintPanel(anim) {
     const p = $('[data-panel]', ctx.el); if (!p) return;
@@ -437,20 +396,20 @@ screen('book', ctx => {
   }
   function paint() {
     lastSide = side();
-    const n = upcoming().length;
-    ctx.el.innerHTML = `<div class="scroll bk" style="padding-top:var(--sat)">
-      <header class="bk-top ${ctx.root ? '' : 'is-over'}">${ctx.root ? '' : `<button class="ibtn bk-back" data-nav="back" aria-label="Назад">${icon('left')}</button>`}<h1 class="t-title2">Запись</h1><span class="bar-sp"></span>
-        <button class="bk-mine bk-hub" data-act="hub" aria-label="Клуб: клубы, карта, абонемент">${icon('pin')}<span>Клубы</span></button>
-        <button class="bk-mine" data-act="bookings">${icon('calendar-check')}<span>Мои записи</span><i ${n ? '' : 'hidden'}>${n || ''}</i></button></header>
+    const n = upcoming().length, seg = women() && hasClasses();
+    ctx.el.innerHTML = `<header class="tr-hd"><div class="tr-hd-r">${ctx.root ? '' : `<button class="ibtn" data-nav="back" aria-label="Назад">${icon('left')}</button>`}<h1 class="t-title">Запись</h1><span class="bar-sp"></span>
+        <button class="ibtn" data-act="hub" aria-label="Клубы">${icon('pin')}</button>
+        <button class="ibtn" data-act="bookings" aria-label="Мои записи">${icon('calendar-check')}<i class="bk-n" ${n ? '' : 'hidden'}>${n || ''}</i></button></div>
+      ${seg ? '<div class="bk-segw"><div data-seg></div></div>' : ''}</header>
+    <div class="scroll bk bk-root glow ${seg ? 'has-seg' : ''}">
       <div class="bk-hero" data-hero>${hero()}</div>
-      ${women() && hasClasses() ? `<div class="sec bk-segw"><div data-seg></div></div>` : ''}
       <div data-panel></div>
     </div>`;
     const sh = $('[data-seg]', ctx.el);
     if (sh) segCtl = segmented(sh, [{ id: 'classes', label: 'Занятия' }, { id: 'trainers', label: 'Тренеры' }], view.seg, v => { UI.seg = v; saveUI(); paintPanel(true); paintHero(); });
     paintPanel();
     const sc = $('.scroll', ctx.el);
-    sc.addEventListener('scroll', () => { const s = $('[data-stick]', ctx.el); if (s) s.classList.toggle('is-stuck', s.getBoundingClientRect().top <= sc.getBoundingClientRect().top + 1 && sc.scrollTop > 40); }, { passive: true });
+    sc.addEventListener('scroll', () => { const s = $('[data-stick]', ctx.el); if (s) s.classList.toggle('is-stuck', s.getBoundingClientRect().top <= ($('.tr-hd', ctx.el)?.getBoundingClientRect().bottom || 0) + 8 && sc.scrollTop > 6); }, { passive: true });
   }
   function selectDay(d, { scrollTo } = {}) {
     UI.day = d; view.pastOpen = false; saveUI(); haptic('select'); painted.day = d;
@@ -458,7 +417,8 @@ screen('book', ctx => {
     centerDay($('[data-days]', ctx.el), false, mref);
     paintList(true);
     const sc = $('.scroll', ctx.el), stick = $('[data-stick]', ctx.el);
-    if (stick && sc.scrollTop > stick.offsetTop) sc.scrollTo({ top: stick.offsetTop, behavior: 'smooth' });
+    const top = stick ? $('[data-list]', ctx.el).offsetTop - stick.offsetHeight - $('.tr-hd', ctx.el).offsetHeight + 10 : 0;
+    if (stick && sc.scrollTop > top) sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     if (scrollTo) requestAnimationFrame(() => { const r = $(`[data-row="${CSS.escape(scrollTo)}"]`, ctx.el); if (r) { const y = r.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 200; sc.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); r.classList.add('is-flash'); setTimeout(() => r.classList.remove('is-flash'), 1400); } });
   }
 
@@ -480,15 +440,14 @@ screen('book', ctx => {
   ctx.acts({
     bookings: b => openBookings(b),
     hub: () => go('club'),
-    buy: () => go('buy'),
     day: b => { if (b.classList.contains('is-on')) return; selectDay(b.dataset.d); },
     jump: b => { if (UI.seg !== 'classes' && segCtl) { UI.seg = 'classes'; segCtl.set('classes'); paintPanel(); } $$('.bk-day', ctx.el).length && selectDay(b.dataset.d, { scrollTo: b.dataset.key }); },
-    club: b => { if (b.classList.contains('is-on')) return; UI.club = b.dataset.id; saveUI(); haptic('select'); $$('[data-act="club"]', ctx.el).forEach(x => x.classList.toggle('is-on', x === b)); paintDots(); paintList(true); },
-    tclub: b => { if (b.classList.contains('is-on')) return; UI.tclub = b.dataset.id; saveUI(); haptic('select'); $$('[data-act="tclub"]', ctx.el).forEach(x => x.classList.toggle('is-on', x === b)); const g = $('[data-tgrid]', ctx.el); g.innerHTML = trainerGrid(trainersFor(b.dataset.id)); g.classList.remove('bk-fade'); void g.offsetWidth; g.classList.add('bk-fade'); },
+    club: async () => { const id = await pickClub([{ id: 'all', short: 'Все клубы' }, ...clubsWithClasses()], view.club); if (!id) return; UI.club = id; saveUI(); paintDots(); paintList(true); },
+    tclub: async () => { const id = await pickClub(trainerClubs(), view.tclub); if (!id) return; UI.tclub = id; saveUI(); paintPanel(true); },
+    about: async () => { const guest = !classesFree(); if (await actionSheet({ title: 'Как устроено расписание', note: esc(typo(DATA.SCHEDULE_NOTE)), items: guest ? [{ id: 'buy', title: 'Выбрать абонемент', icon: 'ticket' }] : [], cancel: 'Понятно' }) === 'buy') go('buy'); },
     cl: b => tapClass(byKey.get(b.dataset.key)),
     cinfo: b => { haptic('select'); openClass(byKey.get(b.dataset.key)); },
     trainer: openTrainer,
-    ptof: b => { const t = trainer(b.dataset.id); if (t) openPT(t); },
     past: () => { view.pastOpen = true; haptic('select'); paintList(); },
   });
   return {
@@ -503,12 +462,12 @@ screen('book', ctx => {
 screen('trainers', ctx => {
   const cs = trainerClubs();
   let sel = cs.some(c => c.id === ctx.params.clubId) ? ctx.params.clubId : (cs.some(c => c.id === myClub().id) ? myClub().id : cs[0]?.id);
-  ctx.el.innerHTML = page({ title: 'Тренеры', body: `<div class="sec bk-th" style="margin-top:0">${trainerChips(sel)}</div><div class="sec" data-tgrid>${trainerGrid(trainersFor(sel))}</div>` });
+  const body = () => `<div class="sec bk-listw">${cs.length > 1 ? `<div class="bk-dh">${clubSel(club(sel).short, 'tclub', true)}</div>` : ''}<div data-tgrid>${trainerGrid(trainersFor(sel))}</div></div>`;
+  ctx.el.innerHTML = page({ title: 'Тренеры', body: `<div data-body>${body()}</div>` });
   chrome(ctx);
   ctx.acts({
-    tclub: b => { if (b.classList.contains('is-on')) return; sel = b.dataset.id; haptic('select'); $$('[data-act="tclub"]', ctx.el).forEach(x => x.classList.toggle('is-on', x === b)); const g = $('[data-tgrid]', ctx.el); g.innerHTML = trainerGrid(trainersFor(sel)); g.classList.remove('bk-fade'); void g.offsetWidth; g.classList.add('bk-fade'); },
+    tclub: async () => { const id = await pickClub(cs, sel); if (!id) return; sel = id; const p = $('[data-body]', ctx.el); p.innerHTML = body(); p.classList.remove('bk-fade'); void p.offsetWidth; p.classList.add('bk-fade'); },
     trainer: openTrainer,
-    ptof: b => { const t = trainer(b.dataset.id); if (t) openPT(t); },
   });
   return {};
 });
@@ -535,30 +494,29 @@ screen('trainer', ctx => {
   };
   const slotsBlock = () => {
     const f = firstFree(t.id); if (!f) return '';
-    return `<div class="sec"><div class="sec-h"><h2 class="t-head">Когда вам удобно</h2><span class="t-foot c-2">${esc(dayTitle(f.d).toLowerCase())}</span></div>
-      <div class="bk-quick" data-scroll>${f.xs.slice(0, 8).map(s => `<button class="bk-slot" data-act="slot" data-d="${f.d}" data-t="${s.time}">${s.time}</button>`).join('')}<button class="bk-slot is-more" data-act="pt">Другой день</button></div></div>`;
+    return `<div class="sec"><div class="bk-dh"><h2 class="t-head">${esc(`Свободно ${whenDay(f.d)}`)}</h2><button class="bk-sel tap" data-act="pt">Другой день${icon('right')}</button></div>
+      <div class="bk-slots">${f.xs.slice(0, 8).map(s => `<button class="bk-slot" data-act="slot" data-d="${f.d}" data-t="${s.time}">${s.time}</button>`).join('')}</div></div>`;
   };
   const groupBlock = () => {
     const xs = classesBy(t); xs.forEach(x => byKey.set(x.key, x));
     if (!xs.length) return '';
-    return `<div class="sec"><div class="sec-h"><h2 class="t-head">Групповые занятия</h2></div><div class="bk-cls">${xs.map(x => classRow({ ...x, trainer: dayTitle(x.date) }, { showClub: false })).join('')}</div></div>`;
+    return `<div class="sec"><div class="sec-h"><h2 class="t-head">Групповые занятия</h2></div><div class="bk-cls">${xs.map(x => classRow(x, { when: dayTitle(x.date) })).join('')}</div></div>`;
   };
-  const specs = (t.specializations || []).filter(Boolean);
+  const specs = (t.specializations || []).filter(Boolean), short = craft(t), full = (t.role || '').trim();
+  const P = s => `<p>${esc(typo(s))}</p>`, lines = s => String(s).split(/;\s*/).filter(Boolean).map(x => P(cap(x.trim()))).join('');
   const body = `
-    <div class="tr-top"><span class="tr-ph">${photo(t.photo, t.name, '', false)}</span></div>
-    <div class="large tr-name"><h1 class="t-title">${esc(t.name)}</h1><p class="t-call c-2">${esc(typo(roleFull(t)))}</p></div>
-    <div class="sec" style="margin-top:6px">${group([
-      row({ ic: 'pin', title: c.short, sub: hallName(t.clubId, t.hallId) ? cap(hallName(t.clubId, t.hallId)) + ', ' + c.address : c.address, act: 'club', chev: true }),
-      t.experience ? row({ ic: 'hourglass', title: cap(expShort(t)) }) : '',
-      t.titles ? row({ ic: 'medal', title: typo(t.titles) }) : '',
-    ].filter(Boolean))}</div>
+    <div class="tr-ph">${photo(t.photo, t.name, '', false)}</div>
+    <div class="large tr-name"><h1 class="t-title">${esc(t.name)}</h1><p class="t-call c-2">${esc([short, t.experience ? expShort(t) : ''].filter(Boolean).join(', '))}</p></div>
     <div data-mine>${mineBlock()}</div>
     <div data-slots>${slotsBlock()}</div>
-    ${specs.length ? `<div class="sec"><div class="sec-h"><h2 class="t-head">С чем работает</h2></div><div class="tr-tags">${specs.map(s => `<span>${esc(typo(s))}</span>`).join('')}</div></div>` : ''}
     <div data-group>${groupBlock()}</div>
-    ${t.education ? `<div class="sec"><div class="sec-h"><h2 class="t-head">Образование</h2></div><p class="t-body c-2 tr-text">${esc(typo(t.education))}</p></div>` : ''}
-    ${t.about ? `<div class="sec"><div class="sec-h"><h2 class="t-head">О себе</h2></div><p class="t-body c-2 tr-text">${esc(typo(t.about))}</p></div>` : ''}`;
-  ctx.el.innerHTML = page({ title: '', body, foot: awayTill(t) ? `<p class="t-call c-2 tr-away">${esc(awayText(t))}${awayTill(t) > '9000' ? '' : '. Записаться можно на дни после возвращения'}</p>` : `<button class="btn btn-y" data-act="pt">${icon('calendar-plus')}Записаться на тренировку</button>` });
+    <div class="sec"><div class="group">
+      ${row({ title: c.short, value: cap(hallName(t.clubId, t.hallId)), act: 'club', chev: true })}
+      ${specs.length ? fold('С чем работает', '', specs.map(P).join('')) : ''}
+      ${(() => { const about = [t.badge && !full.toLowerCase().startsWith(t.badge.toLowerCase()) ? t.badge : '', full !== short && full !== 'Тренер' ? full : '', t.titles !== short ? t.titles : '', t.about].filter(Boolean); return about.length ? fold('О тренере', '', about.map(lines).join('')) : ''; })()}
+      ${t.education ? fold('Образование', '', lines(t.education)) : ''}
+    </div></div>`;
+  ctx.el.innerHTML = page({ title: '', body, cls: 'tr-pg', foot: awayTill(t) ? `<p class="t-call c-2 tr-away">${esc(awayText(t))}${awayTill(t) > '9000' ? '' : '. Записаться можно на дни после возвращения'}</p>` : `<button class="btn btn-y" data-act="pt">Записаться на тренировку</button>` });
   ctx.el.classList.add('has-foot');
   ctx.title(t.name); chrome(ctx);
   const off = store.sub(() => { $('[data-mine]', ctx.el).innerHTML = mineBlock(); $('[data-slots]', ctx.el).innerHTML = slotsBlock(); byKey = new Map(); $('[data-group]', ctx.el).innerHTML = groupBlock(); });
@@ -641,23 +599,21 @@ screen('bookings', ctx => {
     const bs = upcoming().filter(b => pend.get(b.id) !== 'cancel');
     if (!bs.length) {
       const cls = classesSide();
-      return `<div class="sec bk-none"><span class="bk-none-ic">${icon('calendar')}</span>
-        <h2 class="t-title2">Записей пока нет</h2>
-        <p class="t-call c-2">${esc(typo(cls ? 'Здесь появятся групповые занятия и тренировки с тренером, на которые вы записались. Отсюда их можно отменить, добавить в календарь и построить маршрут до клуба.' : 'Здесь появятся тренировки с тренером, на которые вы оставили заявку. Отсюда их можно отменить, добавить в календарь и построить маршрут до клуба.'))}</p>
-        <div class="bk-none-b">${cls ? `<button class="btn btn-y" data-act="sched">Открыть расписание</button><button class="btn btn-quiet" data-act="trainers">Выбрать тренера</button>` : `<button class="btn btn-y" data-act="trainers">Выбрать тренера</button>`}</div></div>`;
+      return `<div class="sec bk-none"><p class="t-call c-2">Записей пока нет</p>
+        ${cls ? `<button class="btn btn-y" data-act="sched">Открыть расписание</button><button class="btn btn-quiet" data-act="trainers">Выбрать тренера</button>` : `<button class="btn btn-y" data-act="trainers">Выбрать тренера</button>`}</div>`;
     }
     const byDay = new Map(); bs.forEach(b => { if (!byDay.has(b.date)) byDay.set(b.date, []); byDay.get(b.date).push(b); });
-    return [...byDay].map(([d, xs]) => `<div class="sec bk-bd"><div class="sec-h"><h2 class="t-head">${esc(dayTitle(d))}</h2>${d === today() ? `<span class="t-foot c-acc">${esc(`ближайшая ${untilText(d, xs[0].time)}`)}</span>` : ''}</div>
+    return [...byDay].map(([d, xs]) => `<div class="sec bk-bd"><div class="sec-h"><h2 class="t-head">${esc(dayTitle(d))}</h2></div>
       <div class="bk-bl">${xs.map(b => {
         const sg = store.get().single, need = b.kind !== 'pt' && foreign(b) && !(sg && sg.clubId === b.clubId && sg.date === b.date);
-        const stTxt = (b.kind === 'pt' ? 'ждёт подтверждения' : b.wait ? waitLong(b.wait) : 'вы записаны') + (need ? ', нужно разовое посещение' : '');
+        const stTxt = [b.kind === 'pt' ? 'Ждёт подтверждения' : b.wait ? cap(waitLong(b.wait)) : '', need ? 'Нужно разовое посещение' : ''].filter(Boolean).join('. ');
         return `<div class="bk-sw" data-id="${esc(b.id)}"><button class="bk-sw-x" data-act="cancel" data-id="${esc(b.id)}" tabindex="-1">${icon('x-circle')}<span>Отменить</span></button>
           <div class="bk-b" data-act="menu" data-id="${esc(b.id)}">
-            <span class="bk-cl-time"><b>${esc(b.time)}</b><span>${b.durationMin || 60} мин</span></span>
-            <span class="bk-cl-main"><b>${esc(b.kind === 'pt' ? 'Тренировка с тренером' : b.title)}</b><span>${esc([b.trainer, club(b.clubId).short].filter(Boolean).join(', '))}</span><em class="${b.wait ? 'is-wait' : b.kind === 'pt' ? 'is-pend' : 'is-ok'}">${b.wait || b.kind === 'pt' ? '' : icon('check')}${esc(stTxt)}</em></span>
-            <button class="bk-b-go" data-act="route" data-id="${esc(b.clubId)}" aria-label="Как добраться">${icon('nav')}</button>
+            ${b.kind === 'pt' ? faceFig(trainer(b.trainerId)) : classFig(b.title)}
+            <span class="bk-cl-main"><b class="bk-cl-time">${esc(b.time)}</b><b>${esc(b.kind === 'pt' ? 'Тренировка' : b.title)}</b><span>${esc([b.trainer, club(b.clubId).short].filter(Boolean).join(', '))}</span>${stTxt ? `<span><em>${esc(stTxt)}</em></span>` : ''}</span>
+            ${icon('dots')}
           </div></div>`;
-      }).join('')}</div></div>`).join('') + `<p class="sec bk-hint">${esc(typo('Чтобы отменить, коснитесь записи или потяните её влево.'))}</p>`;
+      }).join('')}</div></div>`).join('');
   };
   ctx.el.innerHTML = page({ title: 'Мои записи', body: `<div data-body>${body()}</div>` });
   chrome(ctx);
@@ -687,7 +643,6 @@ screen('bookings', ctx => {
   ctx.acts({
     menu: b => { if (opened) return closeOpen(); const x = store.get().bookings.find(y => y.id === b.dataset.id); if (x) bookingMenu(x); },
     cancel: b => { const x = store.get().bookings.find(y => y.id === b.dataset.id); opened = null; if (x) cancelBooking(x); },
-    route: b => go('club:' + b.dataset.id),
     sched: () => { UI.seg = 'classes'; UI.day = today(); saveUI(); go('book'); },
     trainers: () => { if (side() === 'women' && hasClasses()) { UI.seg = 'trainers'; saveUI(); go('book'); } else go('trainers'); },
   });

@@ -1,28 +1,17 @@
 /* Счёт, пополнение, «Вход и телефон», гость: детали, которых нет в общих файлах. */
 
-/* главная: строка счёта */
-.acl{display:flex;align-items:center;gap:10px;border-radius:var(--r-l);background:var(--s1);box-shadow:0 0 0 1px rgba(20,19,16,.035),var(--shadow-obj);padding:6px 6px 6px 0}
-.acl-m{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;min-height:44px;padding:9px 0 9px 16px;text-align:left}
-.acl-m span{font-weight:540;font-size:16px;letter-spacing:-.012em}
-.acl-m b{margin-left:auto;font-weight:640;font-size:19px;letter-spacing:-.025em}
-.acl-m em{order:-1;margin-left:0;font-style:normal;font-weight:500;font-size:13px;color:var(--t2)}
-.acl-m em{order:0}
-.acl-b{flex:none;width:44px;height:44px;border-radius:50%;background:var(--s3);display:grid;place-items:center}
-.acl-b svg{width:20px;height:20px}
-.ac-due,.ac-wait{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border-radius:var(--r-l);background:var(--y);color:var(--on-y);text-align:left}
-.acl+.ac-due{margin-top:8px}
-.ac-due>span,.ac-wait>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.ac-due b,.ac-wait b{font-weight:600;font-size:15.5px;letter-spacing:-.012em}
-.ac-due span span,.ac-wait span span{font-weight:500;font-size:13px;line-height:1.35;color:rgba(20,19,16,.68)}
-.ac-due em,.ac-wait em{flex:none;font-style:normal;font-weight:600;font-size:15px}
-.ac-wait{background:var(--s1);color:var(--t1);box-shadow:inset 0 0 0 1.5px var(--line-2)}
-.ac-wait span span{color:var(--t2)}
+/* строка о деньгах: доплата, платёж ждёт банк */
+.ac-due{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:12px 12px 12px 18px;border-radius:var(--r-l);background:var(--s2);box-shadow:var(--shadow-obj);text-align:left}
+.ac-due>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ac-due b{font-weight:620;font-size:17px;letter-spacing:-.02em}
+.ac-due span span{font-weight:480;font-size:14px;color:var(--t2)}
+.ac-due em{flex:none;height:44px;padding:0 18px;border-radius:22px;background:var(--act);color:var(--on-act);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px}
 .ac-spin{flex:none;width:22px;height:22px;border-radius:50%;border:2.5px solid var(--t4);border-top-color:var(--t1);animation:spin .9s linear infinite}
 
 /* экран «Счёт» */
 .ac-top{display:flex;flex-direction:column;gap:4px;margin-top:6px!important}
 .ac-sum{font-weight:640;font-size:60px;line-height:1.02;letter-spacing:-.05em;white-space:nowrap}
-.ac-top p{max-width:310px;margin-top:4px;text-wrap:balance}
+.ac-top p{margin-top:4px}
 .ac-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px!important}
 .ac-acts .btn+.btn{margin-top:0}
 .ac .row-v.is-in{font-weight:620}
@@ -32,7 +21,7 @@
 
 /* пополнение */
 .tu-sum{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 2px;font-weight:640;font-size:56px;line-height:1.1;letter-spacing:-.05em}
-.tu-sum input{height:68px;font-size:56px;font-weight:640;letter-spacing:-.05em;text-align:right;font-variant-numeric:tabular-nums;box-sizing:content-box}
+.tu-sum input{height:68px;font-size:56px;font-weight:640;letter-spacing:-.05em;text-align:right;box-sizing:content-box}
 .tu-sum span{color:var(--t2);font-size:40px}
 .sh-top .hint[data-hint]{text-align:center;min-height:18px;margin-top:0}
 .tu-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
@@ -68,8 +57,7 @@
 .gd-steps span::before{content:"";height:4px;border-radius:2px;background:var(--s4)}
 .gd-steps .is-on{color:var(--t1)}
 .gd-steps .is-on::before{background:var(--t1)}
-.gu-row{min-height:60px}
-.gu-gift{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:var(--r-m);background:var(--y);color:var(--on-y);font-weight:540;font-size:14.5px;line-height:1.35}
+.gu-gift{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:500;font-size:15px;line-height:1.35}
 .gu-gift svg{flex:none;width:24px;height:24px}
 .gu-f+.gu-f{margin-top:10px}
 
@@ -91,8 +79,7 @@
 .sh-gap{height:12px}
 .sh-h{margin:18px 0 8px;padding:0 4px}
 
-.tu-m{position:absolute;visibility:hidden;white-space:pre;font-style:normal;font-variant-numeric:tabular-nums}
-.ac-held{margin-top:8px;color:var(--t1);font-weight:540}
+.tu-m{position:absolute;visibility:hidden;white-space:pre;font-style:normal}
 /* длинное имя на карте: две строки, не ближе к знаку */
 .ccard-who b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 
@@ -103,6 +90,5 @@
 .mc-big.acard{width:min(58vw,232px);margin:10px auto 26px}
 .mc-hint{text-align:center;text-wrap:balance}
 .mc-pick{margin:18px -20px 6px}
-.bk-tc-b.is-away{background:none;color:var(--t2);pointer-events:none;padding:0 4px;font-size:12.5px;white-space:normal;line-height:1.2;text-align:center}
 .tr-away{text-align:center;text-wrap:balance;padding:6px 0}
 .ccard-who b.is-long{font-size:16.5px}

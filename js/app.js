@@ -1,4 +1,5 @@
 // Запуск: состояние, тема стороны, вкладки и док, переходы по ссылкам (?go=pass), сеть.
+import { isCoach } from './data/coach.js';
 import { $, $$, el } from './core/dom.js';
 import { env, haptic, setHaptics, setChrome, hideSplash, online } from './core/platform.js';
 import { nav, screen } from './core/nav.js';
@@ -73,7 +74,9 @@ function boot() {
     dock.classList.add('is-off');
     $('#tabs').innerHTML = ''; $('#stack').querySelectorAll('.screen').forEach(n => n.remove());
     nav.init({ root: $('#root'), tabsHost: $('#tabs'), stackHost: $('#stack'), first: 'welcome' });
-    booted = false; hideSplash(); return;
+    booted = false; hideSplash();
+    if (/^#fc:/.test(location.hash)) fromHash(); else if (isCoach() && has('food')) setTimeout(() => go('coach'), 60);      // тренеру вход не нужен: дневник клиента открывается прямо по ссылке
+    return;
   }
   if (!booted) {
     $('#tabs').innerHTML = ''; $('#stack').querySelectorAll('.screen').forEach(n => n.remove());
@@ -82,9 +85,17 @@ function boot() {
     booted = true;
     requestAnimationFrame(() => { dock.classList.remove('is-off'); markTab(nav.current() || 'today', true); bell(); });
     const want = q.get('go'); if (want) setTimeout(() => go(want), 60);
+    fromHash();
   }
   hideSplash();
 }
+/* питание и тренер: данные приходят в части адреса после «#», на сервер она не уходит. Из адреса сразу убираем */
+function fromHash() {
+  const m = /^#(fc|fn):([\w-]+)$/.exec(location.hash); if (!m || (!booted && m[1] === 'fn')) return;
+  history.replaceState({ atl: 1 }, '', location.pathname + location.search);
+  setTimeout(() => go(`${m[1] === 'fn' ? 'norm' : 'diary'}:${m[2]}`), 120);
+}
+addEventListener('hashchange', fromHash);
 ready.then(boot);
 backend.sweepGuests();
 addEventListener('resize', () => { if (booted) markTab(nav.current(), true); });

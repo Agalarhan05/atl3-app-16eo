@@ -1,7 +1,7 @@
-// «Тело»: вес и замеры. Жёлтая карточка с текущим весом и кольцом «до цели», график веса, замеры, лента записей.
+// «Тело»: вес и замеры. Крупный текущий вес, график, дальше строки: цель, замеры, последние записи.
 // Данные живут на телефоне (localStorage 'atletica3.body'); у нового человека экран пустой и честный: приглашение
 // записать первый вес. «Показать пример» кладёт демонстрационный ряд за 8 недель — его можно стереть одним касанием.
-// Объявляет: screen('body'), route('body'); bodyEntry() — блок-вход для вкладки «Форма».
+// Объявляет: screen('body'), route('body'); bodyRow() — строка «Тело» для раздела «Прогресс».
 import { screen, nav } from '../core/nav.js';
 import { $, esc, typo, iso, addDays, fmt, toDate } from '../core/dom.js';
 import { page, icon, countUp, smooth, segmented } from '../core/ui.js';
@@ -22,25 +22,18 @@ const one = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const trim = v => one(v).replace(/,0$/, '');
 const signed = (v, f = one) => (Math.abs(v) < .05 ? '0' : (v > 0 ? '+' : '−') + f(Math.abs(v)));
 const dayWord = d => { const t = iso(now()); return d === t ? 'сегодня' : d === iso(addDays(now(), -1)) ? 'вчера' : fmt.day(d); };
-const ARROW = { up: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2.5M2.6 5.6 6 2.2l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>', down: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v7.5M2.6 6.4 6 9.8l3.4-3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>', flat: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' };
-const arrow = v => (Math.abs(v) < .05 ? ARROW.flat : v > 0 ? ARROW.up : ARROW.down);
-const CHEV = '<svg class="ic row-ch" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>';
 
 /* ───────── расчёты ───────── */
 function facts() {
   const w = [...S.w].sort((a, b) => a.d.localeCompare(b.d)); if (!w.length) return null;
   const last = w[w.length - 1], first = w[0], cut = iso(addDays(now(), -30));
   const ref = [...w].reverse().find(x => x.d <= cut) || first, g = S.goal, target = g.target;
-  let pct = null, left = null, reached = false;
+  let reached = false;
   if (target != null) {
-    left = Math.abs(last.v - target);
-    if (g.mode === 'keep') { pct = Math.max(0, 1 - left / 3); reached = left <= 1; }
-    else {
-      const dir = g.mode === 'lose' ? 1 : -1, total = Math.max(.1, (first.v - target) * dir), done = (first.v - last.v) * dir;
-      reached = (last.v - target) * dir <= 0; pct = reached ? 1 : Math.max(0, Math.min(1, done / total));
-    }
+    const dir = g.mode === 'lose' ? 1 : -1;
+    reached = g.mode === 'keep' ? Math.abs(last.v - target) <= 1 : (last.v - target) * dir <= 0;
   }
-  return { w, last, first, ref, month: last.v - ref.v, all: last.v - first.v, target, pct, left, reached, mode: g.mode };
+  return { w, last, first, ref, month: last.v - ref.v, all: last.v - first.v, target, reached, mode: g.mode };
 }
 
 /* ───────── график веса ───────── */
@@ -55,24 +48,13 @@ function chart(f) {
   const grid = [0, .5, 1].map(k => { const v = lo + pad + (hi - lo - 2 * pad) * k, y = Y(v); return `<line x1="${pl}" x2="${W - pr + 6}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" class="bd-g"/><text x="${W - 2}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" class="bd-gt">${trim(v)}</text>`; }).join('');
   const goal = f.target != null ? `<g class="bd-goal"><line x1="${pl}" x2="${W - pr + 6}" y1="${Y(f.target).toFixed(1)}" y2="${Y(f.target).toFixed(1)}"/><rect x="${pl}" y="${(Y(f.target) - 9).toFixed(1)}" width="38" height="18" rx="9"/><text x="${pl + 19}" y="${(Y(f.target) + 3.6).toFixed(1)}" text-anchor="middle">цель</text></g>` : '';
   return `<svg class="bd-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="График веса">
-    <defs><linearGradient id="bdFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDDF40" stop-opacity=".62"/><stop offset="1" stop-color="#FDDF40" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="bdFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141310" stop-opacity=".1"/><stop offset="1" stop-color="#141310" stop-opacity="0"/></linearGradient></defs>
     ${grid}${goal}
     ${line ? `<path class="bd-area" d="${line}L${end[0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="url(#bdFill)"/><path class="bd-line" d="${line}" pathLength="1"/>` : ''}
-    ${pts.slice(0, -1).map((p, i) => `<circle class="bd-dot" style="--i:${i}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}
-    <g class="bd-last"><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="11" class="bd-halo"/><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="5.2" class="bd-pt"/></g>
+    <g class="bd-last"><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="5.2" class="bd-pt"/></g>
     <text x="${pl}" y="${H - 8}" class="bd-gt">${esc(fmt.day(f.w[0].d))}</text><text x="${(W - pr + 6)}" y="${H - 8}" text-anchor="end" class="bd-gt">${esc(dayWord(f.last.d))}</text>
   </svg>`;
 }
-function ring(pct) {
-  const r = 31, c = 2 * Math.PI * r, p = pct == null ? 0 : pct;
-  return `<svg class="bd-ring-g" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" class="bd-ring-t"/><circle cx="38" cy="38" r="${r}" class="bd-ring-v" stroke-dasharray="${c.toFixed(1)}" style="--off:${(c * (1 - p)).toFixed(1)};--full:${c.toFixed(1)}" transform="rotate(-90 38 38)"/></svg>`;
-}
-function spark(f) {
-  const w = f.w.slice(-12), lo = Math.min(...w.map(x => x.v)), hi = Math.max(...w.map(x => x.v)), n = w.length;
-  const pts = w.map((p, i) => [5 + (n === 1 ? 21 : i * 42 / (n - 1)), 8 + (1 - (hi === lo ? .5 : (p.v - lo) / (hi - lo))) * 28]), e = pts[n - 1];
-  return `<svg viewBox="0 0 52 44" aria-hidden="true">${n > 1 ? `<path d="${smooth(pts, .15)}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` : ''}<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="4.2" fill="#FDDF40" stroke="currentColor" stroke-width="2"/></svg>`;
-}
-
 /* ───────── экран ───────── */
 function render(ctx, anim) {
   const f = facts(), sc = $('.scroll', ctx.el), host = $('[data-body]', ctx.el);
@@ -80,37 +62,29 @@ function render(ctx, anim) {
   if (!f) {
     host.innerHTML = `
       <section class="sec bd-first"><div class="bd-empty">
-        <p class="t-call c-2 bd-lede">${esc(typo('Вес и замеры: видно, как меняется тело.'))}</p>
         <svg class="bd-empty-g" viewBox="0 0 200 120" aria-hidden="true"><path class="bd-e-grid" d="M10 30H190M10 62H190M10 94H190"/><path class="bd-e-line" pathLength="1" d="M14 34C40 36 52 52 78 56S118 70 140 80 172 92 186 94"/><circle class="bd-e-dot" cx="186" cy="94" r="7"/></svg>
         <h2 class="t-title2">Запишите первый вес</h2>
-        <p class="t-call c-2">${esc(typo('Одна запись в неделю — и через месяц здесь будет график, по которому видно, что тренировки работают.'))}</p>
+        <p class="t-call c-2">${esc(typo('Одной записи в неделю достаточно.'))}</p>
         <button class="btn btn-y" data-act="add">Записать вес</button>
         <button class="btn btn-quiet" data-act="demo">Показать пример</button>
       </div></section>`;
     return;
   }
-  const m = f.month, goalLine = f.target == null ? 'Поставить цель' : f.reached ? (f.mode === 'keep' ? `в цели, ${trim(f.target)} кг` : 'цель взята') : `до цели ${trim(f.left)} кг`;
-  const stat = (v, label) => `<div class="bd-st"><b>${f.w.length < 2 ? '–' : `${Math.abs(v) < .05 ? '' : arrow(v)}${signed(v)} кг`}</b><span>${esc(label)}</span></div>`;
-  const tile = x => {
+  const goalLine = f.target == null ? 'Поставить' : f.reached ? `${trim(f.target)} кг, взята` : `${trim(f.target)} кг`;
+  const mrow = x => {
     const xs = [...(S.m[x.id] || [])].sort((a, b) => a.d.localeCompare(b.d)), l = xs[xs.length - 1], d = xs.length > 1 ? l.v - xs[0].v : null;
-    return `<button class="bd-ms tap" data-act="meas" data-id="${x.id}"><span>${x.name}</span>${l ? `<b>${trim(l.v)}<small> см</small></b><em>${d == null ? esc(dayWord(l.d)) : `${arrow(d)}${signed(d, trim)} см`}</em>` : `<b class="is-none">${icon('plus')}</b><em>добавить</em>`}</button>`;
+    return `<button class="row" data-act="meas" data-id="${x.id}"><span class="row-main"><span class="row-t">${x.name}</span></span>${d ? `<span class="bd-d">${signed(d, trim)}</span>` : ''}<span class="row-v">${l ? `${trim(l.v)} см` : 'Добавить'}</span></button>`;
   };
-  const recs = [...f.w].reverse().slice(0, 6).map((r, i, a) => { const prev = f.w[f.w.length - 2 - i], d = prev ? r.v - prev.v : null; return `<button class="row bd-rec" data-act="rec" data-d="${r.d}"><span class="row-main"><span class="row-t">${esc(dayWord(r.d))}</span></span><span class="bd-rec-d">${d == null ? '' : `${arrow(d)}${signed(d)}`}</span><b class="bd-rec-v">${one(r.v)} кг</b></button>`; }).join('');
+  const recs = [...f.w].reverse().slice(0, 6).map((r, i, a) => { const prev = f.w[f.w.length - 2 - i], d = prev ? r.v - prev.v : null; return `<button class="row" data-act="rec" data-d="${r.d}"><span class="row-main"><span class="row-t">${esc(dayWord(r.d))}</span></span><span class="bd-d">${d == null ? '' : signed(d)}</span><span class="row-v">${one(r.v)} кг</span></button>`; }).join('');
   host.innerHTML = `
     ${S.demo ? `<div class="sec bd-demo-sec"><div class="bd-demo"><span>${esc(typo('Это пример за 8 недель, не ваши данные.'))}</span><button data-act="wipe">Стереть</button></div></div>` : ''}
-    <section class="sec bd-first"><div class="bd-hero">
-      <div class="bd-hero-top">
-        <div class="bd-now"><span class="bd-cap">Вес сейчас</span><div class="bd-num"><b data-w>${one(f.last.v)}</b><span>кг</span></div><span class="bd-when">записан ${esc(dayWord(f.last.d))}</span></div>
-        <button class="bd-ring tap" data-act="goal" aria-label="Цель">${ring(f.pct)}<span class="bd-ring-c">${f.pct == null ? icon('target') : `<b data-p>${Math.round(f.pct * 100)}</b><i>%</i>`}</span></button>
-      </div>
-      <div class="bd-hero-bot">${stat(m, f.ref === f.first && f.w.length > 1 ? `с ${fmt.day(f.first.d)}` : 'за месяц')}${stat(f.all, 'с начала')}<button class="bd-st bd-st-goal" data-act="goal"><b>${esc(f.target == null ? 'Цель' : MODES.find(x => x.id === f.mode).label)}</b><span>${esc(f.target == null ? 'поставить' : goalLine)}</span></button></div>
-    </div></section>
-    <section class="sec"><div class="sec-h"><h2 class="t-head">Как меняется вес</h2><span class="t-foot c-2">${f.w.length} ${f.w.length % 10 === 1 && f.w.length !== 11 ? 'запись' : f.w.length % 10 >= 2 && f.w.length % 10 <= 4 && (f.w.length < 12 || f.w.length > 14) ? 'записи' : 'записей'}</span></div>
-      <div class="bd-card">${f.w.length > 1 ? chart(f) : `<p class="t-call c-2 bd-one">${esc(typo('Первая точка есть. После второй записи здесь появится линия.'))}</p>`}</div></section>
-    <section class="sec"><div class="sec-h"><h2 class="t-head">Замеры</h2><span class="t-foot c-2">раз в две недели достаточно</span></div><div class="bd-mss">${MEAS.map(tile).join('')}</div></section>
+    <section class="sec bd-first bd-lead"><p class="lead-n"><b data-w>${one(f.last.v)}</b><small>кг</small></p>
+      <p class="t-foot c-2">${f.w.length < 2 ? `записан ${esc(dayWord(f.last.d))}` : `${signed(f.month)} кг ${f.ref === f.first ? `с ${esc(fmt.day(f.first.d))}` : 'за месяц'}`}</p>
+      ${f.w.length > 1 ? chart(f) : ''}</section>
+    <section class="sec"><div class="group"><button class="row" data-act="goal"><span class="row-main"><span class="row-t">Цель</span></span><span class="row-v">${goalLine}</span></button>${MEAS.map(mrow).join('')}</div></section>
     <section class="sec"><div class="sec-h"><h2 class="t-head">Записи</h2></div><div class="group">${recs}</div></section>
     <div class="bd-pad"></div>`;
-  if (anim) { countUp($('[data-w]', ctx.el), f.last.v, { from: f.last.v - 3, ms: 900, fmt: one }); const p = $('[data-p]', ctx.el); if (p) countUp(p, Math.round(f.pct * 100), { from: 0, ms: 1100, fmt: v => String(Math.round(v)) }); }
+  if (anim) { countUp($('[data-w]', ctx.el), f.last.v, { from: f.last.v - 3, ms: 900, fmt: one }); }
 }
 
 /* ───────── ввод: крупная цифра, ± и линейка-колесо ───────── */
@@ -191,9 +165,8 @@ screen('body', ctx => {
 });
 route('body', () => nav.push('body'));
 
-/** Блок-вход для вкладки «Форма»: спарклайн и последняя цифра, если записи есть */
-export function bodyEntry() {
+/** Строка «Тело» в «Прогрессе» */
+export function bodyRow() {
   S = load(); const f = facts();
-  const sub = f ? `${one(f.last.v)} кг${f.w.length > 1 ? `, ${Math.abs(f.month) < .05 ? 'без изменений за месяц' : `${signed(f.month)} кг за месяц`}` : ', первая запись есть'}` : 'Вес и замеры: видно, как меняется тело';
-  return `<section class="sec"><button class="bd-entry tap" data-act="body"><span class="bd-entry-g">${f ? spark(f) : '<svg viewBox="0 0 52 44" aria-hidden="true"><path d="M6 12C16 13 20 22 28 24S40 32 46 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 5"/><circle cx="46" cy="34" r="4.2" fill="#FDDF40" stroke="currentColor" stroke-width="2"/></svg>'}</span><span class="bd-entry-t"><b>Тело</b><span>${esc(sub)}</span></span>${CHEV}</button></section>`;
+  return `<button class="row" data-act="body"><span class="row-main"><span class="row-t">Тело</span></span><span class="row-v">${f ? `${one(f.last.v)} кг` : ''}</span>${icon('right', 'row-ch')}</button>`;
 }

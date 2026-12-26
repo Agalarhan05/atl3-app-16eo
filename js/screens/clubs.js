@@ -8,7 +8,7 @@ import { route, go, isTab } from './routes.js';
 import { outageLine } from './status.js';
 import { craft } from './book.js';
 import { $, $$, esc, el as make, iso, addDays, toDate, typo, rub, plural, cap } from '../core/dom.js';
-import { icon, photo } from '../core/ui.js';
+import { icon, photo, row } from '../core/ui.js';
 import { dayArea, interp } from '../core/charts.js';
 import { has } from '../data/features.js';
 import { openSheet, actionSheet, toast, overlays } from '../core/sheet.js';
@@ -19,7 +19,7 @@ import * as backend from '../data/backend.mock.js';
 import {
   store, side, clubs, club, membership, myClub, hallStatus, statusLine, weekPlan, loadCurve, loadAt, loadWord, loadLevel,
   travel, DEMO_GEO, priceFrom, singleFor, includedNames, paidExtras, clubPhotos, clubHero, trainersFor, classesOn,
-  now, today, hhmm, sideWord, wdOf, hallOf, monthsWord,
+  now, today, hhmm, sideWord, wdOf, monthsWord,
 } from '../data/model.js';
 
 /* ───────── слова ───────── */
@@ -119,10 +119,10 @@ function phrase(d, live) {
     return { title: `${when} все залы закрыты`, sub: first ? `Первый откроется ${sameDay(first, d) ? '' : dayWord(first) + ' '}в ${hhmm(first)}` : '' };
   }
   if (!has('crowd')) return { title: open.length === xs.length ? `${when} открыты все клубы` : `${when} открыто: ${open.map(x => loc(x.id)).join(' и ')}`, sub };
-  if (open.length === 1) return { title: `${when} открыт только зал ${loc(open[0].id)}, там ${loadWord(open[0].v)}`, sub };
+  if (open.length === 1) return { title: live ? `Открыт только ${open[0].c.short}` : `${when} открыт только ${open[0].c.short}`, sub };
   const a = open[0], z = open[open.length - 1];
   if (a.level === z.level) return { title: `${when} ${open.length === xs.length ? 'во всех клубах' : 'в открытых залах'} ${loadWord(a.v)}`, sub };
-  return { title: `${when} ${loc(a.id)} ${loadWord(a.v)}, ${loc(z.id)} ${loadWord(z.v)}`, sub };
+  return { title: `${when} ${loc(a.id)} ${loadWord(a.v)}`, sub: sub || `${cap(loc(z.id))} ${loadWord(z.v)}` };
 }
 
 /* ───────── детали разметки ───────── */
@@ -139,8 +139,7 @@ function cardHTML(c, d, live) {
   return `<button class="cl-card tap" data-act="pick" data-id="${c.id}">
     <span class="cl-card-ph">${photo(clubHero(c.id), c.short, '', false)}</span>
     <span class="cl-card-t"><b>${esc(c.short)}</b><span class="cl-card-st">${esc(typo(statusLine(c.id)))}</span>
-      <span class="cl-card-ld ${s.open ? '' : 'is-off'}" data-ld="${c.id}">${s.open && has('crowd') ? bars(s.level) : ''}${esc(typo(load))}</span>
-      ${t ? `<span class="cl-card-km">${esc(`${t.dist}, ${t.text}`)}</span>` : ''}</span>
+      <span class="cl-card-ld ${s.open ? '' : 'is-off'}" data-ld="${c.id}">${s.open && has('crowd') ? bars(s.level) : ''}${esc(typo(load))}</span>${t ? `<span class="cl-card-km">${esc(`${t.dist}, ${t.text}`)}</span>` : ''}</span>
   </button>`;
 }
 /** Порядок карточек: сначала клубы, куда сегодня можно прийти (свой впереди), внутри группы ближние раньше */
@@ -181,7 +180,7 @@ screen('clubs', ctx => {
   /* ── фраза и маркеры ── */
   function paintSay() {
     const p = phrase(moment(), momentLive());
-    say.innerHTML = `${esc(typo(p.title))}${p.sub ? `<span> ${esc(typo(p.sub))}</span>` : ''}`;
+    say.innerHTML = `${esc(typo(p.title))}${p.sub ? `<span>${esc(typo(p.sub))}</span>` : ''}`;
   }
   function paintMarkers() {
     if (!map) return;
@@ -242,7 +241,7 @@ screen('clubs', ctx => {
     if (mapState === 'fallback') return;
     mapState = 'fallback'; map = null;
     ctx.el.classList.add('no-map');
-    mapEl.innerHTML = `<div class="cl-fb"><div class="cl-fb-l rise">${order().map(c => cardHTML(c, moment(), momentLive())).join('')}</div><p class="t-foot c-3 cl-fb-n">${esc(typo('Нажмите на клуб, чтобы посмотреть часы, загрузку и маршрут'))}</p></div>`;
+    mapEl.innerHTML = `<div class="cl-fb"><div class="cl-fb-l rise">${order().map(c => cardHTML(c, moment(), momentLive())).join('')}</div><p class="t-foot c-3 cl-fb-n">${esc(typo('Карта не загрузилась, клубы — списком'))}</p></div>`;
     if (!view.sel) dropSheet(); else ensureSheet();
   }
   function placeMe() {
@@ -570,11 +569,10 @@ screen('clubs', ctx => {
 
   /* ── содержимое листа клуба ── */
   function clubSheet(c) {
-    const sd = side(), n = now(), st = hallStatus(c.id, sd, n), s = stateAt(c.id, n), t = travelOf(c), m = membership();
-    const mine = m && m.clubId === c.id, pf = priceFrom(c.id);
-    const dayTag = st.shared ? (st.mineToday ? `Сегодня ${sideWord(sd)} день` : `Сегодня ${sideWord(other(sd))} день`) : `${hallOf(c.id, sd).name}, ${hallOf(c.id, sd).floor} этаж`;
+    const sd = side(), st = hallStatus(c.id, sd, now()), t = travelOf(c), m = membership();
+    const pf = priceFrom(c.id);
     const tags = [
-      `<span class="cl-tag ${st.shared && !st.mineToday ? 'is-off' : 'is-mine'}">${st.shared && !st.mineToday ? icon('lock') : ''}${esc(dayTag)}</span>`,
+      st.shared ? `<span class="cl-tag ${st.mineToday ? '' : 'is-off'}">${st.mineToday ? '' : icon('lock')}${esc(`Сегодня ${sideWord(st.mineToday ? sd : other(sd))} день`)}</span>` : '',
       t ? `<span class="cl-tag">${esc(`${t.dist}, ${t.text}`)}</span>` : '',
       !m && pf && has('buy') ? `<button class="cl-tag is-buy" data-act="buy">${esc(`Абонемент от ${rub(pf.perMonth)} в месяц`)}${icon('right')}</button>` : '',
     ].join('');
@@ -583,12 +581,12 @@ screen('clubs', ctx => {
     return `<div class="sheet-head cl-head">
         <button class="sheet-x" data-act="unpick" aria-label="Закрыть">${icon('x')}</button>
         <h2 class="t-title2">${esc(c.short)}</h2>
-        <p class="t-call c-2 cl-st">${esc(typo(`${statusLine(c.id)}${mine ? ', ваш клуб' : ''}`))}</p>
+        <p class="t-call c-2 cl-st">${esc(typo(statusLine(c.id)))}</p>
       </div>
       <div class="sheet-body cl-body">
         ${ps.length ? `<div class="cl-photos is-top" data-scroll>${ps.map((p, i) => `<button class="cl-ph tap" data-act="photo" data-i="${i}" aria-label="${esc(p.alt || 'Фото клуба')}">${photo(p.src, p.alt || '')}</button>`).join('')}</div>` : ''}
         <div class="cl-og">${outageLine(c.id)}</div>
-        <div class="cl-tags">${tags}</div>
+        ${tags ? `<div class="cl-tags">${tags}</div>` : ''}
         <div class="cl-slot">
           <button class="btn btn-y cl-go" data-act="route">${icon('nav')}Маршрут</button>
           <div class="acts cl-acts">
@@ -617,19 +615,14 @@ screen('clubs', ctx => {
     const sd = side(), wk = weekPlan(c.id, sd, now()), t = today();
     const gd = h => (h.genderDays?.weekdays || []).map(w => WD[w - 1]).join(', ');
     const note = c.sharedHall
-      ? `Зал общий: мужские дни ${gd(c.halls.find(h => h.kind === 'men'))}, женские ${gd(c.halls.find(h => h.kind === 'women'))}.`
-      : `Залы раздельные: ${c.halls.map(h => `${h.name.toLowerCase()} на ${h.floor} этаже`).join(', ')}.${c.halls.every(h => Object.keys(h.hours || {}).length === 7) ? ' Оба работают каждый день.' : ''}`;
+      ? `Мужские дни ${gd(c.halls.find(h => h.kind === 'men'))}, женские ${gd(c.halls.find(h => h.kind === 'women'))}`
+      : cap(c.halls.map(h => `${h.name.toLowerCase()} на ${h.floor} этаже`).join(', '));
     return `<section class="cl-sec"><h3 class="t-head">Неделя зала</h3>
       <div class="cl-week">${wk.map(d => `<div class="cl-day ${d.mine ? '' : 'is-off'} ${d.date === t ? 'is-today' : ''}">
         <span class="cl-day-w">${WD[d.wd - 1]}</span><b>${toDate(d.date).getDate()}</b>
         ${d.mine ? `<span class="cl-day-h">${esc(d.hours.open)}<br>${esc(d.hours.close === '00:00' ? '24:00' : d.hours.close)}</span>` : `<span class="cl-day-h">${icon('lock')}</span>`}
       </div>`).join('')}</div>
       <p class="t-foot c-2 cl-note">${esc(typo(note))}</p></section>`;
-  }
-  function photosHTML(c) {
-    const ps = clubPhotos(c.id); if (!ps.length) return '';
-    return `<section class="cl-sec"><h3 class="t-head">Как внутри</h3>
-      <div class="cl-photos" data-scroll>${ps.map((p, i) => `<button class="cl-ph tap" data-act="photo" data-i="${i}" aria-label="${esc(p.alt || 'Фото клуба')}">${photo(p.src, p.alt || '')}</button>`).join('')}</div></section>`;
   }
   function classesHTML(c) {
     const xs = classesOn(today(), { clubId: c.id }).filter(x => !x.past);
@@ -639,10 +632,10 @@ screen('clubs', ctx => {
   }
   function includedHTML(c) {
     const inc = includedNames(c.id), paid = paidExtras(c.id);
-    const lim = 6;
+    const lim = 4;
     return `<section class="cl-sec"><h3 class="t-head">Входит в абонемент</h3>
       <ul class="cl-inc ${inc.length <= lim + 1 ? 'is-all' : ''}">${inc.map(x => `<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
-      ${inc.length > lim + 1 ? `<button class="cl-all" data-act="more">Показать всё, ещё ${inc.length - lim}</button>` : ''}
+      ${inc.length > lim + 1 ? `<button class="cl-all" data-act="more">Ещё ${inc.length - lim}</button>` : ''}
       ${paid.length ? `<h3 class="t-head cl-sub">За отдельную плату</h3><div class="group">${paid.map(p => `<div class="row"><span class="row-main"><span class="row-t">${esc(p.name.split(/: | — /)[0])}</span><span class="row-s">${esc(cap(p.priceNote || ''))}</span></span></div>`).join('')}</div>` : ''}
     </section>`;
   }
@@ -657,19 +650,19 @@ screen('clubs', ctx => {
   }
   function trainersHTML(c) {
     const ts = trainersFor(c.id).filter(t => t.photo); if (!ts.length) return '';
-    return `<section class="cl-sec"><h3 class="t-head">Тренеры клуба</h3>
-      <div class="faces" data-scroll>${ts.map(t => `<button class="face tap" data-act="trainer" data-id="${t.id}"><span class="face-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${esc(typo(craft(t)))}</span><span class="face-x">${esc((t.experience || '').replace(/^Стаж\s*/i, 'стаж '))}</span></button>`).join('')}</div></section>`;
+    return `<section class="cl-sec"><h3 class="t-head">Тренеры</h3>
+      <div class="faces2" data-scroll>${ts.map(t => `<button class="tap" data-act="trainer" data-id="${t.id}"><span class="f-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${esc(typo(craft(t)))}</span></button>`).join('')}</div></section>`;
   }
   function buyHTML(c, m) {
     const pf = priceFrom(c.id), sg = singleFor(c.id), mine = m && m.clubId === c.id;
-    const price = pf ? `<div class="cl-price"><span class="t-foot c-2">Абонемент</span><b class="t-num-s">от ${rub(pf.perMonth)}<small> в месяц</small></b><span class="t-foot c-2">${esc(pf.tariff.months === 12 ? `при покупке на год, ${rub(pf.tariff.price)}` : `на ${monthsWord(pf.tariff.months)}, ${rub(pf.tariff.price)}`)}</span></div>` : '';
+    const price = pf && !mine ? `<div class="cl-price"><span class="t-foot c-2">Абонемент</span><b class="t-num-s">от ${rub(pf.perMonth)}<small> в месяц</small></b><span class="t-foot c-2">${esc(pf.tariff.months === 12 ? `при покупке на год, ${rub(pf.tariff.price)}` : `на ${monthsWord(pf.tariff.months)}, ${rub(pf.tariff.price)}`)}</span></div>` : '';
     let btns = '';
     if (!has('buy')) btns = '';
     else if (!m) btns = `<button class="btn btn-y" data-act="buy">Выбрать абонемент</button>${sg ? `<button class="btn btn-quiet" data-act="single">Разовое посещение, ${rub(sg.price)}</button>` : ''}`;
     else if (mine && m.left < 30) btns = `<button class="btn btn-y" data-act="renew">Продлить</button>`;
-    else if (mine) btns = `<p class="t-foot c-2 cl-own">${esc(typo(`Это ваш клуб. Абонемент действует ещё ${m.left} ${plural(m.left, 'день', 'дня', 'дней')}.`))}</p>`;
+    else if (mine) btns = '';
     else btns = sg ? `<button class="btn btn-line" data-act="single">Разовое посещение, ${rub(sg.price)}</button>` : '';
-    return `<section class="cl-sec cl-buy">${price}${btns}</section>${has('feedback') ? `<section class="cl-sec"><button class="btn btn-quiet" data-act="feedback" data-id="${c.id}">${esc(typo('Что-то не так в клубе? Сообщить'))}</button></section>` : ''}`;
+    return `${price || btns ? `<section class="cl-sec cl-buy">${price}${btns}</section>` : ''}${has('feedback') ? `<section class="cl-sec"><div class="group">${row({ ic: 'flag', title: 'Сообщить о проблеме', act: 'feedback', data: `data-id="${c.id}"`, chev: true })}</div></section>` : ''}`;
   }
 });
 

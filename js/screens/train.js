@@ -5,18 +5,18 @@
 // Журнал лежит на телефоне в ключе atletica3.train.
 import { screen, nav } from '../core/nav.js';
 import { $, $$, esc, plural } from '../core/dom.js';
-import { page, icon, segmented, photo } from '../core/ui.js';
+import { page, icon, photo } from '../core/ui.js';
 import { haptic } from '../core/platform.js';
-import { openSheet, toast } from '../core/sheet.js';
+import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { side, visits, store, trainersFor, myClub, membership, hasClasses } from '../data/model.js';
 import { has } from '../data/features.js';
 import { route, go } from './routes.js';
 import { craft } from './book.js';
-import { GROUPS, GOALS, EXERCISES, LEVELS, MUSCLE_NAMES, exercise, group, exercisesOf, program, programsFor, trainState, trainSave, totalOf, plan, historyOf, bestOf, minsOf, stepOf, volume, liveOn, passed } from '../data/exercises.js';
-import { T, exWord, level, norm, thumb, exRow, player, wirePlayers, setsText, setText, planText, dayText, canSave, savedShare, saveAll, exs } from './train-ui.js';
+import { GROUPS, GOALS, EXERCISES, LEVELS, MUSCLE_NAMES, exercise, group, exercisesOf, program, programsFor, trainState, trainSave, totalOf, plan, media, historyOf, bestOf, minsOf, stepOf, volume, liveOn, passed } from '../data/exercises.js';
+import { fold, T, RM, exWord, norm, thumb, exRow, player, wirePlayers, setsText, setText, planText, dayText, canSave, savedShare, saveAll, exs } from './train-ui.js';
 import { showCoach, addTo, copyProgram, startWorkout, sweepLive } from './workout.js';
 import { pan } from '../core/gesture.js';
-import { weekCard, wireWeekCard, mountProgress, progressActs } from './form.js';
+import { weekRow, openWeek, mountProgress, progressActs } from './form.js';
 
 const curProgram = s => { const pid = liveOn(s)?.pid || s.cur || Object.keys(s.progs).sort((a, b) => (s.progs[b].last || '').localeCompare(s.progs[a].last || ''))[0]; return pid && program(pid); };
 export const nextDay = p => { const s = trainState().progs[p.id]; return Math.min(p.days.length - 1, s?.next ?? (s?.done || 0) % p.days.length) || 0; };
@@ -42,50 +42,54 @@ const times = n => `${n} ${plural(n, 'раз', 'раза', 'раз')} в нед�
 })();
 
 /* ───────── раздел ───────── */
-const F = { q: '', where: 'all', soft: false, place: 'z' };     // фильтры живут, пока открыт раздел
+const F = { q: '', where: 'all', soft: false };     // фильтры живут, пока открыт раздел
 const passes = e => (F.where === 'all' || (F.where === 'free' ? /без оборуд|коврик|^стена|опора/i.test(e.gear) : F.where === 'h' ? e.place.includes('h') && !/скамь|фитбол|мяч|гир|блок|тренаж|штанг|турник|брус|канат|мешок/i.test(e.gear) : e.place.includes(F.where))) && (!F.soft || e.level === 1);
 const mondayOf = () => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
 
-function liveCard(s) {
-  const l = liveOn(s); if (!l) return '';
-  const total = l.items.reduce((a, x) => a + plan(x.pl).sets, 0), done = l.items.reduce((a, x) => a + x.sets.length, 0);
-  return `<section class="sec tr-first"><button class="tr-live tap" data-act="resume"><span class="tr-live-t"><span>Тренировка не закончена</span><b>${esc(l.name)}</b><em>${done} из ${total} подходов</em></span><i>${icon('play-fill')}</i></button></section>`;
-}
+/* Герой раздела: крупная живая фигура главного упражнения. Ролик снят на светлом фоне и вписывается в свечение экрана без рамки. */
+const BENT = /^(rdl|db-rdl|deadlift|hyper|bar-row|db-row|kickback|donkey-kick|fire-hydrant|hip-thrust|glute-bridge|bridge-single|rear-delt|kb-swing|abduct|adduct|clamshell)$/;   // на женской стороне крупно не показываем наклоны и позы таза
+const lead = es => { const ok = side() === 'women' ? es.filter(e => !BENT.test(e.id)) : es, work = e => !['cardio', 'stretch'].includes(e.g); return ok.find(e => e.kind === 'w' && work(e)) || ok.find(work) || ok[0] || es[0] || EXERCISES[0]; };
+const figure = e => { if (e.own) return ''; const m = media(e.id, side()); return `<span class="tr-hero-f"><video muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture ${RM() ? '' : 'autoplay'} poster="${m.p}" src="${m.v}" aria-hidden="true" data-hero></video></span>`; };
+const strip = es => `<span class="tr-hero-x">${es.slice(0, 7).map(e => thumb(e, 'is-s')).join('')}</span>`;
 function todayCard(s) {
-  if (liveOn(s)) return liveCard(s);
+  const l = liveOn(s);
+  if (l) {
+    const es = l.items.map(x => exercise(x.id) || s.own?.[x.id]).filter(Boolean), total = l.items.reduce((a, x) => a + plan(x.pl).sets, 0), done = l.items.reduce((a, x) => a + x.sets.length, 0);
+    return `<section class="tr-hero"><button class="tr-hero-o" data-act="resume">${es.length ? figure(lead(es)) : ''}<b class="tr-hero-n">${esc(l.name)}</b><span class="tr-hero-m tnum">${total ? `${done} из ${total} ${plural(total, 'подхода', 'подходов', 'подходов')}` : 'Идёт сейчас'}</span>${strip(es)}</button>
+      <button class="btn btn-y" data-act="resume">${icon('play-fill')}Продолжить</button></section>`;
+  }
   const p = curProgram(s);
-  if (!p) return `<section class="sec tr-first"><div class="tr-day"><span class="tr-day-k">С чего начать</span><b class="tr-day-n">Подберём программу</b><p>${T('Приложение само ведёт по подходам и помнит веса.')}</p><button class="btn btn-y" data-act="quiz">Подобрать за четыре вопроса</button><button class="btn btn-quiet" data-act="free">Начать без программы</button></div></section>`;
-  const total = totalOf(p), done = passed(p), i = nextDay(p), d = p.days[i], es = exs(d.items);
-  return `<section class="sec tr-first"><div class="tr-day"><span class="tr-day-k">${done >= total ? 'Программа пройдена, можно ещё круг' : `Следующая тренировка, ${done + 1} из ${total}`}</span><b class="tr-day-n">${esc(d.name)}${d.focus ? `<i>${esc(d.focus)}</i>` : ''}</b>
-    <span class="tr-day-x">${es.slice(0, 6).map(e => thumb(e, 'is-m')).join('')}</span>
-    <span class="tr-day-m">${esc(p.name)} · ${exWord(es.length)} · около&nbsp;${mins5(p)}&nbsp;мин</span>
-    <button class="btn btn-y" data-act="start" data-id="${p.id}.${i}">${icon('play-fill')}Начать</button>
-    <span class="tr-day-l"><button data-act="program" data-id="${p.id}">Вся программа</button><button data-act="free">Без программы</button></span></div></section>`;
+  if (!p) return `<section class="tr-hero"><button class="tr-hero-o" data-act="quiz">${figure(exercise(side() === 'women' ? 'goblet' : 'db-press'))}<b class="tr-hero-n">Подберём программу</b><span class="tr-hero-m">Четыре вопроса</span></button>
+      <button class="btn btn-y" data-act="quiz">Подобрать</button></section>`;
+  const i = nextDay(p), d = p.days[i], es = exs(d.items);
+  return `<section class="tr-hero"><button class="tr-hero-o" data-act="program" data-id="${p.id}" aria-label="${esc(`${d.name}. Вся программа «${p.name}»`)}">${figure(lead(es))}<b class="tr-hero-n">${esc(d.name)}</b><span class="tr-hero-m">${exWord(es.length)}, ${mins5(p)}&nbsp;мин</span>${strip(es)}</button>
+    <button class="btn btn-y" data-act="start" data-id="${p.id}.${i}">${icon('play-fill')}Начать</button></section>`;
 }
-/** Подходы по группам мышц с понедельника: строка в «Плане» раскрывает этот блок */
+/** Подходы по группам мышц с понедельника: показывает лист недели */
 function weekLoad(s) {
   const from = mondayOf(), w = s.log.filter(l => new Date(l.t).getTime() >= from), sets = w.reduce((a, l) => a + (l.sets || 0), 0);
   const load = GROUPS.filter(g => !g.cardio && !g.soft).map(g => ({ g, n: w.reduce((a, l) => a + (l.ex || []).reduce((b, [id, st]) => { const e = exercise(id); return b + (e && (e.g === g.id || e.primary.some(m => g.muscles.includes(m))) ? st.length : 0); }, 0), 0) }));
-  return { n: w.length, sets, html: `<div class="tr-load">${load.map(({ g, n }) => `<button class="${n ? 'is-on' : ''}" data-act="muscle" data-id="${g.id}"><span>${esc(g.name)}</span><i><b style="transform:scaleX(${Math.min(1, n / 12).toFixed(2)})"></b></i><em>${n || '–'}</em></button>`).join('')}</div>
-    <p class="t-foot c-3">${T('Один подход может нагружать две группы. Для роста мышце обычно хватает 10–12 в неделю.')}</p>` };
+  if (!sets) return '';
+  return `<h3 class="t-head tr-load-h">Нагрузка по мышцам</h3><div class="tr-load">${load.map(({ g, n }) => `<button class="${n ? 'is-on' : ''}" data-act="muscle" data-id="${g.id}"><span>${esc(g.name)}</span><i><b style="transform:scaleX(${Math.min(1, n / 12).toFixed(2)})"></b></i><em>${n || ''}</em></button>`).join('')}</div>
+    <p class="t-foot c-3">${T('Подходы с понедельника. Обычно хватает 10–12 на мышцу.')}</p>`;
 }
-let foldOpen = false;
-/** Было: последняя тренировка и нагрузка недели — две строки, вторая раскрывается */
+/** Неделя и последняя тренировка — по строке */
 function recentBlock(s) {
-  if (!s.log.length) return '';
-  const l = s.log[0], wl = weekLoad(s);
-  return `<section class="sec"><div class="group tr-recent">
-      <button class="row has-ic" data-act="history"><span class="row-ic">${icon('clock')}</span><span class="row-main"><span class="row-t">${esc(`Последняя: ${l.name || 'тренировка'}`)}</span><span class="row-s">${esc(`${dayText(l.t)}, ${l.mins} мин${l.sets ? `, ${l.sets} ${plural(l.sets, 'подход', 'подхода', 'подходов')}` : ''}`)}</span></span>${icon('right', 'row-ch')}</button>
-      <button class="row has-ic tr-fold ${foldOpen ? 'is-open' : ''}" data-act="fold" aria-expanded="${foldOpen}"><span class="row-ic">${icon('form')}</span><span class="row-main"><span class="row-t">Нагрузка по мышцам</span><span class="row-s">${wl.n ? esc(`${wl.sets} ${plural(wl.sets, 'подход', 'подхода', 'подходов')} с понедельника`) : 'На этой неделе пока пусто'}</span></span>${icon('right', 'row-ch')}</button>
-      <div class="tr-fold-b" ${foldOpen ? '' : 'hidden'}>${wl.html}</div></div></section>`;
+  const l = s.log[0], wk = weekRow(); if (!l && !wk) return '';
+  return `<section class="sec"><div class="group">${wk}${l ? `<button class="row" data-act="history"><span class="row-main"><span class="row-t">Последняя</span></span><span class="row-v">${esc(`${l.name || 'тренировка'}, ${dayText(l.t)}`)}</span>${icon('right', 'row-ch')}</button>` : ''}</div></section>`;
 }
 /** Рекорды: упражнения с весом, которые человек делает чаще всего, и лучший подход в каждом */
-function recordsBlock(s) {
+function records(s) {
   const cnt = new Map(); for (const l of s.log) for (const [id] of l.ex || []) cnt.set(id, (cnt.get(id) || 0) + 1);
-  const top = [...cnt].map(([id, n]) => ({ e: exercise(id) || s.own?.[id], n })).filter(x => x.e && x.e.kind === 'w').sort((a, b) => b.n - a.n).slice(0, 5)
+  return [...cnt].map(([id, n]) => ({ e: exercise(id) || s.own?.[id], n })).filter(x => x.e && x.e.kind === 'w').sort((a, b) => b.n - a.n).slice(0, 8)
     .map(x => ({ ...x, b: bestOf(historyOf(x.e.id)) })).filter(x => x.b && x.b.kg > 0);
-  if (!top.length) return '';
-  return `<section class="sec"><div class="sec-h"><h2 class="t-head fm-h">Рекорды</h2></div><div class="group">${top.map(({ e, b }) => exRow(e, `${dayText(b.t)}`, `<span class="row-v tr-rec">${esc(setText(e, [b.kg, b.n]))}</span>`)).join('')}</div></section>`;
+}
+function openRecords() {
+  const top = records(trainState());
+  openSheet({ detents: ['auto'], render(c) {
+    c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Рекорды</h3></div><div class="sheet-body"><div class="group">${top.map(({ e, b }) => exRow(e, dayText(b.t), `<span class="row-v">${esc(setText(e, [b.kg, b.n]))}</span>`)).join('')}</div></div>`;
+    c.el.addEventListener('click', ev => { const b = ev.target.closest('[data-act="exercise"]'); if (b) { c.close(); nav.push('exercise', { id: b.dataset.id }); } });
+  } });
 }
 /* Поиск: сначала имя, потом группа, потом мышцы и вторые названия; прощает опечатку и разговорные слова */
 const SAY = { бицуха: 'бицепс', банки: 'бицепс', трицуха: 'трицепс', попа: 'ягодиц', жопа: 'ягодиц', кубики: 'пресс', бабочка: 'бабочк', bench: 'жим штанги лежа', squat: 'приседания', deadlift: 'становая', curl: 'бицепс', plank: 'планка', pullup: 'подтягивания', lunge: 'выпады', row: 'тяга', бег: 'дорожка', дельты: 'плечи', крылья: 'широчайшие', икры: 'икр' };
@@ -115,15 +119,16 @@ function found() {
   return list.length ? `<div class="group">${list.map(e => exRow(e)).join('')}</div>${all.length > list.length ? `<button class="btn btn-quiet" data-act="allfound">Показать все ${all.length}</button>` : ''}` : `<p class="t-call c-2 tr-none">${T('Ничего не нашлось. Попробуйте название тренажёра или мышцы: «жим», «гантели», «спина».')}</p>`;
 }
 const chip = (act, id, on, label) => `<button class="chip ${on ? 'is-on' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${on}">${label}</button>`;
-const filters = () => `<div class="chips tr-chips" data-scroll>${[['all', 'Все'], ['z', 'В зале'], ['h', 'Дома'], ['free', 'Без инвентаря']].map(([id, l]) => chip('where', id, F.where === id, l)).join('')}${chip('soft', '', F.soft, 'Новичку')}</div>`;
+const filters = () => `<div class="chips tr-chips" data-scroll>${[['all', 'Все'], ['z', 'В зале'], ['h', 'Дома']].map(([id, l]) => chip('where', id, F.where === id, l)).join('')}${chip('soft', '', F.soft, 'Новичку')}${chip('where', 'free', F.where === 'free', 'Без инвентаря')}</div>`;
 function tiles() {
   const gs = side() === 'women' ? [...GROUPS].sort((a, b) => ['glutes', 'legs'].includes(b.id) - ['glutes', 'legs'].includes(a.id)) : GROUPS;
-  return `<div class="tr-grid">${gs.map(g => { const l = exercisesOf(g.id).filter(passes); if (!l.length) return ''; const c = l.find(e => e.id === g.cover) || l[0]; return `<button class="tx-tile tap" data-act="muscle" data-id="${g.id}">${thumb(c, 'is-tile')}<span class="tx-tile-t"><b>${esc(g.name)}</b><span>${exWord(l.length)}</span></span></button>`; }).join('')}</div>`;
+  return `<div class="tr-grid">${gs.map(g => { const l = exercisesOf(g.id).filter(passes); if (!l.length) return ''; const c = l.find(e => e.id === g.cover) || l[0]; return `<button class="tx-tile tap" data-act="muscle" data-id="${g.id}">${thumb(c, 'is-tile')}<span class="tx-tile-t"><b>${esc(g.name)}</b><span class="tnum">${l.length}</span></span></button>`; }).join('')}</div>`;
 }
 const coverEx = p => { const l = exs(p.days.flatMap(d => d.items)).filter(e => e.g !== 'cardio' && (p.goal === 'flex' || e.g !== 'stretch')); return l[1] || l[0] || exs(p.days.flatMap(d => d.items))[0] || EXERCISES[0]; };
+/** Строка программы: картинка, название, «сколько раз и минут»; у начатой справа — сколько пройдено */
 function progRow(p, s) {
-  const st = s.progs[p.id], tot = totalOf(p), done = passed(p);
-  return `<button class="tx-pr tap" data-act="program" data-id="${p.id}">${thumb(coverEx(p), 'is-pr')}<span class="tx-pr-t"><b>${esc(p.name)}</b><span>${T(p.sub || (p.by ? `От тренера: ${p.by}` : `${p.days.length} ${plural(p.days.length, 'день', 'дня', 'дней')}`))}</span><em>${times(p.perWeek)}, ${mins5(p)} мин</em>${st ? `<i class="tr-bar"><i style="transform:scaleX(${Math.max(.03, done / tot).toFixed(3)})"></i></i>` : ''}</span></button>`;
+  const st = s.progs[p.id], done = passed(p);
+  return `<button class="row tx-pr" data-act="program" data-id="${p.id}">${thumb(coverEx(p), 'is-pr')}<span class="row-main"><span class="row-t">${esc(p.name)}</span><span class="row-s">${times(p.perWeek)}, ${mins5(p)}&nbsp;мин</span></span>${st && done ? `<span class="row-v">${done} из ${totalOf(p)}</span>` : icon('right', 'row-ch')}</button>`;
 }
 /* Разделы. Первый отвечает на «что я делаю сейчас»; выбранный помнится, пока приложение открыто. */
 const TABS = [['plan', 'План'], ['exercises', 'Упражнения'], ['programs', 'Программы'], ['progress', 'Прогресс']];
@@ -133,45 +138,40 @@ const SAVE_MB = 12;
  *  На женской стороне, где есть групповые, ниже тихая строка к расписанию. */
 function coachBlock() {
   if (!has('booking')) return '';
-  let ts = []; try { const m = membership(); ts = trainersFor(m ? m.clubId : myClub().id, side()).filter(t => t.photo).slice(0, 4); } catch { }
+  let ts = []; try { const m = membership(); ts = trainersFor(m ? m.clubId : myClub().id, side()).filter(t => t.photo).slice(0, 8); } catch { }
   const cls = (() => { try { return side() === 'women' && hasClasses('women'); } catch { return false; } })();
   if (!ts.length && !cls) return '';
-  return `<section class="sec tr-coach">${ts.length ? `<div class="sec-h"><h2 class="t-head">С тренером</h2><button class="more" data-act="trainers">Все тренеры</button></div>
-    <p class="t-call c-2 tr-coach-s">${T('Поставит технику и соберёт программу под вас')}</p>
-    <div class="faces" data-scroll>${ts.map(t => `<button class="face tap" data-act="trainer" data-id="${t.id}"><span class="face-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${T(craft(t))}</span><span class="face-x">${esc((t.experience || '').replace(/^Стаж\s*/i, 'стаж '))}</span></button>`).join('')}</div>` : ''}
-    ${cls ? `<div class="group tr-coach-g"><button class="row has-ic" data-act="book"><span class="row-ic">${icon('calendar')}</span><span class="row-main"><span class="row-t">Групповые занятия</span><span class="row-s">Расписание и запись</span></span>${icon('right', 'row-ch')}</button></div>` : ''}</section>`;
+  return `<section class="sec tr-coach">${ts.length ? `<div class="sec-h"><h2 class="t-head">С тренером</h2><button class="more" data-act="trainers">Все</button></div>
+    <div class="faces2" data-scroll>${ts.map(t => `<button class="tap" data-act="trainer" data-id="${t.id}"><span class="f-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${T(craft(t))}</span></button>`).join('')}</div>` : ''}
+    ${cls ? `<div class="group tr-coach-g"><button class="row" data-act="book"><span class="row-main"><span class="row-t">Групповые занятия</span></span>${icon('right', 'row-ch')}</button></div>` : ''}</section>`;
 }
-const planPane = s => `${todayCard(s)}${coachBlock()}${weekCard()}${recentBlock(s)}`;
+const planPane = s => `${todayCard(s)}${coachBlock()}${recentBlock(s)}`;
 const exPane = () => `<section class="sec tr-first tr-find"><label class="tr-search">${icon('search')}<input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Упражнение, тренажёр, мышца" value="${esc(F.q)}" data-q aria-label="Поиск упражнения"></label>
         <div data-chips>${filters()}</div><div class="tr-found" data-found>${found()}</div><div class="tr-tiles" data-tiles>${tiles()}</div></section>
-      <section class="sec">${canSave() ? `<div class="group" data-save><button class="row has-ic" data-act="save"><span class="row-ic">${icon('download')}</span><span class="row-main"><span class="row-t">Показ без интернета</span><span class="row-s" data-save-s>${T(`Скачать все ролики, около ${SAVE_MB} МБ`)}</span></span></button></div>` : ''}
-        <p class="t-foot c-3 tr-note">${T('Техника описана для здорового человека. При травме, боли или беременности сначала спросите врача, потом тренера.')}</p></section>`;
+      ${canSave() ? `<section class="sec"><div class="group"><button class="row" data-act="save"><span class="row-main"><span class="row-t">Показ без интернета</span></span><span class="row-v" data-save-s>${SAVE_MB} МБ</span></button></div></section>` : ''}`;
 function progPane(s) {
-  const mine = s.mine || [];
-  return `<section class="sec tr-first"><button class="tr-pick tap" data-act="quiz"><span class="tr-pick-t"><b>Подобрать программу</b><span>Четыре вопроса: где, зачем, опыт и сколько дней</span></span><i>${icon('right')}</i></button></section>
-      <section class="sec tr-sec2"><div data-seg></div><div class="tr-progs" data-progs>${programsFor(side()).filter(p => p.place === F.place).map(p => progRow(p, s)).join('')}</div></section>
-      <section class="sec"><div class="sec-h"><h2 class="t-head">Свои программы</h2></div>${mine.length ? `<div class="tr-progs">${mine.map(p => progRow(p, s)).join('')}</div>` : ''}
-        <div class="group ${mine.length ? 'tr-gap' : ''}"><button class="row has-ic" data-act="newprog"><span class="row-ic">${icon('plus')}</span><span class="row-main"><span class="row-t">Собрать свою</span><span class="row-s">Любые упражнения, дни и подходы</span></span>${icon('right', 'row-ch')}</button>
-        <button class="row has-ic" data-act="import"><span class="row-ic">${icon('headset')}</span><span class="row-main"><span class="row-t">Программа от тренера</span><span class="row-s">По ссылке или коду, который прислал тренер</span></span>${icon('right', 'row-ch')}</button>
-        ${has('booking') ? `<button class="row has-ic" data-act="trainers"><span class="row-ic">${icon('user-plus')}</span><span class="row-main"><span class="row-t">Выбрать тренера</span><span class="row-s">Соберёт программу под вас и пришлёт сюда</span></span>${icon('right', 'row-ch')}</button>` : ''}</div></section>`;
+  const mine = s.mine || [], row = (act, title) => `<button class="row" data-act="${act}"><span class="row-main"><span class="row-t">${title}</span></span>${icon('right', 'row-ch')}</button>`;
+  const list = place => `<div class="group">${programsFor(side()).filter(p => p.place === place).map(p => progRow(p, s)).join('')}</div>`;
+  return `<section class="sec tr-first"><button class="btn btn-y" data-act="quiz">Подобрать программу</button></section>
+      <section class="sec"><div class="sec-h"><h2 class="t-head">В зале</h2></div>${list('z')}</section>
+      <section class="sec"><div class="sec-h"><h2 class="t-head">Дома</h2></div>${list('h')}</section>
+      <section class="sec"><div class="sec-h"><h2 class="t-head">Свои</h2></div><div class="group">${mine.map(p => progRow(p, s)).join('')}${row('newprog', 'Собрать свою')}${row('import', 'Открыть программу от тренера')}${has('booking') ? row('trainers', 'Выбрать тренера') : ''}</div></section>`;
 }
 function renderTrain(ctx, dir = 0) {
   sweepLive();
   const s = trainState();
   if (!$('.tr-dyn', ctx.el)) {
-    ctx.el.innerHTML = `<header class="tr-hd"><div class="tr-hd-r">${ctx.root ? '' : `<button class="ibtn" data-nav="back" aria-label="Назад">${icon('left')}</button>`}<h1 class="tr-hd-t">Тренировки</h1><span class="bar-sp"></span><button class="ibtn" data-act="history" aria-label="История тренировок">${icon('clock')}</button></div>
+    ctx.el.innerHTML = `<header class="tr-hd"><div class="tr-hd-r">${ctx.root ? '' : `<button class="ibtn" data-nav="back" aria-label="Назад">${icon('left')}</button>`}<h1 class="t-title">Тренировки</h1><span class="bar-sp"></span><button class="ibtn" data-act="menu" aria-label="Ещё">${icon('dots')}</button></div>
       <nav class="tr-tabs" role="tablist" data-scroll><i class="tr-tabs-th"></i>${TABS.map(([id, l]) => `<button role="tab" data-act="tab" data-id="${id}">${l}</button>`).join('')}</nav></header>
-      <div class="scroll tr"><div class="tr-dyn"></div></div>`;
+      <div class="scroll tr tr-root glow"><div class="tr-dyn"></div></div>`;
   }
   const dyn = $('.tr-dyn', ctx.el);
   dyn.dataset.pane = TAB;
-  if (TAB === 'progress') { dyn.innerHTML = '<div data-progress></div>'; mountProgress($('[data-progress]', dyn), { extra: recordsBlock(s) }); }
+  if (TAB === 'progress') { dyn.innerHTML = '<div data-progress></div>'; mountProgress($('[data-progress]', dyn), { extra: records(s).length ? `<button class="row" data-act="records"><span class="row-main"><span class="row-t">Рекорды</span></span><span class="row-v">${records(s).length}</span>${icon('right', 'row-ch')}</button>` : '' }); }
   else dyn.innerHTML = TAB === 'exercises' ? exPane() : TAB === 'programs' ? progPane(s) : planPane(s);
   if (dir) { dyn.classList.remove('tr-in-l', 'tr-in-r'); void dyn.offsetWidth; dyn.classList.add(dir > 0 ? 'tr-in-r' : 'tr-in-l'); }
-  if (TAB === 'plan') wireWeekCard(dyn);
-  const seg = $('[data-seg]', ctx.el);
-  if (seg) segmented(seg, [{ id: 'z', label: 'В зале' }, { id: 'h', label: 'Дома' }], F.place, v => { F.place = v; $('[data-progs]', ctx.el).innerHTML = programsFor(side()).filter(p => p.place === v).map(p => progRow(p, trainState())).join(''); });
-  if (TAB === 'exercises' && canSave()) savedShare().then(k => { const el = $('[data-save-s]', ctx.el); if (el && k > 0) el.textContent = k >= 1 ? 'Скачано, работает без сети' : `Скачано ${Math.round(k * 100)} %. Нажмите, чтобы докачать`; });
+  const hv = $('[data-hero]', dyn); if (hv) { hv.muted = true; hv.playbackRate = .7; if (!RM()) hv.play?.().catch(() => { }); }
+  if (TAB === 'exercises' && canSave()) savedShare().then(k => { const el = $('[data-save-s]', ctx.el); if (el && k > 0) el.textContent = k >= 1 ? 'Скачан' : `${Math.round(k * 100)} %`; });
   markTabs(ctx);
 }
 function markTabs(ctx) {
@@ -211,17 +211,18 @@ screen('train', ctx => {
     trainer: b => go('trainer:' + b.dataset.id), trainers: () => go('trainers'), book: () => go('book'),
     where: b => { haptic('select'); F.where = b.dataset.id; lists(); }, soft: () => { haptic('select'); F.soft = !F.soft; lists(); },
     allfound: () => { F.all = true; $('[data-found]', ctx.el).innerHTML = found(); },
-    fold: b => { haptic('select'); foldOpen = !foldOpen; b.classList.toggle('is-open', foldOpen); b.setAttribute('aria-expanded', foldOpen); const x = $('.tr-fold-b', ctx.el); if (x) x.hidden = !foldOpen; },
+    week: () => openWeek(weekLoad(trainState()), b => { if (b.dataset.act === 'muscle') nav.push('muscle', { id: b.dataset.id }); }), records: () => openRecords(),
+    menu: async () => { const id = await actionSheet({ items: [{ id: 'free', title: 'Начать без программы', icon: 'play' }, { id: 'quiz', title: 'Подобрать программу', icon: 'target' }, { id: 'history', title: 'История тренировок', icon: 'clock' }] }); if (id) common[id](); },
     resume: () => { const l = trainState().live; if (l) nav.push('workout', { id: `${l.pid}.${l.day}` }); },
     newprog: () => nav.push('myprog', {}), import: () => go('tp'),
-    save: b => { if (b.dataset.busy) return; b.dataset.busy = 1; const t = $('[data-save-s]', ctx.el); t.textContent = 'Скачиваю…'; saveAll(k => { t.textContent = k >= 1 ? 'Скачано, работает без сети' : `Скачано ${Math.round(k * 100)} %`; }).finally(() => delete b.dataset.busy); },
+    save: b => { if (b.dataset.busy) return; b.dataset.busy = 1; const t = $('[data-save-s]', ctx.el); t.textContent = '0 %'; saveAll(k => { t.textContent = k >= 1 ? 'Скачан' : `${Math.round(k * 100)} %`; }).finally(() => delete b.dataset.busy); },
   });
   const onR = () => markTabs(ctx); addEventListener('resize', onR);
   // цель недели, посещения и абонемент меняются вне экрана (лист цели, вход в клуб): «План» и «Прогресс» перерисовываются сами
   let shown = true, st = 0;
   const offS = store.sub(() => { if (!shown || $('.is-scrub', ctx.el) || (TAB !== 'plan' && TAB !== 'progress')) return; clearTimeout(st); st = setTimeout(() => { if (!shown || !ctx.el.isConnected) return; const y = sc().scrollTop; renderTrain(ctx); sc().scrollTop = y; }, 80); });
   return {
-    hide() { shown = false; },
+    hide() { shown = false; $('[data-hero]', ctx.el)?.pause(); },
     show() { shown = true; inst = me_; if ($('.is-scrub', ctx.el)) return; const y = sc()?.scrollTop; renderTrain(ctx); mark(); if (y) sc().scrollTop = y; },
     again() { const s = sc(); if (!s) return; if (s.scrollTop < 4) { if (TAB !== 'plan') setTab('plan'); } else s.scrollTo({ top: 0, behavior: 'instant' }); },
     destroy() { removeEventListener('resize', onR); offS(); clearTimeout(st); if (inst === me_) inst = null; },
@@ -251,7 +252,7 @@ function openQuiz() {
         const [a, b] = pick(Q), s = trainState();
         c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Подобрать программу</h3></div><div class="sheet-body">
           ${row('place', 'Где', [['z', 'В зале'], ['h', 'Дома']])}${row('goal', 'Зачем', goals.map(g => [g.id, g.name]))}${row('level', 'Опыт', [[1, 'Начинаю'], [2, 'Больше полугода'], [3, 'Больше двух лет']])}${row('days', 'Дней в неделю', [[2, '2'], [3, '3'], [4, '4']])}
-          <div class="tr-q-r"><span class="t-foot c-2">${fit(a)}</span>${progRow(a, s)}${b ? `<span class="t-foot c-3">Или так</span>${progRow(b, s)}` : ''}</div></div>`;
+          <div class="tr-q-r"><span class="t-foot c-2">${fit(a)}</span><div class="group">${progRow(a, s)}${b ? progRow(b, s) : ''}</div></div></div>`;
       };
       draw();
       c.el.addEventListener('click', e => {
@@ -268,9 +269,9 @@ screen('muscle', ctx => {
   const g = group(ctx.params.id) || GROUPS[0];
   const draw = () => {
     const all = exercisesOf(g.id), list = all.filter(passes), body = `<section class="sec tr-first">${filters()}</section>
-      <section class="sec" style="margin-top:14px">${list.length ? [1, 2, 3].map(l => { const x = list.filter(e => e.level === l); return x.length ? `<h2 class="tr-lh">${level(l)}${['', 'Новичку', 'Средний уровень', 'Опытным'][l]}</h2><div class="group">${x.map(e => exRow(e, '', ' ')).join('')}</div>` : ''; }).join('') : `<p class="t-call c-2 tr-none">${T('С такими условиями здесь пусто. Снимите один из фильтров.')}</p>`}</section>`;
+      <section class="sec tr-lv">${list.length ? [1, 2, 3].map(l => { const x = list.filter(e => e.level === l); return x.length ? `<div class="sec-h tr-lh"><h2 class="t-head">${['', 'Новичку', 'Средний уровень', 'Опытным'][l]}</h2></div><div class="group">${x.map(e => exRow(e)).join('')}</div>` : ''; }).join('') : `<p class="t-call c-2 tr-none">${T('С такими условиями здесь пусто. Снимите один из фильтров.')}</p>`}</section>`;
     const dyn = $('.tr-dyn', ctx.el); if (dyn) dyn.innerHTML = body;
-    else ctx.el.innerHTML = page({ title: g.name, sub: g.soft ? 'До тренировки — разминка, после — растяжка' : g.cardio ? 'Выносливость и расход' : g.muscles.map(m => MUSCLE_NAMES[m]).join(', '), cls: 'tr', body: `<div class="tr-dyn">${body}</div>` });
+    else ctx.el.innerHTML = page({ title: g.name, cls: 'tr', body: `<div class="tr-dyn">${body}</div>` });
   };
   draw();
   ctx.acts({ ...common, where: b => { haptic('select'); F.where = b.dataset.id; draw(); }, soft: () => { haptic('select'); F.soft = !F.soft; draw(); } });
@@ -278,41 +279,44 @@ screen('muscle', ctx => {
 
 /* ───────── упражнение ───────── */
 const restText = r => (r >= 60 ? `${String(r / 60).replace('.', ',')} мин` : `${r} сек`);
-function histBlock(e) {
+const pairs = list => `<ul class="tr-li">${list.map(([a, b]) => `<li><span>${esc(a)}</span><b class="tnum">${esc(b)}</b></li>`).join('')}</ul>`;
+/** «Ваши результаты»: лучший подход в строке, последние тренировки внутри */
+function histBlock(e, open) {
   const h = historyOf(e.id); if (!h.length) return '';
-  const b = bestOf(h), top = h.slice(0, 8).reverse().map(x => Math.max(...x.sets.map(s => (e.kind === 'w' && b.kg > 0 ? s[0] : s[1])))), mx = Math.max(...top, 1);
-  return `<section class="sec"><div class="sec-h"><h2 class="t-head">Ваши результаты</h2></div><div class="tr-his"><div class="tr-his-b"><span>Лучший подход</span><b>${esc(setText(e, [b.kg, b.n]))}${e.kind === 'r' && !b.kg ? ` ${plural(b.n, 'повтор', 'повтора', 'повторов')}` : ''}</b></div>
-    ${top.length > 1 ? `<div class="tr-his-g" aria-hidden="true">${top.map(v => `<i style="height:${Math.max(8, v / mx * 100).toFixed(0)}%"></i>`).join('')}</div>` : ''}
-    <ul>${h.slice(0, 4).map(x => `<li><span>${esc(dayText(x.t))}</span><b>${esc(setsText(e, x.sets))}</b></li>`).join('')}</ul></div></section>`;
+  const b = bestOf(h), html = pairs(h.slice(0, 6).map(x => [dayText(x.t), setsText(e, x.sets)]));
+  return fold('Ваши результаты', setText(e, [b.kg, b.n]), html).replace('<details', open ? '<details open' : '<details');
 }
 screen('exercise', ctx => {
   { const o = trainState().own?.[ctx.params.id]; if (o) {
-    ctx.el.innerHTML = page({ title: o.name, sub: 'Своё упражнение', cls: 'tr', body: `${histBlock(o) || `<section class="sec tr-first"><p class="t-call c-2">${T('Здесь появятся ваши веса и подходы.')}</p></section>`}`, foot: `<button class="btn btn-ink" data-act="add">${icon('plus')}В программу</button>` });
+    ctx.el.innerHTML = page({ title: o.name, sub: 'Своё упражнение', cls: 'tr', body: `${histBlock(o, true) ? `<section class="sec tr-first"><div class="group">${histBlock(o, true)}</div></section>` : `<section class="sec tr-first"><p class="t-call c-2">${T('Здесь появятся ваши веса и подходы.')}</p></section>`}`, foot: `<button class="btn btn-y" data-act="add">${icon('plus')}В программу</button>` });
     ctx.acts({ add: () => addTo(o) }); return;
   } }
   const e = exercise(ctx.params.id) || EXERCISES[0], sw = e.swap.map(exercise).filter(Boolean), easy = exercise(e.easy), hard = exercise(e.hard), same = e.dose[0] === e.dose[1] && e.dose[1] === e.dose[2];
-  const step = (x, dir) => x ? `<button class="tr-es tap" data-act="exercise" data-id="${x.id}">${thumb(x, 'is-m')}<span><i>${dir}</i><b>${esc(x.name)}</b></span></button>` : '';
+  const small = x => `<button class="tx-swap tap" data-act="exercise" data-id="${x.id}">${thumb(x, 'is-l')}<b>${esc(x.name)}</b></button>`, lane = l => `<div class="tx-swaps" data-scroll>${l.map(small).join('')}</div>`;
+  const work = e.primary.length && !['cardio', 'stretch'].includes(e.g);
   ctx.el.innerHTML = page({
-    title: e.name, sub: `${e.gear} · ${['', 'для новичка', 'средний уровень', 'для опытных'][e.level]}`, cls: 'tr',
-    body: `<section class="sec tr-first">${player(e)}</section>
-      ${e.level === 3 && !trainState().shown?.[e.id] ? `<section class="sec" style="margin-top:12px"><button class="tr-warn tap" data-act="coach">${icon('headset')}<span><b>Сложное упражнение</b>${T('Первый раз сделайте при тренере')}</span>${icon('right', 'row-ch')}</button></section>` : ''}
-      <section class="sec" style="margin-top:12px"><div class="tr-ds">${same ? `<div><span>Сколько</span><b>${esc(planText(e.dose[0]))}</b></div>` : ['Новичку', 'Среднему', 'Опытному'].map((l, i) => `<div><span>${l}</span><b>${esc(planText(e.dose[i]))}</b></div>`).join('')}</div>${e.rest ? `<p class="tr-dn">Отдых между подходами ${restText(e.rest)}</p>` : ''}</section>
+    title: e.name, sub: e.gear, cls: 'tr tr-ex',
+    body: `<div class="tr-ex-v">${player(e)}</div>
       <div data-text><section class="sec"><p class="t-call c-3">Открываю описание…</p></section></div>
-      ${e.primary.length && !['cardio', 'stretch'].includes(e.g) ? `<section class="sec"><div class="sec-h"><h2 class="t-head">Что работает</h2></div><div class="tr-ms">${e.primary.map(k => `<span class="is-1">${esc(MUSCLE_NAMES[k])}</span>`).join('')}${e.secondary.map(k => `<span>${esc(MUSCLE_NAMES[k])}</span>`).join('')}</div></section>` : ''}
-      ${histBlock(e)}
-      ${sw.length ? `<section class="sec"><div class="sec-h"><h2 class="t-head">Если занято</h2></div><div class="tx-swaps" data-scroll>${sw.map(x => `<button class="tx-swap tap" data-act="exercise" data-id="${x.id}">${thumb(x, 'is-l')}<b>${esc(x.name)}</b><span>${esc(x.gear)}</span></button>`).join('')}</div></section>` : ''}
-      ${easy || hard ? `<section class="sec"><div class="tr-ess">${step(easy, 'Проще')}${step(hard, 'Сложнее')}</div></section>` : ''}
-      <section class="sec"><button class="btn btn-quiet tr-broken" data-act="broken">${icon('warn')}Тренажёр сломан? Сообщить клубу</button></section>`,
-    foot: `<div class="tr-f2"><button class="btn btn-ink" data-act="add">${icon('plus')}В программу</button><button class="btn btn-y" data-act="coach">Показать тренеру</button></div>`,
+      <section class="sec"><div class="group">
+        ${histBlock(e)}
+        ${fold('Сколько делать', planText(e.dose[Math.min(e.level, 2) - 1]), pairs([...(same ? [['Подходы', planText(e.dose[0])]] : ['Новичку', 'Среднему уровню', 'Опытному'].map((l, i) => [l, planText(e.dose[i])])), ...(e.rest ? [['Отдых', restText(e.rest)]] : [])]))}
+        <div data-more></div>
+        ${work ? fold('Что работает', MUSCLE_NAMES[e.primary[0]], `<p>${T([...e.primary, ...e.secondary].map(k => MUSCLE_NAMES[k]).join(', '))}</p>`) : ''}
+        ${sw.length ? fold('Если занято', '', lane(sw)) : ''}
+        ${easy || hard ? fold('Проще и сложнее', '', lane([easy, hard].filter(Boolean))) : ''}
+        <button class="row" data-act="coach"><span class="row-main"><span class="row-t">Показать тренеру</span>${e.level === 3 && !trainState().shown?.[e.id] ? '<span class="row-s" data-warn>Сложное упражнение, первый раз при тренере</span>' : ''}</span>${icon('right', 'row-ch')}</button>
+        <button class="row" data-act="broken"><span class="row-main"><span class="row-t">Тренажёр сломан</span></span>${icon('right', 'row-ch')}</button></div></section>`,
+    foot: `<button class="btn btn-y" data-act="add">${icon('plus')}В программу</button>`,
   });
+  $('.tr-ex-v', ctx.el).after($('.large', ctx.el));      // показ сверху, название под ним; в полосе оно появляется при прокрутке
   const pl = wirePlayers(ctx.el);
   import('../data/extext.js').then(({ TEXT }) => {
-    const t = TEXT[e.id], host = $('[data-text]', ctx.el); if (!t || !host) return;
-    host.innerHTML = `<section class="sec"><div class="sec-h"><h2 class="t-head">Как делать</h2></div><div class="tr-how"><p class="tr-set0">${T(t.s.join(' '))}</p><ol>${t.m.map((x, i) => `<li><i>${i + 1}</i><p>${T(x)}</p></li>`).join('')}</ol><p class="tr-br">${icon('pulse')}<span>${T(t.b)}</span></p></div></section>
-      <section class="sec"><div class="sec-h"><h2 class="t-head">Частые ошибки</h2></div><ul class="tr-er">${t.e.map(([a, b]) => `<li><b>${T(a)}</b><span>${T(b)}</span></li>`).join('')}</ul></section>
-      <section class="sec"><div class="tr-tip"><b>Совет</b><p>${T(t.t)}</p></div>${t.c ? `<div class="tr-care"><b>Осторожно</b><p>${T(t.c)}</p></div>` : ''}</section>`;
+    const t = TEXT[e.id], host = $('[data-text]', ctx.el), more = $('[data-more]', ctx.el); if (!t || !host) return;
+    host.innerHTML = `<section class="sec tr-how"><p>${T(t.s.join(' '))}</p><ol>${t.m.map((x, i) => `<li><i>${i + 1}</i><p>${T(x)}</p></li>`).join('')}</ol></section>`;
+    more.outerHTML = `${fold('Частые ошибки', String(t.e.length), `<dl>${t.e.map(([a, b]) => `<dt>${T(a)}</dt><dd>${T(b)}</dd>`).join('')}</dl>`)}${fold('Советы', '', `<dl><dt>Дыхание</dt><dd>${T(t.b)}</dd><dt>Совет</dt><dd>${T(t.t)}</dd><dt>Осторожно</dt><dd>${t.c ? `${T(t.c)} ` : ''}${T('При травме, боли или беременности сначала спросите врача.')}</dd></dl>`)}`;
   }).catch(() => { const h = $('[data-text]', ctx.el); if (h) h.innerHTML = `<section class="sec"><p class="t-call c-2">${T('Описание не открылось. Проверьте связь и зайдите ещё раз.')}</p></section>`; });
-  ctx.acts({ ...common, coach: () => showCoach(e, () => $('.tr-warn', ctx.el)?.closest('.sec').remove()), add: () => addTo(e), broken: () => go('feedback') });
+  ctx.acts({ ...common, coach: () => showCoach(e, () => $('[data-warn]', ctx.el)?.remove()), add: () => addTo(e), broken: () => go('feedback') });
   return { hide() { $$('video', ctx.el).forEach(v => v.pause()); }, show() { pl.bind(); $$('.tv', ctx.el).forEach(tv => { if (!tv.dataset.stop) $('.tv-v.is-on', tv)?.play?.().catch(() => { }); }); }, destroy() { pl.stop(); } };
 });
 
@@ -320,13 +324,13 @@ screen('exercise', ctx => {
 function renderProgram(ctx, p) {
   const s = trainState(), st = s.progs[p.id], total = totalOf(p), done = passed(p), nd = nextDay(p), on = liveOn(s), live = on && on.pid === p.id && p.days[on.day] ? on : null, cur = live ? live.day : nd;
   const own = (s.mine || []).includes(p) || String(p.id).startsWith('my-');
-  const body = `<section class="sec tr-first"><p class="tr-pm">${[`${p.weeks} ${plural(p.weeks, 'неделя', 'недели', 'недель')}`, times(p.perWeek), `${mins5(p)} мин`, p.level && LEVELS[p.level]].filter(Boolean).join(' · ')}</p>
-        ${p.about ? `<p class="t-call" style="margin-top:8px">${T(p.about)}</p>` : ''}
-        ${st ? `<div class="tr-pp"><span class="tr-bar"><i style="transform:scaleX(${Math.max(.03, done / total).toFixed(3)})"></i></span><span class="t-foot c-2">${done >= total ? 'Программа пройдена. Можно идти ещё на круг' : `Пройдено ${done} из ${total}`}</span></div>` : ''}
-        ${p.grow ? `<div class="tr-tip" style="margin-top:14px"><b>Как прибавлять</b><p>${T(p.grow)}</p></div>` : ''}</section>
-      ${p.days.map((d, i) => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(d.name)}${d.focus ? `<span class="c-3"> · ${esc(d.focus)}</span>` : ''}</h2>${i === cur ? `<span class="tr-next">${live ? 'идёт' : 'следующая'}</span>` : `<button class="more" data-act="start" data-id="${p.id}.${i}">Начать</button>`}</div>
-        <div class="group">${d.items.map(([id, pl, note]) => { const e = exercise(id); return e ? exRow(e, `${planText(pl)}${note ? `, ${note}` : ''}`, ' ') : ''; }).join('')}</div></section>`).join('')}
-      <section class="sec"><div class="group">${own ? `<button class="row has-ic" data-act="edit"><span class="row-ic">${icon('pencil')}</span><span class="row-main"><span class="row-t">Изменить программу</span></span>${icon('right', 'row-ch')}</button>` : `<button class="row has-ic" data-act="copy"><span class="row-ic">${icon('pencil')}</span><span class="row-main"><span class="row-t">Изменить под себя</span><span class="row-s">Появится копия, эта останется как есть</span></span>${icon('right', 'row-ch')}</button>`}</div></section>`;
+  const note = [p.about, p.grow].filter(Boolean);
+  const body = `<section class="sec tr-pt"><div class="group"><div class="row"><span class="row-main"><span class="row-t">${times(p.perWeek)}</span></span><span class="row-v">${mins5(p)} мин</span></div>
+        <div class="row"><span class="row-main"><span class="row-t">Пройдено</span></span><span class="row-v">${done} из ${total}</span></div>
+        ${note.length || p.weeks ? fold('О программе', '', `<p>${T(p.about || '')}</p>${p.grow ? `<dl><dt>Как прибавлять</dt><dd>${T(p.grow)}</dd></dl>` : ''}${pairs([p.weeks ? ['Срок', `${p.weeks} ${plural(p.weeks, 'неделя', 'недели', 'недель')}`] : 0, p.level ? ['Уровень', LEVELS[p.level]] : 0, ...p.days.map(d => (d.focus ? [d.name, d.focus] : 0))].filter(Boolean))}`) : ''}
+        ${own ? `<button class="row" data-act="edit"><span class="row-main"><span class="row-t">Изменить программу</span></span>${icon('right', 'row-ch')}</button>` : `<button class="row" data-act="copy"><span class="row-main"><span class="row-t">Изменить под себя</span></span>${icon('right', 'row-ch')}</button>`}</div></section>
+      ${p.days.map((d, i) => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(d.name)}</h2>${i === cur ? '' : `<button class="more" data-act="start" data-id="${p.id}.${i}">Начать</button>`}</div>
+        <div class="group">${d.items.map(([id, pl, nt]) => { const e = exercise(id); return e ? exRow(e, `${planText(pl)}${nt ? `, ${nt}` : ''}`) : ''; }).join('')}</div></section>`).join('')}`;
   const foot = `<button class="btn btn-y" data-act="start" data-id="${p.id}.${cur}">${icon('play-fill')}${live ? 'Продолжить' : 'Начать'}: ${esc(p.days[cur].name)}</button>`;
   const dyn = $('.tr-dyn', ctx.el);
   if (dyn) { dyn.innerHTML = body; $('.foot', ctx.el).innerHTML = foot; const h = $('.large h1', ctx.el); if (h) h.textContent = p.name; }

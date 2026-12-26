@@ -1,17 +1,17 @@
 // «Вызов месяца» и «Достижения»: личная цель на месяц и значки за привычки — только из своих посещений.
-// Призов и скидок здесь нет: это спор с самим собой. Рубежи по числу тренировок и часам живут на «Форме», тут их не повторяем.
-// Объявляет: screen('achieve'), route('achieve'); achieveEntry() — блок-вход для вкладки «Форма».
+// Призов и скидок здесь нет: это спор с самим собой. Рубежи по числу посещений и часам живут в «Прогрессе», тут их не повторяем.
+// Объявляет: screen('achieve'), route('achieve'); achieveRow() — строка для раздела «Прогресс».
 import { screen, nav } from '../core/nav.js';
 import { route } from './routes.js';
-import { $, $$, esc, typo, count, plural, iso, fmt, addDays } from '../core/dom.js';
+import { $, esc, typo, count, plural, iso, fmt, addDays } from '../core/dom.js';
 import { page, icon, countUp } from '../core/ui.js';
 import { haptic, share } from '../core/platform.js';
-import { openSheet, toast } from '../core/sheet.js';
+import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { store, visits, rhythm, now, wdOf, mondayOf } from '../data/model.js';
 
 const KEY = 'atletica3.achieve', GOALS = [8, 12, 16];
 const GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const NEXT = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+const MON = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const T = s => esc(typo(s));
@@ -35,10 +35,9 @@ function facts() {
 }
 
 function paceLine(F) {
-  if (F.done) return `Вызов взят ${fmt.day(F.doneDate)}. Всё, что дальше, — сверх плана.`;
-  if (F.need > F.left) return `До конца месяца ${count(F.left, 'день', 'дня', 'дней')}, а нужно ещё ${F.need}. Выберите цель поменьше или возьмите реванш в ${NEXT[(F.m + 1) % 12]}.`;
-  const perWeek = Math.min(7, Math.ceil(F.need / Math.max(1, F.left / 7)));
-  return F.left >= 7 ? `Осталось ${count(F.left, 'день', 'дня', 'дней')}, нужно ещё ${F.need} — это ${perWeek} в неделю.` : `Осталось ${count(F.left, 'день', 'дня', 'дней')}, нужно ещё ${F.need}.`;
+  if (F.done) return `Вызов взят ${fmt.day(F.doneDate)}`;
+  if (F.need > F.left) return `До конца месяца ${count(F.left, 'день', 'дня', 'дней')}. Можно выбрать цель поменьше`;
+  return `Ещё ${F.need} за ${count(F.left, 'день', 'дня', 'дней')}`;
 }
 
 /* ───────── значки ───────── */
@@ -86,7 +85,6 @@ function badgeEl(b, size = '') {
       <polygon class="ach-hex-f" points="${HEX}"/><polygon class="ach-hex-in" points="50,17 81.5,35 81.5,75 50,93 18.5,75 18.5,35"/>
       ${!b.done && pct > 0 ? `<polygon class="ach-hex-p" points="${HEX}" pathLength="100" stroke-dasharray="${pct} 100"/>` : ''}</svg>${icon(b.ic)}</span>`;
 }
-const progText = b => (b.done ? (b.date ? fmt.dayY(b.date) : 'получен') : `${b.have} из ${b.need}`);
 
 /* ───────── кольцо вызова ───────── */
 function ring(F, S = 208, sw = 13) {
@@ -104,28 +102,24 @@ function calendar(F) {
   return `<div class="ach-cal"><div class="ach-cal-h">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="ach-cal-g">${cells.join('')}</div></div>`;
 }
 function pastBars(F) {
-  const max = Math.max(F.goal, ...F.past.map(p => p.n), 1), H = 84;
-  return `<section class="sec ach-past"><div class="sec-h"><h2 class="t-head">Полгода</h2><span class="t-foot c-2">черта — ваша цель, ${F.goal}</span></div>
-    <div class="ach-bars" style="--goal:${(F.goal / max * H).toFixed(1)}px">${F.past.map((p, i) => `<div class="ach-bar ${p.cur ? 'is-cur' : ''} ${p.n >= F.goal ? 'is-hit' : ''}"><b>${p.n || ''}</b><i style="height:${Math.max(3, p.n / max * H).toFixed(1)}px;--i:${i}"></i><span>${p.name}</span></div>`).join('')}</div></section>`;
+  const max = Math.max(F.goal, ...F.past.map(p => p.n), 1), H = 110;
+  return `<div class="ach-bars" style="--goal:${(F.goal / max * H).toFixed(1)}px">${F.past.map((p, i) => `<div class="ach-bar ${p.cur ? 'is-cur' : ''} ${p.n >= F.goal ? 'is-hit' : ''}"><b>${p.n || ''}</b><i style="height:${Math.max(3, p.n / max * H).toFixed(1)}px;--i:${i}"></i><span>${p.name}</span></div>`).join('')}</div>`;
 }
+const sheet = (title, html) => openSheet({ detents: ['auto'], className: 'sheet-ach', render(c) { c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">${title}</h3></div><div class="sheet-body">${html}</div>`; } });
 
 function render(ctx, first) {
   const F = facts(), bs = badges(F), got = bs.filter(b => b.done).length, sc = $('.scroll', ctx.el), keep = sc ? sc.scrollTop : 0;
   ctx.el.innerHTML = page({
-    title: 'Вызов и достижения', cls: `ach ${first ? 'is-first' : ''}`,
+    title: `Вызов ${GEN[F.m]}`, cls: `ach ${first ? 'is-first' : ''}`,
     body: `
-      <section class="sec"><div class="ach-hero ${F.done ? 'is-done' : ''}">
-        <canvas class="ach-confetti" aria-hidden="true"></canvas>
-        <div class="ach-hero-h"><h2 class="t-head">Вызов ${GEN[F.m]}</h2>
-          <div class="ach-goal" role="group" aria-label="Цель на месяц">${GOALS.map(g => `<button class="${g === F.goal ? 'is-on' : ''}" data-act="goalset" data-g="${g}" aria-pressed="${g === F.goal}">${g}</button>`).join('')}</div></div>
-        ${ring(F)}
-        <p class="ach-pace">${T(F.vs.length || F.cnt ? paceLine(F) : `Цель — ${F.goal} ${tren(F.goal)} за месяц. Первая отметится здесь сама, когда вы войдёте в клуб по пропуску.`)}</p>
-        ${calendar(F)}
-      </div></section>
-      ${pastBars(F)}
-      <section class="sec ach-list"><div class="sec-h"><h2 class="t-head">Достижения</h2><span class="t-foot c-2">${got} из ${bs.length}</span></div>
-        <div class="ach-grid">${bs.map((b, i) => `<button class="ach-cell tap ${b.done ? 'is-on' : ''}" data-act="badge" data-id="${b.id}" style="--i:${i}">${badgeEl(b)}<b>${T(b.title)}</b><span>${T(progText(b))}</span></button>`).join('')}</div>
-        <p class="t-foot c-2 ach-note">${T('Значки считаются только из ваших посещений. Рубежи по числу тренировок и часам — на вкладке «Форма».')}</p>
+      <section class="sec ach-hero"><canvas class="ach-confetti" aria-hidden="true"></canvas>
+        ${ring(F)}<p class="ach-pace">${T(paceLine(F))}</p></section>
+      <section class="sec"><div class="group">
+        <button class="row" data-act="goal"><span class="row-main"><span class="row-t">Цель месяца</span></span><span class="row-v">${count(F.goal, 'раз', 'раза', 'раз')}</span>${icon('right', 'row-ch')}</button>
+        <button class="row" data-act="days"><span class="row-main"><span class="row-t">Дни в зале</span></span>${icon('right', 'row-ch')}</button>
+        <button class="row" data-act="past"><span class="row-main"><span class="row-t">Полгода</span></span>${icon('right', 'row-ch')}</button></div></section>
+      <section class="sec ach-list"><div class="sec-h"><h2 class="t-head">Достижения</h2><span class="t-foot c-2 tnum">${got} из ${bs.length}</span></div>
+        <div class="ach-grid">${bs.map((b, i) => `<button class="ach-cell tap ${b.done ? 'is-on' : ''}" data-act="badge" data-id="${b.id}" style="--i:${i}">${badgeEl(b)}<b>${T(b.title)}</b></button>`).join('')}</div>
       </section>`,
   });
   $('.scroll', ctx.el).scrollTop = keep;
@@ -188,21 +182,16 @@ screen('achieve', ctx => {
   setTimeout(() => $('.ach', ctx.el)?.classList.remove('is-first'), 1800);
   const off = store.sub(() => { if (shown) cur = render(ctx, false); else dirty = true; });
   ctx.acts({
-    goalset: b => { const g = +b.dataset.g; if (g === cfg.goal) return; haptic('select'); cfg.goal = g; save(); cur = render(ctx, false); const fg = $('.ach-ring-fg', ctx.el); if (fg && !reduced()) { fg.style.transition = ''; } },
+    goal: async () => { const g = +await actionSheet({ title: 'Сколько раз за месяц', items: GOALS.map(x => ({ id: String(x), title: count(x, 'раз', 'раза', 'раз'), icon: x === cur.F.goal ? 'check' : 'target' })) }); if (!g || g === cfg.goal) return; cfg.goal = g; save(); cur = render(ctx, false); },
+    days: () => sheet(`Дни в зале, ${MON[cur.F.m]}`, calendar(cur.F)), past: () => sheet('Полгода', pastBars(cur.F)),
     badge: b => { const x = cur.bs.find(q => q.id === b.dataset.id); if (x) { haptic('light'); openBadge(x); } },
   });
   return { show() { shown = true; if (dirty) { dirty = false; cur = render(ctx, false); } }, hide() { shown = false; }, destroy() { off(); } };
 });
 route('achieve', (arg, opts) => nav.push('achieve', {}, opts));
 
-/** Блок-вход для вкладки «Форма»: кольцо вызова и три последних значка */
-export function achieveEntry() {
-  const F = facts(), bs = badges(F), last = bs.filter(b => b.done).sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 3);
-  const S = 54, sw = 5, r = (S - sw) / 2, C = S / 2, len = 2 * Math.PI * r, pct = Math.min(1, F.cnt / F.goal);
-  const sub = F.done ? `${F.cnt} из ${F.goal}, вызов взят` : F.need > F.left ? `${F.cnt} из ${F.goal}, цель можно сменить` : `${F.cnt} из ${F.goal}, ещё ${F.need} за ${count(F.left, 'день', 'дня', 'дней')}`;
-  return `<section class="sec"><button class="ach-entry tap ${F.done ? 'is-done' : ''}" data-act="achieve">
-      <span class="ach-e-ring"><svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" aria-hidden="true"><circle class="ach-ring-bg" cx="${C}" cy="${C}" r="${r}" stroke-width="${sw}"/><circle class="ach-e-fg" cx="${C}" cy="${C}" r="${r}" stroke-width="${sw}" stroke-dasharray="${len.toFixed(1)}" stroke-dashoffset="${(len * (1 - pct)).toFixed(1)}" transform="rotate(-90 ${C} ${C})"/></svg><b>${F.cnt}</b></span>
-      <span class="ach-e-t"><b>${T(`Вызов ${GEN[F.m]}`)}</b><span>${T(sub)}</span></span>
-      <span class="ach-e-b">${last.map(b => badgeEl(b, 'is-mini')).join('')}</span>${icon('right', 'row-ch')}
-    </button></section>`;
+/** Строка «Вызов месяца» в «Прогрессе» */
+export function achieveRow() {
+  const F = facts();
+  return `<button class="row" data-act="achieve"><span class="row-main"><span class="row-t">Вызов ${GEN[F.m]}</span></span><span class="row-v">${F.cnt} из ${F.goal}</span>${icon('right', 'row-ch')}</button>`;
 }

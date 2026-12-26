@@ -4,7 +4,7 @@
 // Переходы: go('review'), go('review:t36'), go('review:t36.3') — опрос после третьей тренировки.
 import { screen, nav } from '../core/nav.js';
 import { $, $$, esc, typo } from '../core/dom.js';
-import { page, photo } from '../core/ui.js';
+import { page, photo, icon } from '../core/ui.js';
 import { haptic } from '../core/platform.js';
 import { store, me, side, myClub, membership, now, trainer, trainersFor, visits } from '../data/model.js';
 import { pub } from '../data/relay.js';
@@ -36,15 +36,12 @@ function pickTrainer() {
   return (pts[0] && trainer(pts[0].trainerId)) || trainersFor(myClub().id)[0] || trainersFor()[0] || null;
 }
 
-// карточка на главной: вопрос и пять звёзд, касание звезды открывает отзыв с этой оценкой
-export function reviewCard() {
+// строка на главной: один вопрос; звёзды — на экране отзыва
+export function reviewLine() {
   if (!me() || visits().length < 3 || membership()?.state === 'frozen') return '';
   if (items.some(x => Date.now() - new Date(x.t).getTime() < 7 * 864e5)) return '';
   const tr = pickTrainer(); if (!tr) return '';
-  return `<div class="sec rv-home"><div class="rv-hc">
-    <button class="rv-hc-t" data-act="review" data-id="${esc(tr.id)}"><span class="rv-hc-ph">${tr.photo ? photo(tr.photo, tr.name, '', false) : esc(tr.name[0])}</span><span><b>Как прошла тренировка?</b><small>${esc(typo(`Тренер: ${tr.name}. Одно касание`))}</small></span></button>
-    <div class="rv-hc-s" role="group" aria-label="Оценка">${[1, 2, 3, 4, 5].map(n => `<button class="rv-st" data-act="review" data-id="${esc(tr.id)}" data-s="${n}" aria-label="${n} из 5">${STAR}</button>`).join('')}</div>
-  </div></div>`;
+  return `<button class="nudge-b" data-act="review" data-id="${esc(tr.id)}">${tr.photo ? `<i>${photo(tr.photo, '', '', false)}</i>` : icon('star')}<span>Как прошла тренировка?</span></button>`;
 }
 export function openReview(id = '', stars = 0) { preset = +stars || 0; go(id ? `review:${id}` : 'review'); }
 
@@ -58,27 +55,26 @@ screen('review', ctx => {
   const more = () => `
     <section class="sec rv-sec"><h2 class="rv-h">${st.stars >= 4 ? 'Что понравилось' : 'Что было не так'}</h2>
       <div class="rv-chips">${(st.stars >= 4 ? (fem ? GOOD_F : GOOD) : (fem ? BAD_F : BAD)).map(t => `<button class="chip ${st.tags.has(t) ? 'is-on' : ''}" data-act="tag" aria-pressed="${st.tags.has(t)}">${esc(t)}</button>`).join('')}</div></section>
-    ${third ? `<section class="sec rv-sec"><h2 class="rv-h">Продолжите заниматься с этим тренером?</h2>
+    ${third ? `<section class="sec rv-sec"><h2 class="rv-h">Продолжите с этим тренером?</h2>
       <div class="rv-again" role="radiogroup">${AGAIN.map(([id, t]) => `<button class="chip ${st.again === id ? 'is-on' : ''}" role="radio" aria-checked="${st.again === id}" data-act="again" data-id="${id}">${t}</button>`).join('')}</div></section>
-    <section class="sec rv-sec"><h2 class="rv-h">Что тренеру стоит изменить <span>можно не писать</span></h2>
+    <section class="sec rv-sec"><h2 class="rv-h">Что тренеру изменить</h2>
       <label class="field fbk-ta"><textarea data-c rows="2" maxlength="500" placeholder="Например: больше объяснять, зачем упражнение">${esc(st.change)}</textarea></label></section>` : ''}
-    <section class="sec rv-sec"><h2 class="rv-h">Замечания и пожелания <span>можно не писать</span></h2>
+    <section class="sec rv-sec"><h2 class="rv-h">Своими словами</h2>
       <label class="field fbk-ta"><textarea data-t rows="3" maxlength="800" placeholder="${st.stars >= 4 ? 'Что запомнилось или что добавить в следующий раз' : 'Что произошло. Управляющий прочитает сам'}">${esc(st.text)}</textarea></label></section>
     ${u.name ? `<section class="sec rv-sec"><div class="group"><div class="row"><span class="row-main"><span class="row-t">Не показывать моё имя тренеру</span><span class="row-s" data-who></span></span><button class="sw" role="switch" aria-checked="${st.anon}" aria-label="Не показывать моё имя тренеру" data-act="anon"></button></div></div></section>` : ''}
     <div class="rv-end"></div>`;
 
-  const who = () => { const w = $('[data-who]', ctx.el); if (w) w.textContent = st.anon ? 'Тренер увидит оценку без имени. Имя видит только управляющий' : `Тренер увидит: ${u.name}`; };
+  const who = () => { const w = $('[data-who]', ctx.el); if (w) w.textContent = st.anon ? 'Имя увидит только управляющий' : `Тренер увидит: ${u.name}`; };
   const stars = fresh => {
     $$('.rv-stars .rv-st', ctx.el).forEach((b, i) => { const on = i < st.stars; b.classList.toggle('is-on', on); b.style.setProperty('--i', i); if (fresh && on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
-    const w = $('[data-word]', ctx.el); if (w) { w.textContent = WORD[st.stars] || 'Коснитесь звезды'; w.classList.toggle('is-set', !!st.stars); }
+    const w = $('[data-word]', ctx.el); if (w) { w.textContent = WORD[st.stars] || ''; w.classList.toggle('is-set', !!st.stars); }
     const b = $('[data-act="send"]', ctx.el); if (b) b.disabled = !st.stars;
   };
   const form = () => {
     ctx.el.innerHTML = page({
-      title: third ? 'Как вам тренер?' : 'Как прошла тренировка?', cls: 'rv fbk',
-      sub: typo(third ? 'Позади три тренировки. Пара минут — и клуб будет знать, всё ли вам подходит.' : 'Одна оценка помогает клубу держать уровень тренеров.'),
+      title: '', large: false, cls: 'rv fbk',
       body: `
-        <section class="sec rv-who"><span class="rv-ph">${tr.photo ? photo(tr.photo, tr.name, '', false) : esc(tr.name[0])}</span><span class="rv-who-t"><small>${third ? 'Три тренировки с тренером' : 'Тренировка с тренером'}</small><b>${esc(tr.name)}</b>${tr.role ? `<span>${esc(typo(tr.role.split(/[;—(]/)[0].trim()))}</span>` : ''}</span></section>
+        <section class="sec rv-who"><span class="rv-ph">${tr.photo ? photo(tr.photo, tr.name, '', false) : esc(tr.name[0])}</span><h1 class="t-title">${third ? 'Как вам тренер?' : 'Как прошла тренировка?'}</h1><p class="t-call c-2">${esc(tr.name)}</p></section>
         <section class="sec rv-rate"><div class="rv-stars" role="radiogroup" aria-label="Оценка тренировки">${[1, 2, 3, 4, 5].map(n => `<button class="rv-st" role="radio" data-act="star" data-s="${n}" aria-label="${n} из 5">${STAR}</button>`).join('')}</div><p class="rv-word" data-word aria-live="polite"></p></section>
         <div data-more>${st.stars ? more() : ''}</div>`,
       foot: `<button class="btn btn-y" data-act="send" data-keep-kb disabled>Отправить</button>`,
@@ -92,9 +88,8 @@ screen('review', ctx => {
       body: `<div class="fbk-done rv-done">
           <span class="fbk-done-ic">${CHECK}</span>
           <h1 class="t-title">${esc(typo(low ? 'Спасибо, что сказали честно' : 'Спасибо за отзыв'))}</h1>
-          <p class="t-call c-2">${esc(typo(low ? 'Управляющий клуба увидит отзыв и разберётся.' : it.stars === 5 ? `${tr.name} увидит вашу оценку.` : 'Отзыв у управляющего клуба. Тренер узнает, что стоит улучшить.'))}</p>
-          <div class="rv-sum"><div class="rv-sum-s">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= it.stars ? 'is-on' : ''}" style="--i:${n}">${STAR}</i>`).join('')}</div>${it.tags.length ? `<p>${esc(it.tags.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t).join(', '))}</p>` : ''}</div>
-          <p class="t-foot c-3">${esc(typo(it.anon ? 'Тренер увидит оценку без вашего имени.' : 'Тренер увидит оценку и ваше имя.'))}</p></div>`,
+          <p class="t-call c-2">${esc(typo(low ? 'Управляющий клуба увидит отзыв и разберётся.' : it.stars === 5 ? `${tr.name} увидит вашу оценку.` : 'Отзыв у управляющего клуба.'))}</p>
+          <div class="rv-sum"><div class="rv-sum-s">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= it.stars ? 'is-on' : ''}" style="--i:${n}">${STAR}</i>`).join('')}</div>${it.tags.length ? `<p>${esc(it.tags.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t).join(', '))}</p>` : ''}</div></div>`,
       foot: `<button class="btn btn-y" data-act="close">Готово</button>`,
     });
   };
@@ -121,7 +116,7 @@ screen('review', ctx => {
         from: u.name ? { name: u.name, phone: u.phone || '' } : null, side: side(), dev: devId(), sent: false,
       };
       items.unshift(it); save(); send(it);
-      document.querySelectorAll('.rv-home').forEach(x => x.remove());
+      document.querySelectorAll('.nudge[data-k="review"]').forEach(x => x.remove());
       done(it);
     },
     close: () => nav.back(),

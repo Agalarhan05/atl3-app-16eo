@@ -8,8 +8,8 @@ import { env, haptic, keepAwake, share } from '../core/platform.js';
 import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { openFor } from '../data/features.js';
 import { route, go } from './routes.js';
-import { EXERCISES, GROUPS, exercise, program, trainState, trainSave, totalOf, plan, historyOf, bestOf, stepOf, kgText, nextTarget, packProgram, unpackProgram, minsOf, oneSide, pairOf, volume, liveOn } from '../data/exercises.js';
-import { T, mmss, thumb, exRow, player, wirePlayers, setsText, setText, secText, planText, dayText, exWord, RM } from './train-ui.js';
+import { GROUPS, EXERCISES, exercise, program, trainState, trainSave, totalOf, plan, historyOf, bestOf, stepOf, kgText, nextTarget, packProgram, unpackProgram, minsOf, oneSide, pairOf, volume, liveOn } from '../data/exercises.js';
+import { T, mmss, thumb, exRow, player, wirePlayers, setsText, setText, secText, planText, dayText, RM } from './train-ui.js';
 import { search, nextDay } from './train.js';
 
 const mut = fn => { const s = { ...trainState() }; const r = fn(s); trainSave(s); return r; };
@@ -106,36 +106,42 @@ screen('workout', ctx => {
   const n = () => L().items.length, at = i => { const x = L().items[i], e = exercise(x.id); return { ...x, i, e, q: plan(x.pl) }; }, full = i => { const x = at(i); return x.sets.length >= x.q.sets; };
   let draft = null, tick = 0, pl = null, shownId = null, over = false, gone = false;
 
-  ctx.el.innerHTML = page({ title: L().name, large: false, right: `<button class="bar-b tr-fine" data-act="finish">Закончить</button>`, cls: 'tr tr-wk', body: `<div class="wk-seg" data-seg></div><div data-top></div><div data-mid></div>`, foot: '<div data-foot></div>' });
+  ctx.el.innerHTML = page({ title: L().name, large: false, right: `<button class="ibtn" data-act="menu" aria-label="Ещё">${icon('dots')}</button>`, cls: 'tr tr-wk', body: `<div class="wk-seg" data-seg></div><div data-top></div><div data-mid></div>`, foot: '<div data-foot></div>' });
   const el = k => $(`[data-${k}]`, ctx.el), sc = () => $('.scroll', ctx.el);
   const restOf = e => trainState().rest?.[e.id] ?? e.rest ?? 60;
 
   const target = x => { const t = nextTarget(x.e, x.pl), last = x.sets[x.sets.length - 1] || L().items.filter(y => y.id === x.id).flatMap(y => y.sets).pop(); if (last && t.first) t.say = ''; const kg = last ? last[0] : t.kg; return { kg: x.e.kind === 'w' ? kg : 0, n: x.e.kind === 't' ? (t.first ? x.q.lo : t.n) : last ? Math.max(x.q.lo, Math.min(last[1], x.q.hi)) : t.n }; };
   const size = v => (String(v).length > 4 ? 'is-xs' : String(v).length > 3 ? 'is-s' : '');
-  const stepper = (k, v, label) => { const s = v == null ? '' : k === 'kg' ? kgText(v) : v; return `<div class="wk-st"><span>${label}</span><div><button data-act="less" data-k="${k}" aria-label="Меньше">${icon('minus')}</button><input class="${size(s)}" inputmode="${k === 'kg' ? 'decimal' : 'numeric'}" data-in="${k}" value="${s}" placeholder="${k === 'kg' ? '–' : ''}" aria-label="${label}"><button data-act="more" data-k="${k}" aria-label="Больше">${icon('plus')}</button></div></div>`; };
+  const stepper = (k, v, label) => { const s = v == null ? '' : k === 'kg' ? kgText(v) : v; return `<div class="wk-st"><button data-act="less" data-k="${k}" aria-label="Меньше">${icon('minus')}</button><label><input class="${size(s)}" inputmode="${k === 'kg' ? 'decimal' : 'numeric'}" data-in="${k}" value="${s}" placeholder="${k === 'kg' ? '–' : ''}" aria-label="${label}"><span>${label}</span></label><button data-act="more" data-k="${k}" aria-label="Больше">${icon('plus')}</button></div>`; };
   function top() {
     if (!n()) { el('top').innerHTML = ''; shownId = null; return; }
     const x = at(L().i); if (shownId === x.e.id) return; shownId = x.e.id;
     $$('video', el('top')).forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
-    el('top').innerHTML = x.e.own ? '' : `<section class="sec wk-v">${player(x.e)}</section>`; if (pl) pl.bind();
+    el('top').innerHTML = x.e.own ? '' : player(x.e); if (pl) pl.bind();
   }
   function seg() { const cur = L().i; el('seg').innerHTML = L().items.map((_, i) => { const x = at(i), k = Math.min(1, x.sets.length / x.q.sets); return `<button class="${i === cur ? 'is-cur' : ''}" data-act="to" data-i="${i}" aria-label="${esc(x.e.name)}: ${x.sets.length} из ${x.q.sets}"><i style="transform:scaleX(${k})"></i></button>`; }).join(''); }
-  const tools = x => `<section class="sec wk-t"><div class="wk-tools">${x ? `<button data-act="busy">${icon('swap')}Занято</button>${x.e.own ? '' : `<button data-act="tech">${icon('info')}Техника</button>`}` : ''}<button data-act="plan">${icon('list')}План</button></div></section>`;
   function mid() {
-    if (!n()) { el('mid').innerHTML = `<section class="sec wk-h"><h1>${T('С чего начнёте?')}</h1><p>${T('Добавляйте упражнения по ходу. Веса и подходы запишутся в историю.')}</p></section>`; return; }
-    const l = L(), x = at(l.i), { e, q, sets } = x, h = historyOf(e.id)[0], t = nextTarget(e, x.pl), done = sets.length >= q.sets, k = sets.length, note = trainState().notes?.[e.id], was = h?.sets[k];
+    if (!n()) { el('mid').innerHTML = `<section class="sec wk-h"><h1>${T('С чего начнёте?')}</h1></section>`; return; }
+    const l = L(), x = at(l.i), { e, q, sets } = x, h = historyOf(e.id)[0], done = sets.length >= q.sets, k = sets.length, note = trainState().notes?.[e.id], was = h && (h.sets[k] || h.sets[h.sets.length - 1]);
     if (!draft || draft.i !== l.i || draft.id !== e.id) draft = { i: l.i, id: e.id, ...target(x) };
     const work = l.work?.i === l.i ? l.work : null;
-    el('mid').innerHTML = `<section class="sec wk-h"><span class="wk-n">Упражнение ${l.i + 1} из ${n()}</span><h1>${T(e.name)}</h1><p>${esc(planText(x.pl))}${oneSide(e) && e.kind === 't' ? ' на каждую сторону' : ''}${x.note ? `, ${esc(x.note)}` : ''}</p>
-        <button class="wk-note ${note ? 'is-on' : ''}" data-act="note">${icon('pencil')}${note ? esc(note) : 'Заметка'}</button></section>
-      <section class="sec wk-b">${h || t.say ? `<div class="wk-last">${h ? `<span>В прошлый раз, ${esc(dayText(h.t))}</span><b>${esc(setsText(e, h.sets))}</b>` : ''}${t.say ? `<p>${T(t.say)}</p>` : ''}</div>` : ''}
-        ${k ? `<ol class="wk-sets">${sets.map((s, j) => `<li><button data-act="fix" data-j="${j}"><i>${icon('check')}</i><span>Подход ${j + 1}</span><b>${esc(setText(e, s))}</b>${icon('pencil')}</button></li>`).join('')}</ol>` : ''}
-        ${done ? `<button class="btn btn-quiet wk-extra" data-act="extra">Ещё подход</button>` : ''}
-        ${done && !draft.extra ? '' : `<div class="wk-now">${q.sets > 1 || k ? `<span class="wk-now-k">Подход ${k + 1}${done ? '' : ` из ${q.sets}`}${was && k ? `<em>был ${esc(setText(e, was))}</em>` : ''}</span>` : ''}${e.kind === 't'
-      ? `<div class="wk-tm"><b data-work>${work ? mmss(Math.max(0, Math.ceil((work.end - Date.now()) / 1000))) : mmss(draft.n)}</b>${work ? '' : `<div><button data-act="less" data-k="n" aria-label="Меньше">${icon('minus')}</button><button data-act="more" data-k="n" aria-label="Больше">${icon('plus')}</button></div>`}</div>`
-      : `<div class="wk-sts">${e.kind === 'w' ? stepper('kg', draft.kg, pairOf(e) || 'Вес, кг') : ''}${stepper('n', draft.n, oneSide(e) ? 'На каждую сторону' : 'Повторы')}</div>`}</div>`}</section>
-      ${tools(x)}
-      ${l.i < n() - 1 ? `<section class="sec"><button class="wk-next" data-act="to" data-i="${l.i + 1}">${thumb(at(l.i + 1).e, 'is-m')}<span><i>Дальше</i><b>${T(at(l.i + 1).e.name)}</b></span>${icon('right', 'row-ch')}</button></section>` : ''}`;
+    const say = done && !draft.extra ? 'Все подходы сделаны' : q.sets > 1 || k ? `Подход ${k + 1}${done ? '' : ` из ${q.sets}`}` : planText(x.pl);
+    el('mid').innerHTML = `<section class="sec wk-h"><h1>${T(e.name)}</h1><p class="tnum">${esc(say)}</p>
+        ${h || note ? `<button class="wk-was" data-act="last">${esc(note || `Прошлый раз ${setText(e, was)}`)}</button>` : ''}</section>
+      ${k ? `<div class="wk-sets" data-scroll>${sets.map((s, j) => `<button data-act="fix" data-j="${j}" aria-label="Подход ${j + 1}, исправить"><b class="tnum">${esc(setText(e, s).replace(/ кг/, ''))}</b></button>`).join('')}</div>` : ''}
+      <section class="sec wk-b">${done && !draft.extra ? `<button class="btn btn-ink wk-extra" data-act="extra">Ещё подход</button>` : `<div class="wk-now">${e.kind === 't'
+      ? `<div class="wk-st is-t">${work ? '' : `<button data-act="less" data-k="n" aria-label="Меньше">${icon('minus')}</button>`}<b data-work>${work ? mmss(Math.max(0, Math.ceil((work.end - Date.now()) / 1000))) : mmss(draft.n)}</b>${work ? '' : `<button data-act="more" data-k="n" aria-label="Больше">${icon('plus')}</button>`}</div>`
+      : `${e.kind === 'w' ? stepper('kg', draft.kg, pairOf(e) || 'кг') : ''}${stepper('n', draft.n, oneSide(e) ? 'раз на сторону' : 'повторов')}`}</div>`}</section>`;
+  }
+  /** Что было раньше: план, подсказка, прошлые тренировки, заметка */
+  function openLast() {
+    const x = at(L().i), t = nextTarget(x.e, x.pl), h = historyOf(x.e.id).slice(0, 5), note = trainState().notes?.[x.e.id];
+    openSheet({ detents: ['auto'], render(c) {
+      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">${T(x.e.name)}</h3></div><div class="sheet-body"><div class="group"><div class="row"><span class="row-main"><span class="row-t">План</span></span><span class="row-v">${esc(planText(x.pl))}${oneSide(x.e) && x.e.kind === 't' ? ' на сторону' : ''}${x.note ? `, ${esc(x.note)}` : ''}</span></div>
+        ${h.map(y => `<div class="row"><span class="row-main"><span class="row-t">${esc(dayText(y.t))}</span></span><span class="row-v">${esc(setsText(x.e, y.sets))}</span></div>`).join('')}
+        <button class="row" data-note><span class="row-main"><span class="row-t">Заметка</span></span><span class="row-v wk-el">${esc(note || '')}</span>${icon('right', 'row-ch')}</button></div>${t.say ? `<p class="t-call c-2 wk-say">${T(t.say)}</p>` : ''}</div>`;
+      c.el.addEventListener('click', ev => { if (ev.target.closest('[data-note]')) { c.close(); noteSheet(x.e, () => mid()); } });
+    } });
   }
   const nextOpen = () => { const i = L().i; for (let j = 1; j < n(); j++) if (!full((i + j) % n())) return (i + j) % n(); return -1; };
   function foot() {
@@ -144,7 +150,7 @@ screen('workout', ctx => {
     const main = work ? `<button class="btn btn-ink" data-act="stopwork">Закончить раньше</button>`
       : done ? (no >= 0 ? `<button class="btn btn-y" data-act="to" data-i="${no}"><span class="wk-el">Дальше: ${esc(at(no).e.name)}</span></button>` : `${pid === 'free' ? `<button class="btn btn-ink" data-act="more1">${icon('plus')}Добавить упражнение</button>` : ''}<button class="btn btn-y" data-act="finish">${icon('check')}Закончить тренировку</button>`)
         : x.e.kind === 't' ? `<button class="btn btn-y" data-act="work">${icon('play-fill')}Начать ${secText(draft.n)}</button>` : `<button class="btn btn-y" data-act="log">${icon('check')}Записать подход</button>`;
-    el('foot').innerHTML = `${away ? `<div class="wk-rest"><span class="wk-el">${esc(at(away.i).e.name)}</span><b data-away>${mmss(Math.ceil((away.end - Date.now()) / 1000))}</b><button data-act="stopwork">Готово</button></div>` : ''}${r && !work ? `<div class="wk-rest"><button class="wk-rt" data-act="restset" aria-label="Отдых, настроить"><span>Отдых</span><b data-rest>${mmss(Math.ceil((r.end - Date.now()) / 1000))}</b></button><i></i><button data-act="rest15">+15</button><button data-act="skip">Пропустить</button><i class="tr-bar"><i data-restbar style="transform:scaleX(${((r.end - Date.now()) / r.total).toFixed(3)})"></i></i></div>` : ''}${main}`;
+    el('foot').innerHTML = `${away ? `<div class="wk-rest"><span class="wk-el">${esc(at(away.i).e.name)}</span><b data-away>${mmss(Math.ceil((away.end - Date.now()) / 1000))}</b><button data-act="stopwork">Готово</button></div>` : ''}${r && !work ? `<div class="wk-rest"><button class="wk-rt" data-act="restset" aria-label="Отдых, настроить"><b data-rest>${mmss(Math.ceil((r.end - Date.now()) / 1000))}</b><span>отдых</span></button><button data-act="rest15" aria-label="Добавить 15 секунд">+15</button><button data-act="skip">Хватит</button><i class="tr-bar"><i data-restbar style="transform:scaleX(${((r.end - Date.now()) / r.total).toFixed(3)})"></i></i></div>` : ''}${main}`;
   }
   const draw = () => { if (over || !L()) return; top(); seg(); mid(); foot(); };
   const reveal = () => { const nw = $('.wk-now', ctx.el) || $('.wk-extra', ctx.el); const box = sc(); if (!nw || !box) return; const r = nw.getBoundingClientRect(), b = box.getBoundingClientRect(), low = (el('foot')?.getBoundingClientRect().top || b.bottom) - 12, d = r.bottom - low; if (d > 0) box.scrollBy({ top: d, behavior: RM() ? 'auto' : 'smooth' }); };
@@ -167,7 +173,7 @@ screen('workout', ctx => {
     over = true; clearInterval(tick); keepAwake(false); pl?.stop(); plan1(0);
     const s = trainState(), prog = pid !== 'free' && program(pid), done = s.progs[pid]?.done || 0, tot = prog ? totalOf(prog) : 0, nx = prog && prog.days[nextDay(prog)];
     haptic('success');
-    ctx.el.innerHTML = page({ title: '', large: false, back: false, cls: 'tr', body: `<div class="wk-fin"><span class="wk-ok">${icon('check')}</span><h1>Готово</h1><p>${esc(entry.name)}${prog && counts && done % tot === 0 ? '. Программа пройдена целиком!' : ''}</p>${prog && !counts ? `<p>${T('Сделано меньше половины плана, поэтому программа вперёд не сдвинулась. Веса сохранены.')}</p>` : ''}
+    ctx.el.innerHTML = page({ title: '', large: false, back: false, cls: 'tr', body: `<div class="wk-fin"><span class="wk-ok">${icon('check')}</span><h1>Готово</h1><p>${esc(entry.name)}${prog && counts && done % tot === 0 ? '. Программа пройдена целиком!' : ''}</p>${prog && !counts ? `<p>${T('Меньше половины плана, программа осталась на этом дне')}</p>` : ''}
         <div class="wk-facts"><div><b>${entry.mins}</b><span>${plural(entry.mins, 'минута', 'минуты', 'минут')}</span></div><div><b>${entry.sets}</b><span>${plural(entry.sets, 'подход', 'подхода', 'подходов')}</span></div>${entry.vol ? `<div><b>${num(Math.round(entry.vol))}</b><span>кг поднято</span></div>` : ''}</div>
         ${rec.length ? `<div class="wk-rec"><h2>${rec.length === 1 ? 'Новый рекорд' : 'Новые рекорды'}</h2>${rec.slice(0, 6).map(r => `<div><span>${esc(r.e.name)}</span><b>${esc(setText(r.e, [r.now.kg, r.now.n]))}</b><em>было ${esc(setText(r.e, [r.was.kg, r.was.n]))}</em></div>`).join('')}</div>` : ''}
         ${nx && !(counts && done % tot === 0) ? `<p class="wk-nx">Следующая тренировка: <b>${esc(nx.name)}</b></p>` : ''}</div>`, foot: `${pid === 'free' ? `<button class="btn btn-ink" data-act="keepprog">Сохранить как программу</button>` : ''}<button class="btn btn-y" data-act="close">Готово</button>` });
@@ -188,17 +194,22 @@ screen('workout', ctx => {
     skip: () => { haptic('light'); upd(l => { l.rest = null; }); plan1(0); foot(); },
     restset: () => { const e = exercise(L().rest?.id) || at(L().i).e; restSheet(e, restOf(e), v => { const r = L()?.rest; if (!r || (r.id && r.id !== e.id)) return; const e2 = r.end - r.total + v * 1000, on = e2 > Date.now(); upd(l => { l.rest = on ? { ...r, end: e2, total: v * 1000 } : null; }); plan1(on ? e2 : 0, 'Следующий подход'); foot(); }); },
     extra: () => { draft = { ...draft, extra: true }; mid(); foot(); reveal(); },
-    tech: () => nav.push('exercise', { id: at(L().i).id }), note: () => noteSheet(at(L().i).e, () => mid()),
-    busy: () => openSwap(), plan: () => openPlan(), close: () => nav.back(),
+    last: () => openLast(),
+    menu: async () => {
+      const x = n() ? at(L().i) : null, id = await actionSheet({ items: [...(x ? [{ id: 'busy', title: 'Тренажёр занят', icon: 'swap' }, ...(x.e.own ? [] : [{ id: 'tech', title: 'Техника', icon: 'info' }]), { id: 'note', title: 'Заметка', icon: 'pencil' }] : []), { id: 'plan', title: 'План тренировки', icon: 'list' }, { id: 'finish', title: 'Закончить тренировку', icon: 'check' }], cancel: 'Отмена' });
+      if (!id || over) return;
+      ({ busy: openSwap, tech: () => nav.push('exercise', { id: x.id }), note: () => noteSheet(x.e, () => mid()), plan: openPlan, finish })[id]();
+    },
+    finish: () => finish(), close: () => nav.back(),
     keepprog: () => { const id = uid('my-'); saveMine({ id, name: 'Моя программа', by: '', weeks: 4, perWeek: 3, days: [{ name: 'День 1', focus: '', items: ctx.last.ex.map(([x, st]) => { const e = exercise(x), a = st.map(v => v[1]); return [x, e.kind === 't' ? `${st.length}×${Math.max(...a)} сек` : `${st.length}×${Math.min(...a)}${Math.max(...a) > Math.min(...a) ? `–${Math.max(...a)}` : ''}`]; }) }] }); nav.replace('myprog', { id }); },
     fix: b => { const i = L().i, x = at(i); editSets(x.e, x.sets, v => { upd(l => { l.items[i].sets = [...v, ...l.items[i].sets.slice(x.sets.length)]; }); draft = null; draw(); }, +b.dataset.j); },
-    finish: () => {
-      const l = L(), left = l.items.reduce((a, _, i) => { const x = at(i); return a + Math.max(0, x.q.sets - x.sets.length); }, 0);
-      if (!setsOfLive(l) && !l.work) return actionSheet({ title: 'Ни одного подхода не записано', items: [{ id: 'del', title: 'Выйти без записи', icon: 'x' }], cancel: 'Продолжить тренировку' }).then(a => a && end(false));
-      if (!left) return end(true);
-      actionSheet({ title: 'Закончить тренировку?', note: `Осталось ${setWord(left)}. Сделанное сохранится.`, items: [{ id: 'ok', title: 'Закончить и сохранить', icon: 'check' }, { id: 'del', title: 'Удалить эту тренировку', icon: 'trash', danger: true }], cancel: 'Продолжить' }).then(a => { if (a) end(a === 'ok'); });
-    },
   });
+  function finish() {
+    const l = L(), left = l.items.reduce((a, _, i) => { const x = at(i); return a + Math.max(0, x.q.sets - x.sets.length); }, 0);
+    if (!setsOfLive(l) && !l.work) return actionSheet({ title: 'Ни одного подхода не записано', items: [{ id: 'del', title: 'Выйти без записи', icon: 'x' }], cancel: 'Продолжить тренировку' }).then(a => a && end(false));
+    if (!left) return end(true);
+    actionSheet({ title: 'Закончить тренировку?', note: `Осталось ${setWord(left)}. Сделанное сохранится.`, items: [{ id: 'ok', title: 'Закончить и сохранить', icon: 'check' }, { id: 'del', title: 'Удалить эту тренировку', icon: 'trash', danger: true }], cancel: 'Продолжить' }).then(a => { if (a) end(a === 'ok'); });
+  }
   function bump(k, dir) {
     readInputs(); const x = at(L().i); haptic('select');
     if (k === 'kg') { const st = stepOf(x.e); draft.kg = Math.max(0, draft.kg == null ? (dir > 0 ? st * 2 : 0) : draft.kg + dir * st); }
@@ -221,7 +232,7 @@ screen('workout', ctx => {
     };
     openSheet({
       detents: ['auto'], render(c) {
-        c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Чем заменить</h3><p class="t-foot c-2">${T('Работают те же мышцы. Записанные подходы останутся.')}</p></div><div class="sheet-body"><div class="group">${list.map(e => exRow(e, '', ' ')).join('')}</div>${i < n() - 1 ? `<button class="btn btn-ink" data-later>Сделать это позже</button>` : ''}<button class="btn btn-quiet" data-any>Выбрать другое</button></div>`;
+        c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Чем заменить</h3></div><div class="sheet-body"><div class="group">${list.map(e => exRow(e)).join('')}</div>${i < n() - 1 ? `<button class="btn btn-ink tr-gap" data-later>Сделать позже</button>` : ''}<button class="btn btn-quiet" data-any>Выбрать другое</button></div>`;
         c.el.addEventListener('click', ev => {
           const b = ev.target.closest('[data-act="exercise"]');
           if (b) { haptic('select'); c.close(); put(exercise(b.dataset.id)); return; }
@@ -235,7 +246,7 @@ screen('workout', ctx => {
   function openPlan() {
     openSheet({
       detents: ['auto'], render(c) {
-        const paint = () => { c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">${esc(L().name)}</h3></div><div class="sheet-body"><div class="group">${L().items.map((_, i) => { const x = at(i); return `<div class="row tx-row tr-edit">${thumb(x.e)}<button class="row-main" data-i="${i}"><span class="row-t">${T(x.e.name)}</span><span class="row-s">${esc(planText(x.pl))}, сделано ${x.sets.length}</span></button>${i ? `<button class="tr-ib" data-up="${i}" aria-label="Выше">${icon('up')}</button>` : ''}${x.sets.length ? `<span class="tr-ib">${full(i) ? icon('check') : ''}</span>` : `<button class="tr-ib" data-rm="${i}" aria-label="Убрать">${icon('x')}</button>`}</div>`; }).join('')}
+        const paint = () => { c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">${esc(L().name)}</h3></div><div class="sheet-body"><div class="group">${L().items.map((_, i) => { const x = at(i); return `<div class="row tx-row tr-edit">${thumb(x.e)}<button class="row-main" data-i="${i}"><span class="row-t">${T(x.e.name)}</span><span class="row-s">${esc(planText(x.pl))}${x.sets.length ? `, сделано ${x.sets.length}` : ''}</span></button>${i ? `<button class="tr-ib" data-up="${i}" aria-label="Выше">${icon('up')}</button>` : ''}${x.sets.length ? `<span class="tr-ib">${full(i) ? icon('check') : ''}</span>` : `<button class="tr-ib" data-rm="${i}" aria-label="Убрать">${icon('x')}</button>`}</div>`; }).join('')}
           <button class="row has-ic" data-add><span class="row-ic">${icon('plus')}</span><span class="row-main"><span class="row-t">Добавить упражнение</span></span></button></div>
           <button class="btn btn-quiet" data-mute>${trainState().mute ? 'Включить сигнал таймера' : 'Выключить сигнал таймера'}</button></div>`; };
         paint();
@@ -267,7 +278,7 @@ function restSheet(e, now, onSet) {
   let v = now;
   openSheet({
     detents: ['auto'], render(c) {
-      const draw = () => { c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Отдых между подходами</h3><p class="t-foot c-2">${esc(e.name)}. Запомним для этого упражнения</p></div><div class="sheet-body"><div class="tr-dz"><span>Отдых</span><button data-d="-15" aria-label="Меньше">${icon('minus')}</button><b>${v ? mmss(v) : 'нет'}</b><button data-d="15" aria-label="Больше">${icon('plus')}</button></div><button class="btn btn-y" data-ok>Готово</button></div>`; };
+      const draw = () => { c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Отдых между подходами</h3><p class="t-foot c-2">${esc(e.name)}</p></div><div class="sheet-body"><div class="tr-dz"><span>Отдых</span><button data-d="-15" aria-label="Меньше">${icon('minus')}</button><b>${v ? mmss(v) : 'нет'}</b><button data-d="15" aria-label="Больше">${icon('plus')}</button></div><button class="btn btn-y" data-ok>Готово</button></div>`; };
       draw(); c.el.addEventListener('click', ev => { const b = ev.target.closest('[data-d]'); if (b) { haptic('select'); v = Math.min(600, Math.max(0, v + +b.dataset.d)); mut(s => { s.rest = { ...s.rest, [e.id]: v }; }); onSet(v); draw(); } else if (ev.target.closest('[data-ok]')) c.close(); });
     },
   });
@@ -275,7 +286,7 @@ function restSheet(e, now, onSet) {
 function noteSheet(e, done) {
   openSheet({
     detents: ['auto'], render(c) {
-      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Заметка</h3><p class="t-foot c-2">${esc(e.name)}. Появится каждый раз, когда дойдёте до него</p></div><div class="sheet-body"><label class="tr-inp"><span>Например: сиденье на 4, узкий хват</span><input data-n maxlength="80" value="${esc(trainState().notes?.[e.id] || '')}"></label><button class="btn btn-y" data-ok>Сохранить</button></div>`;
+      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Заметка</h3><p class="t-foot c-2">${esc(e.name)}</p></div><div class="sheet-body"><label class="tr-inp"><input data-n maxlength="80" placeholder="Сиденье на 4, узкий хват" aria-label="Заметка" value="${esc(trainState().notes?.[e.id] || '')}"></label><button class="btn btn-y" data-ok>Сохранить</button></div>`;
       const ok = () => { const v = $('[data-n]', c.el).value.trim(); mut(s => { s.notes = { ...s.notes, [e.id]: v }; if (!v) delete s.notes[e.id]; }); c.close(); done(); };
       $('[data-ok]', c.el).addEventListener('click', ok); $('[data-n]', c.el).addEventListener('keydown', ev => { if (ev.key === 'Enter') ok(); });
     },
@@ -299,12 +310,10 @@ function tidy(d) {
 const ownEx = (id, name, kind) => ({ id, own: 1, g: 'own', name, also: '', gear: 'Своё упражнение', kind, place: 'zh', level: 1, rest: 90, primary: [], secondary: [], swap: [], dose: Array(3).fill(kind === 't' ? '3×30 сек' : '3×10') });
 screen('trainlog', ctx => {
   const draw = () => {
-    const log = trainState().log, W = 6048e5, mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
-    const weeks = Array.from({ length: 8 }, (_, i) => { const a = mon.getTime() - (7 - i) * W; return log.filter(l => { const t = new Date(l.t).getTime(); return t >= a && t < a + W; }); }), mx = Math.max(1, ...weeks.map(w => w.length));
+    const log = trainState().log;
     let m = '';
-    ctx.el.innerHTML = page({ title: 'История', sub: log.length ? `${log.length} ${plural(log.length, 'тренировка', 'тренировки', 'тренировок')}` : '', cls: 'tr', body: `${log.length ? `<section class="sec tr-first"><div class="wk-weeks" role="img" aria-label="Тренировок по неделям: ${weeks.map(w => w.length).join(', ')}">${weeks.map((w, i) => `<div><b>${w.length || ''}</b><i style="height:${Math.max(3, w.length / mx * 72)}px" class="${i === 7 ? 'is-now' : ''}"></i></div>`).join('')}</div><p class="t-foot c-3" style="margin-top:8px">Тренировки за восемь недель, справа текущая</p></section>
-      ${log.map((l, i) => { const k = new Date(l.t).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }), h = k !== m ? `${m ? '</div></section>' : ''}<section class="sec"><div class="sec-h"><h2 class="t-head wk-mon">${esc(k.replace(' г.', ''))}</h2></div><div class="group">` : ''; m = k; return `${h}<button class="row" data-act="one" data-i="${i}"><span class="row-main"><span class="row-t">${esc(l.name || 'Тренировка')}</span><span class="row-s">${l.pid === 'free' ? '' : `${esc(program(l.pid)?.name || 'Своя программа')}<br>`}${esc(dayText(l.t))}, ${l.mins} мин</span></span>${l.vol ? `<span class="row-v c-2">${num(Math.round(l.vol))} кг</span>` : ''}${icon('right', 'row-ch')}</button>`; }).join('')}</div></section>` : `<section class="sec tr-first"><p class="t-call c-2">${T('Здесь появятся ваши тренировки: веса, подходы и рекорды. Начните любую программу.')}</p></section>`}
-      <section class="sec"><div class="group">${log.length ? `<button class="row has-ic" data-act="backup"><span class="row-ic">${icon('download')}</span><span class="row-main"><span class="row-t">Сохранить копию</span><span class="row-s">Файл со всей историей и программами</span></span></button>` : ''}<label class="row has-ic"><span class="row-ic">${icon('refresh')}</span><span class="row-main"><span class="row-t">Вернуть из копии</span><span class="row-s">Например, на новом телефоне</span></span><input type="file" accept=".json,application/json" data-restore hidden></label></div></section>` });
+    ctx.el.innerHTML = page({ title: 'История', sub: log.length ? `${log.length} ${plural(log.length, 'тренировка', 'тренировки', 'тренировок')}` : '', cls: 'tr', body: `${log.length ? `      ${log.map((l, i) => { const k = new Date(l.t).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }), h = k !== m ? `${m ? '</div></section>' : ''}<section class="sec"><div class="sec-h"><h2 class="t-head wk-mon">${esc(k.replace(' г.', ''))}</h2></div><div class="group">` : ''; m = k; return `${h}<button class="row" data-act="one" data-i="${i}"><span class="row-main"><span class="row-t">${esc(l.name || 'Тренировка')}</span></span><span class="row-v">${esc(dayText(l.t))}</span>${icon('right', 'row-ch')}</button>`; }).join('')}</div></section>` : `<section class="sec tr-first"><p class="t-call c-2">${T('Здесь появятся ваши тренировки.')}</p></section>`}
+      <section class="sec"><div class="group">${log.length ? `<button class="row" data-act="backup"><span class="row-main"><span class="row-t">Сохранить копию</span></span></button>` : ''}<label class="row"><span class="row-main"><span class="row-t">Вернуть из копии</span></span><input type="file" accept=".json,application/json" data-restore hidden></label></div></section>` });
   };
   draw();
   ctx.el.addEventListener('change', async ev => {
@@ -327,7 +336,7 @@ screen('trainlog', ctx => {
       const l = trainState().log[+b.dataset.i];
       openSheet({
         detents: ['auto'], render(c) {
-          c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">${esc(l.name || 'Тренировка')}</h3><p class="t-foot c-2">${new Date(l.t).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}, ${l.mins} мин. Нажмите на упражнение, чтобы поправить</p></div><div class="sheet-body"><div class="group">${(l.ex || []).map(([id, s]) => { const e = exercise(id); return e ? exRow(e, setsText(e, s), icon('pencil', 'row-ch')) : ''; }).join('')}</div><button class="btn btn-quiet" data-del>Удалить тренировку</button></div>`;
+          c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">${esc(l.name || 'Тренировка')}</h3><p class="t-foot c-2">${new Date(l.t).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}, ${l.mins} мин${l.vol ? `, ${num(Math.round(l.vol))} кг` : ''}</p></div><div class="sheet-body"><div class="group">${(l.ex || []).map(([id, s]) => { const e = exercise(id); return e ? exRow(e, setsText(e, s), icon('pencil', 'row-ch')) : ''; }).join('')}</div><button class="btn btn-quiet" data-del>Удалить тренировку</button></div>`;
           c.el.addEventListener('click', ev => {
             const x = ev.target.closest('[data-act="exercise"]'); if (x) { const id = x.dataset.id, e = exercise(id); c.close(); editSets(e, l.ex.find(y => y[0] === id)[1], v => { mut(s => { s.log = s.log.map(y => { if (y !== l) return y; const ex = y.ex.map(z => (z[0] === id ? [id, v] : z)).filter(z => z[1].length); return { ...y, ex, ...sumOf(ex) }; }).filter(y => y.ex.length); }); draw(); toast('Исправлено'); }); return; }
             if (ev.target.closest('[data-del]')) { const was = trainState().log; mut(s => { s.log = s.log.filter(y => y !== l); }); c.close(); draw(); toast('Удалено', { action: { label: 'Вернуть', fn: () => { mut(s => { s.log = was; }); draw(); } } }); }
@@ -429,7 +438,7 @@ function sendSheet(p, setBy) {
     detents: ['auto'], render(c) {
       const link = () => `${LINK()}?go=tp:${packProgram({ ...clean, by: p.by })}`;
       const code = () => { try { return qr(link()); } catch { return ''; } };
-      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Передать программу</h3><p class="t-foot c-2">${T('Человек откроет ссылку, и программа появится у него в приложении. Дальше он ведёт её сам.')}${p.days.some(d => d.items.some(([id]) => exercise(id)?.own)) ? ' Свои упражнения в ссылку не войдут.' : ''}</p></div><div class="sheet-body"><label class="tr-inp"><span>Кто составил</span><input data-by maxlength="40" placeholder="Имя тренера" value="${esc(p.by || '')}"></label><div class="tr-qr" data-qr>${code()}</div><button class="btn btn-y" data-send>${icon('share')}Отправить ссылку</button></div>`;
+      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Передать программу</h3><p class="t-foot c-2">${T('Программа появится у того, кто откроет ссылку.')}${p.days.some(d => d.items.some(([id]) => exercise(id)?.own)) ? ' Свои упражнения в ссылку не войдут.' : ''}</p></div><div class="sheet-body"><label class="tr-inp"><span>Кто составил</span><input data-by maxlength="40" placeholder="Имя тренера" value="${esc(p.by || '')}"></label><div class="tr-qr" data-qr>${code()}</div><button class="btn btn-y" data-send>${icon('share')}Отправить ссылку</button></div>`;
       let t = 0;
       c.el.addEventListener('input', e => { if (!e.target.matches('[data-by]')) return; p.by = e.target.value.trim(); setBy(p.by); clearTimeout(t); t = setTimeout(() => { $('[data-qr]', c.el).innerHTML = code(); }, 400); });
       c.el.addEventListener('click', async e => { if (!e.target.closest('[data-send]')) return; const r = await share({ title: p.name, text: `Программа «${p.name}»${p.by ? `, составил ${p.by}` : ''}`, url: link() }); if (r === 'copied') toast('Ссылка скопирована'); });
@@ -442,7 +451,7 @@ const same = (a, b) => a.name === b.name && JSON.stringify(a.days) === JSON.stri
 screen('tp', ctx => {
   const p = unpackProgram(ctx.params.code);
   if (!p) { ctx.el.innerHTML = page({ title: 'Программа', cls: 'tr', body: `<section class="sec tr-first"><p class="t-call">${T('Ссылка повреждена или неполная. Попросите тренера отправить её ещё раз.')}</p></section>` }); return; }
-  ctx.el.innerHTML = page({ title: p.name, sub: p.by ? `Составил тренер: ${p.by}` : 'Программа по ссылке', cls: 'tr', body: `<section class="sec tr-first"><p class="tr-pm">${p.weeks} ${plural(p.weeks, 'неделя', 'недели', 'недель')} · ${p.perWeek} ${plural(p.perWeek, 'раз', 'раза', 'раз')} в неделю · около ${minsOf(p.days[0])} мин</p></section>${p.days.map(d => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(d.name)}</h2></div><div class="group">${d.items.map(([id, pl]) => exRow(exercise(id), planText(pl), ' ')).join('')}</div></section>`).join('')}`, foot: `<button class="btn btn-y" data-act="take">Добавить себе</button>` });
+  ctx.el.innerHTML = page({ title: p.name, sub: p.by ? `Составил тренер: ${p.by}` : 'Программа по ссылке', cls: 'tr', body: `<section class="sec tr-first"><p class="t-call c-2">${p.perWeek} ${plural(p.perWeek, 'раз', 'раза', 'раз')} в неделю, ${minsOf(p.days[0])} мин</p></section>${p.days.map(d => `<section class="sec"><div class="sec-h"><h2 class="t-head">${esc(d.name)}</h2></div><div class="group">${d.items.map(([id, pl]) => exRow(exercise(id), planText(pl))).join('')}</div></section>`).join('')}`, foot: `<button class="btn btn-y" data-act="take">Добавить себе</button>` });
   ctx.acts({
     exercise: b => nav.push('exercise', { id: b.dataset.id }),
     take: () => { const have = (trainState().mine || []).find(x => same(x, p)); const id = have?.id || uid('my-'); if (!have) saveMine({ id, ...p }); mut(s => { s.progs = { ...s.progs, [id]: s.progs[id] || { done: 0, last: new Date().toISOString() } }; s.cur = id; }); haptic('success'); toast('Программа у вас'); nav.replace('program', { id }); },
@@ -451,7 +460,7 @@ screen('tp', ctx => {
 function askCode() {
   openSheet({
     detents: ['auto'], render(c) {
-      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Программа от тренера</h3><p class="t-foot c-2">${T('Тренер составил программу и прислал ссылку? Откройте её или вставьте сюда.')}</p></div><div class="sheet-body"><label class="tr-inp"><span>Ссылка</span><input data-code autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставьте ссылку"></label><button class="btn btn-y" data-open>Открыть</button><button class="btn btn-quiet" data-tr>Выбрать тренера</button></div>`;
+      c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Программа от тренера</h3></div><div class="sheet-body"><label class="tr-inp"><input data-code aria-label="Ссылка" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставьте ссылку от тренера"></label><button class="btn btn-y" data-open>Открыть</button><button class="btn btn-quiet" data-tr>Выбрать тренера</button></div>`;
       c.el.addEventListener('click', e => { if (e.target.closest('[data-tr]')) { c.close(); go('trainers'); return; } if (!e.target.closest('[data-open]')) return; const code = $('[data-code]', c.el).value; if (!unpackProgram(code)) return toast('Не получилось прочитать. Скопируйте ссылку целиком'); c.close(); nav.push('tp', { code }); });
     },
   });
@@ -461,7 +470,7 @@ function askCode() {
 export function showCoach(e, done) {
   openSheet({
     detents: ['auto'], render(c) {
-      const draw = pts => { const was = trainState().shown?.[e.id]; c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Покажите тренеру</h3><p class="t-foot c-2">${T('Подойдите к тренеру в зале и сделайте один лёгкий подход при нём.')}</p></div><div class="sheet-body"><div class="tr-card">${thumb(e, 'is-l')}<b>${esc(e.name)}</b></div>${pts.length ? `<p class="tr-chk-h">Пусть посмотрит</p><ul class="tr-chk">${pts.map(x => `<li>${icon('check')}<span>${T(x)}</span></li>`).join('')}</ul>` : ''}<button class="btn btn-y" data-shown>${was ? 'Показать ещё раз' : 'Тренер посмотрел'}</button><button class="btn btn-quiet" data-tr>Нужен свой тренер</button>${was ? `<p class="t-foot c-3 tr-was">Смотрел ${esc(dayText(was))}</p>` : ''}</div>`; };
+      const draw = pts => { const was = trainState().shown?.[e.id]; c.el.innerHTML = `<div class="sheet-head"><h3 class="t-head">Покажите тренеру</h3><p class="t-foot c-2">${T('Один лёгкий подход при нём')}</p></div><div class="sheet-body"><div class="tr-card">${thumb(e, 'is-l')}<b>${esc(e.name)}</b></div>${pts.length ? `<p class="tr-chk-h">Пусть посмотрит</p><ul class="tr-chk">${pts.map(x => `<li>${icon('check')}<span>${T(x)}</span></li>`).join('')}</ul>` : ''}<button class="btn btn-y" data-shown>${was ? 'Показать ещё раз' : 'Тренер посмотрел'}</button><button class="btn btn-quiet" data-tr>Нужен свой тренер</button>${was ? `<p class="t-foot c-3 tr-was">Смотрел ${esc(dayText(was))}</p>` : ''}</div>`; };
       draw([]); import('../data/extext.js').then(({ TEXT }) => { draw((TEXT[e.id]?.e || []).slice(0, 3).map(x => x[1])); c.refresh?.(); }).catch(() => { });
       c.el.addEventListener('click', ev => {
         if (ev.target.closest('[data-shown]')) { mut(s => { s.shown = { ...s.shown, [e.id]: new Date().toISOString() }; }); haptic('success'); c.close(); toast('Отметили. Теперь можно прибавлять', { icon: icon('check') }); done?.(); }

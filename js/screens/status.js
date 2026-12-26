@@ -6,7 +6,7 @@ import { haptic } from '../core/platform.js';
 import { openSheet, toast } from '../core/sheet.js';
 import { store, me, myClub, side, unread, now, hhmm } from '../data/model.js';
 import { sub, pub } from '../data/relay.js';
-import { issuesOf, message, glyph, appIcon, untilText, CLUB_IDS, CLUB_AT, CLUB_NAME } from '../data/outage.js';
+import { issuesOf, message, glyph, appIcon, CLUB_IDS, CLUB_AT, CLUB_NAME } from '../data/outage.js';
 import { route, go } from './routes.js';
 import { byKey, decide } from '../data/notify.js';
 import { usualAt } from '../data/model.js';
@@ -69,8 +69,8 @@ function banner(m, kindId, to = 'outage') {
 const BRIEF = { water: 'Душевые не работают, зал открыт', hot: 'В душе только холодная вода, зал работает', power: 'Часть оборудования может не работать', closed: 'Сообщим сразу, как откроемся' };
 export function outageLine(clubId = myClub().id, act = 'outage') {
   const list = issuesOf(state, clubId); if (!list.length) return '';
-  const k = list[0], m = message(clubId, k.id, true), u = untilText(k.until);
-  return `<button class="ogl tap" data-act="${act}" data-id="${esc(clubId)}"><i class="ogl-ic">${glyph(k.id)}</i><span class="ogl-t"><b>${esc(typo(m.title))}</b><span>${esc(typo([BRIEF[k.id], list.length > 1 ? `и ещё: ${list.slice(1).map(x => x.what).join(', ')}` : u].filter(Boolean).join(' · ')))}</span></span>${icon('right', 'row-ch')}</button>`;
+  const k = list[0], m = message(clubId, k.id, true);
+  return `<button class="ogl tap" data-act="${act}" data-id="${esc(clubId)}"><i class="ogl-ic">${glyph(k.id)}</i><span class="ogl-t"><b>${esc(typo(m.title))}</b><span>${esc(typo(list.length > 1 ? `и ещё: ${list.slice(1).map(x => x.what).join(', ')}` : k.until ? (/^\d/.test(k.until) ? `до ${k.until}` : k.until) : BRIEF[k.id]))}</span></span>${icon('right', 'row-ch')}</button>`;
 }
 
 /* ───────── подробности ───────── */
@@ -84,16 +84,16 @@ export function openOutage(clubId) {
     detents: ['auto'], className: 'sheet-outage',
     render(ctx) {
       ctx.el.innerHTML = list.length ? `
-        <div class="sheet-head og-head">${appIcon(list[0].id, 60)}<div><h3 class="t-title2">Временные перебои ${esc(at)}</h3><p class="t-foot c-2">${esc(typo('Мы пришлём уведомление, как только всё заработает.'))}</p></div></div>
+        <div class="sheet-head og-head">${appIcon(list[0].id, 60)}<div><h3 class="t-title2">Временные перебои ${esc(at)}</h3></div></div>
         <div class="sheet-body">
           <div class="og-list">${list.map(k => `<div class="og-item"><i class="ogl-ic">${glyph(k.id)}</i><div><b>${esc(k.label)}</b><p>${esc(typo(k.text))}</p>
             ${timeline(k)}${k.note ? `<p class="og-note">${esc(typo(k.note))}</p>` : ''}</div></div>`).join('')}</div>
-          <div class="og-others">${others.map(o => `<button class="og-o tap" data-club="${o.c}"><b>${esc(CLUB_NAME[o.c])}</b><span>${esc(o.l.length ? 'временно ' + o.l.map(x => x.what).join(', ') : 'работает как обычно')}</span></button>`).join('')}</div>
-          ${pushAsk() ? `<button class="btn btn-line" data-push>Сообщить мне, когда всё заработает</button>` : ''}
+          <div class="group og-others">${others.map(o => `<button class="row" type="button" data-club="${o.c}"><span class="row-main"><span class="row-t">${esc(CLUB_NAME[o.c])}</span></span><span class="row-v">${esc(o.l.length ? 'перебои' : 'работает')}</span>${icon('right', 'row-ch')}</button>`).join('')}</div>
+          ${pushAsk() ? `<button class="btn btn-line" data-push>Сообщить, когда заработает</button>` : ''}
           <button class="btn btn-y" data-ok>Понятно</button>
           ${has('ask') ? '<button class="btn btn-quiet" data-ask>Спросить клуб</button>' : ''}
         </div>` : `
-        <div class="sheet-head og-head">${appIcon('', 60)}<div><h3 class="t-title2">Клуб работает как обычно</h3><p class="t-foot c-2">${esc(typo(`Вода и свет ${at} есть. Если что-то изменится, вы узнаете первыми.`))}</p></div></div>
+        <div class="sheet-head og-head">${appIcon('', 60)}<div><h3 class="t-title2">Клуб работает как обычно</h3><p class="t-foot c-2">${esc(typo(`Вода и свет ${at} есть. Если что-то изменится, сообщим.`))}</p></div></div>
         <div class="sheet-body"><button class="btn btn-y" data-ok>Хорошо</button></div>`;
       ctx.el.addEventListener('click', async e => {
         const t = e.target;
@@ -128,8 +128,8 @@ export async function enablePush() {
   try { await subscribe(); haptic('success'); toast('Уведомления клуба включены'); } catch (e) { console.warn(e); toast('Не получилось включить уведомления'); }
   repaint(); return true;
 }
-/** Строка-приглашение на главной: показывается, пока человек не решил */
-export const pushLine = () => (pushAsk() ? `<button class="ogl ogl-ask tap" data-act="pushon"><i class="ogl-ic">${icon('bell')}</i><span class="ogl-t"><b>Включить уведомления клуба</b><span>${esc(typo('Конец абонемента, счёт, нет воды в ваше время'))}</span></span><em>Включить</em></button>` : '');
+/** Строка-приглашение: показывается, пока человек не решил */
+export const pushLine = () => (pushAsk() ? `<button class="nudge-b" data-act="pushon">${icon('bell')}<span>Включить уведомления</span></button>` : '');
 
 /* ───────── значок: число непрочитанного на иконке, метка во вкладке браузера ───────── */
 function badge() { const n = me() ? unread() : 0; try { if (n) navigator.setAppBadge?.(n); else navigator.clearAppBadge?.(); } catch { } }

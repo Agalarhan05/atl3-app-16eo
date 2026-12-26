@@ -25,5 +25,5 @@ export const setFirst = v => { first = !!v; try { localStorage.setItem(KEY, v ? 
 export const has = name => !first || FIRST[name] !== false;
 
 // имя перехода → раздел; закрытый раздел не открывается ни по ссылке, ни из уведомления
-const OF = { buy: 'buy', renew: 'buy', single: 'buy', book: 'booking', bookings: 'booking', trainers: 'booking', trainer: 'booking', cocktail: 'cocktail', form: 'form', body: 'form', achieve: 'form', goal: 'form', train: 'train', ask: 'ask', feedback: 'feedback', feedbacks: 'feedback', review: 'review', food: 'food', 'food-add': 'food', 'food-quiz': 'food', meal: 'food', scan: 'food', 'food-plan': 'food', 'food-stats': 'food', paywall: 'food' };
+const OF = { buy: 'buy', renew: 'buy', single: 'buy', book: 'booking', bookings: 'booking', trainers: 'booking', trainer: 'booking', cocktail: 'cocktail', form: 'form', body: 'form', achieve: 'form', goal: 'form', train: 'train', ask: 'ask', feedback: 'feedback', feedbacks: 'feedback', review: 'review', food: 'food', 'food-add': 'food', 'food-quiz': 'food', meal: 'food', scan: 'food', 'food-plan': 'food', 'food-stats': 'food', paywall: 'food', norm: 'food', diary: 'food', coach: 'food', 'coach-client': 'food' };
 export const openFor = name => has(OF[name] || name);

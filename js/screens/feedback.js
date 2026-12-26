@@ -1,4 +1,4 @@
-// «Замечания»: человек спокойно говорит клубу, что не так, — один экран, чипы вместо полей, фото по желанию.
+// «Отзыв клубу»: сначала один вопрос «О чём», остальное (где, подробности, фото, анонимно) появляется после выбора.
 // Обращение уходит управляющему клуба (relay.js), статус и ответ клуба приходят обратно вживую.
 // Переходы: go('feedback'), go('feedback:etazhi'), go('feedback:etazhi.shower'), go('feedbacks') — «Мои обращения».
 import { screen, nav } from '../core/nav.js';
@@ -32,7 +32,7 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const trackLi = (it, i) => {
   const k = STEPS.indexOf(it.status);
   const sub = i === 0 ? (k < 0 ? 'уйдёт, как появится сеть' : `в ${hm(it.t)}${it.photo ? ', вместе с фото' : ''}`)
-    : k >= i ? (k === i && it.st ? `в ${hm(it.st)}` : '') : i === 1 ? 'Замечание придёт ему в кабинет' : i === 3 ? 'Придёт уведомление' : '';
+    : k >= i ? (k === i && it.st ? `в ${hm(it.st)}` : '') : i === 3 ? 'Придёт уведомление' : '';
   return { cls: `${k >= i ? 'is-on' : ''} ${k === i ? 'is-now' : ''} ${k > i ? 'is-past' : ''}`, sub };
 };
 const trackHTML = it => `<ol class="fbk-track">${TRACK.map(([s, t], i) => { const x = trackLi(it, i); return `<li class="${x.cls}"><b>${t}</b><span>${esc(x.sub)}</span></li>`; }).join('')}</ol>`;
@@ -100,7 +100,7 @@ function shrink(file) {
   });
 }
 
-/* ───────── экран «Замечание» ───────── */
+/* ───────── экран «Отзыв клубу» ───────── */
 screen('feedback', ctx => {
   const p = ctx.params || {}, arg = String(p.id || ''), dot = arg.indexOf('.');
   const argClub = dot < 0 ? arg : arg.slice(0, dot), argZone = dot < 0 ? '' : arg.slice(dot + 1);
@@ -112,19 +112,21 @@ screen('feedback', ctx => {
   };
   const form = () => {
     ctx.el.innerHTML = page({
-      title: 'Замечание', sub: typo('Что не так в клубе или что сделать лучше. Управляющий увидит сразу.'), cls: 'fbk',
+      title: 'Отзыв клубу', cls: 'fbk',
       right: items.length ? `<button class="fbk-mine" data-act="mine">Мои${openCount() ? `<i>${openCount()}</i>` : ''}</button>` : '',
       body: `
-        <section class="sec fbk-first"><button class="fbk-club tap" data-act="club"><span class="fbk-club-ic">${icon('pin')}</span><span class="fbk-club-t"><small>Клуб</small><b data-club></b></span><span class="fbk-club-ch">Сменить</span></button></section>
-        <section class="sec fbk-sec"><h2 class="fbk-h">Где именно</h2><div class="fbk-chips" role="radiogroup">${ZONES.map(z => `<button class="chip" role="radio" data-act="zone" data-id="${z.id}">${esc(z.t)}</button>`).join('')}</div></section>
+        <section class="sec fbk-first"><button class="pill fbk-club" data-act="club" aria-label="Клуб, сменить"><b data-club></b>${icon('down')}</button></section>
         <section class="sec fbk-sec"><h2 class="fbk-h">О чём</h2><div class="fbk-chips" role="radiogroup">${CATS.map(c => `<button class="chip" role="radio" data-act="cat" data-id="${c.id}">${icon(c.ic)}${esc(c.t)}</button>`).join('')}</div></section>
-        <section class="sec fbk-sec"><h2 class="fbk-h">Подробности <span>можно не писать</span></h2>
-          <label class="field fbk-ta"><textarea data-t rows="3" maxlength="800" placeholder="Напишите своими словами"></textarea></label>
-          <div class="fbk-tips" data-tips></div>
-          <div class="fbk-ph" data-ph></div>
-          <input type="file" accept="image/*" hidden data-file>
-        </section>
-        <section class="sec fbk-sec">${anonUser ? `<p class="t-foot c-3 fbk-anon-n">${esc(typo('Вы без входа: замечание уйдёт без имени. Ответ клуба появится в «Моих обращениях».'))}</p>` : `<div class="group"><div class="row"><span class="row-main"><span class="row-t">Анонимно</span><span class="row-s" data-who></span></span><button class="sw" role="switch" aria-checked="false" aria-label="Анонимно" data-act="anon"></button></div></div>`}</section>
+        <div class="fbk-more" data-more hidden>
+          <section class="sec fbk-sec"><h2 class="fbk-h">Где</h2><div class="fbk-chips" role="radiogroup">${ZONES.map(z => `<button class="chip" role="radio" data-act="zone" data-id="${z.id}">${esc(z.t)}</button>`).join('')}</div></section>
+          <section class="sec fbk-sec"><h2 class="fbk-h">Подробности</h2>
+            <label class="field fbk-ta"><textarea data-t rows="3" maxlength="800" placeholder="Напишите своими словами"></textarea></label>
+            <div class="fbk-tips" data-tips></div>
+            <div class="fbk-ph" data-ph></div>
+            <input type="file" accept="image/*" hidden data-file>
+          </section>
+          <section class="sec fbk-sec">${anonUser ? `<p class="t-foot c-2">${esc(typo('Вы без входа, отзыв уйдёт без имени'))}</p>` : `<div class="group"><div class="row"><span class="row-main"><span class="row-t">Анонимно</span></span><button class="sw" role="switch" aria-checked="false" aria-label="Анонимно" data-act="anon"></button></div></div>`}</section>
+        </div>
         <div class="fbk-end"></div>`,
       foot: `<button class="btn btn-y" data-act="send" data-keep-kb disabled>Отправить</button>`,
     });
@@ -147,7 +149,7 @@ screen('feedback', ctx => {
     $('[data-tips]', ctx.el).innerHTML = (cat?.tips || []).map(t => `<button class="fbk-tip tap" data-act="tip">${esc(t)}</button>`).join('');
     $('[data-ph]', ctx.el).innerHTML = st.photos.map((url, i) => `<button class="fbk-th tap" data-act="rm" data-i="${i}" aria-label="Убрать фото"><img src="${url}" alt=""><i>${icon('x')}</i></button>`).join('')
       + (st.photos.length < 2 ? `<button class="fbk-add tap" data-act="add">${CAMERA}<span>${st.photos.length ? 'Ещё фото' : 'Приложить фото'}</span></button>` : '');
-    const who = $('[data-who]', ctx.el); if (who) who.textContent = st.anon ? 'Клуб не узнает, кто написал' : `От имени: ${u.name}, ${u.phone}. Клуб сможет ответить`;
+    if (st.cat || st.zone || st.text || st.photos.length) $('[data-more]', ctx.el).hidden = false;
     const sw = $('[data-act="anon"]', ctx.el); if (sw) sw.setAttribute('aria-checked', String(st.anon));
     ready();
   };
@@ -157,9 +159,8 @@ screen('feedback', ctx => {
       body: `<div class="fbk-done">
           <span class="fbk-done-ic">${CHECK}</span>
           <h1 class="t-title" data-dh>${esc(typo(it.status === 'wait' ? 'Отправим, как появится сеть' : 'Передали управляющему клуба'))}</h1>
-          <p class="t-call c-2">${esc(typo(it.status === 'wait' ? 'Замечание сохранено на телефоне и уйдёт само. Ничего повторять не нужно.' : `${club(it.club).short}: ${[zoneT(it.zone), catT(it.cat)].filter(Boolean).join(', ').toLowerCase() || 'замечание'}. Спасибо, что сказали.`))}</p>
-          <div class="fbk-live" data-live>${trackHTML(it)}<div data-rp></div></div>
-          <p class="t-foot c-3 fbk-live-n">${esc(typo('Экран можно закрыть: статус и ответ клуба придут уведомлением и останутся в «Моих обращениях».'))}</p></div>`,
+          <p class="t-call c-2">${esc(typo(it.status === 'wait' ? 'Уйдёт само, повторять не нужно.' : `${[club(it.club).short, zoneT(it.zone).toLowerCase(), catT(it.cat).toLowerCase()].filter(Boolean).join(', ')}`))}</p>
+          <div class="fbk-live" data-live>${trackHTML(it)}<div data-rp></div></div></div>`,
       foot: `<button class="btn btn-y" data-act="close">Готово</button><button class="btn btn-quiet" data-act="mine">Мои обращения</button>`,
     });
     // живое обновление: статус меняется в кабинете — шкала доезжает на глазах
@@ -215,17 +216,16 @@ screen('feedbacks', ctx => {
       body: items.length ? `<div class="sec fbk-list">${items.map(it => {
         const k = STEPS.indexOf(it.status);
         return `<article class="fbk-it ${it.status === 'done' ? 'is-done' : ''}">
-          <header><b>${esc([it.cat, it.zone].filter(Boolean).join(' · ') || 'Замечание')}</b><span class="fbk-st fbk-st-${it.status}">${esc(STATUS[it.status] || '')}</span></header>
+          <header><b>${esc([it.cat, it.zone && it.cat ? it.zone.toLowerCase() : it.zone].filter(Boolean).join(', ') || 'Отзыв')}</b><span class="fbk-st fbk-st-${it.status}">${esc(STATUS[it.status] || '')}</span></header>
           <p class="fbk-meta">${esc(`${it.clubName}, ${when(it.t)}${it.from ? '' : ', анонимно'}`)}</p>
           ${it.text || it.photo ? `<div class="fbk-body">${it.photo ? `<img src="${it.photo}" alt="">` : ''}${it.text ? `<p>${esc(it.text)}</p>` : ''}</div>` : ''}
           <div class="fbk-steps" aria-hidden="true">${STEPS.map((s, i) => `<i class="${k >= i ? 'is-on' : ''} ${k === i && k < 3 ? 'is-now' : ''}"></i>`).join('')}</div>
-          <div class="fbk-steps-l" aria-hidden="true">${STEPS.map((s, i) => `<span class="${k === i ? 'is-now' : ''}">${STATUS[s]}</span>`).join('')}</div>
           ${it.reply ? `<div class="fbk-reply"><small>Ответ клуба</small><p>${esc(it.reply)}</p></div>` : ''}
           ${it.status === 'wait' ? `<button class="btn btn-s btn-line" data-act="retry" data-id="${it.id}">Отправить сейчас</button>` : ''}
         </article>`;
       }).join('')}</div><div class="fbk-end"></div>`
-        : `<div class="nt-empty"><span class="nt-empty-ic">${icon('chat')}</span><h2 class="t-title2">Обращений пока нет</h2><p class="t-call c-2">${esc(typo('Если в клубе что-то не так, напишите. Это занимает минуту, а управляющий видит замечание сразу.'))}</p></div>`,
-      foot: `<button class="btn btn-y" data-act="new">Написать замечание</button>`,
+        : `<div class="nt-empty"><span class="nt-empty-ic">${icon('chat')}</span><h2 class="t-title2">Обращений пока нет</h2><p class="t-call c-2">${esc(typo('Управляющий видит отзыв сразу'))}</p></div>`,
+      foot: `<button class="btn btn-y" data-act="new">Написать отзыв</button>`,
     });
     ctx.el.querySelector('.scroll').scrollTop = keep;
   };

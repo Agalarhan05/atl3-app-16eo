@@ -65,8 +65,7 @@ function objPass(sd) {
       <div class="wl-pass-who"><b>${esc((sd === 'women' ? DEMO_USER_W : DEMO_USER).name)}</b><span>${esc(club(HOME).short)}</span></div>
       <div class="wl-pass-code"><b class="tnum" data-pcode>${code3(c)}</b><i class="wl-pass-bar"><i data-pbar style="transform:scaleX(${(passLeft() / 30).toFixed(3)})"></i></i></div>
     </div>
-  </div>
-  <p class="wl-obj-cap">${icon('offline')}<span>работает без сети</span></p>`;
+  </div>`;
 }
 function objHall(sd) {
   const st = hallStatus(HOME, sd), ld = loadToday(HOME, sd), c = club(HOME);
@@ -182,7 +181,7 @@ screen('welcome', ctx => {
     if (name === 'name' || name === 'side') {
       const guest = name === 'side';
       el.innerHTML = `${bar()}
-      <div class="scroll"><div class="large"><h1 class="t-title">${guest ? 'В какой зал вы ходите' : 'Как вас зовут'}</h1><p class="t-call c-2 wl-lead">${esc(typo(guest ? 'Покажем часы, дни и цены вашего зала. Войти по номеру можно позже, в профиле.' : 'Имя будет на клубной карте.'))}</p></div>
+      <div class="scroll"><div class="large"><h1 class="t-title">${guest ? 'В какой зал вы ходите' : 'Как вас зовут'}</h1></div>
         ${guest ? '' : `<div class="sec wl-sec"><label class="field" data-field><input data-in type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" maxlength="40" placeholder="Имя" aria-label="Имя"></label><p class="hint" data-hint hidden></p></div>
         <div class="sec wl-sec2"><h2 class="t-head">В какой зал вы ходите</h2></div>`}
         <div class="sec wl-sides ${guest ? 'is-first' : ''}" role="radiogroup" data-sides>
@@ -353,9 +352,9 @@ screen('welcome', ctx => {
 
 /* ───────── документы клуба ───────── */
 const DOCS = [
-  { id: 'policy', title: 'Политика обработки персональных данных', sub: 'Какие данные клуб хранит, зачем и как их защищает' },
-  { id: 'consent', title: 'Согласие на обработку персональных данных', sub: 'Его вы даёте, когда входите по номеру' },
-  { id: 'ads-consent', title: 'Согласие на сообщения клуба', sub: 'Новости и предложения, от них можно отказаться' },
+  { id: 'policy', title: 'Политика обработки персональных данных' },
+  { id: 'consent', title: 'Согласие на обработку персональных данных' },
+  { id: 'ads-consent', title: 'Согласие на сообщения клуба' },
 ];
 const CK = 'atl3-legal';
 const memo = new Map();
@@ -419,7 +418,7 @@ export function openDocSheet(id) {
 }
 
 screen('docs', ctx => {
-  ctx.el.innerHTML = page({ title: 'Документы', sub: 'Как клуб обращается с вашими данными', body: `<div class="sec" style="margin-top:8px">${group(DOCS.map(d => row({ ic: 'doc', title: d.title, sub: d.sub, act: 'open', chev: true, data: `data-id="${d.id}"` })))}</div>` });
+  ctx.el.innerHTML = page({ title: 'Документы', body: `<div class="sec" style="margin-top:8px">${group(DOCS.map(d => row({ title: d.title, act: 'open', chev: true, data: `data-id="${d.id}"` })))}</div>` });
   ctx.acts({ open: b => ctx.nav.push('doc', { id: b.dataset.id }, { from: b }) });
   return {};
 });

@@ -1,0 +1,89 @@
+/* 492 «Спокойно»: общий тон всего приложения. Подключается последним.
+   Меньше теней и чёрного, больше воздуха; выбранное отмечает форма и вес, а не чёрная плашка. */
+:root{
+  --shadow-obj:0 0 0 .5px rgba(20,19,16,.045),0 1px 2px rgba(40,40,34,.03);
+  --shadow-float:0 8px 28px rgba(40,40,34,.12),0 1px 3px rgba(40,40,34,.06);
+  --s1:#FFFFFF;
+}
+html[data-side="women"]{--s1:#FFFFFF;--shadow-obj:0 0 0 .5px rgba(60,50,30,.06),0 1px 2px rgba(60,50,30,.03);--shadow-float:0 8px 28px rgba(60,50,30,.13),0 1px 3px rgba(60,50,30,.06)}
+
+/* типографика: два веса */
+.t-title{font-size:30px;font-weight:660;letter-spacing:-.034em;line-height:1.1}
+.t-title2{font-weight:660}
+.t-head{font-size:19px;font-weight:640;letter-spacing:-.022em}
+.sec{margin-top:32px}
+.sec-h{margin-bottom:14px;align-items:center}
+.sec-h .more{color:var(--t3);font-size:15px}
+.group,.nextb,.weekb{box-shadow:var(--shadow-obj)}
+.row{min-height:58px}
+.row-t{font-weight:520}
+.row-v{font-weight:480;color:var(--t2)}
+.row-ch{width:17px;height:17px;color:var(--t4)}
+.seg{background:var(--s3)}
+
+/* док: стекло, выбранная вкладка — залитый значок и чёрная подпись на светлой плашке; пропуск — чистый жёлтый круг */
+.dock-tabs{background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 .5px rgba(20,19,16,.08),var(--shadow-float)}
+html[data-side] .dock-thumb{background:rgba(20,19,16,.07)}
+.dock-tab,.dock-tab.is-on{color:var(--t3)}
+.dock-tab.is-on{color:var(--t1);font-weight:640}
+.dock-tab svg{width:26px;height:26px}
+.dock-pass span{display:none}
+.dock-pass svg{width:30px;height:30px}
+
+/* круглые действия */
+.act{gap:9px;font-weight:500}
+.act i{width:60px;height:60px;position:relative}
+
+/* ───── общие детали ───── */
+/* крупное число с единицей */
+.lead-n{display:flex;align-items:baseline;gap:7px;font-weight:640;font-size:44px;line-height:1;letter-spacing:-.045em;}
+.lead-n small{font-weight:500;font-size:16px;letter-spacing:-.01em;color:var(--t3)}
+/* БЖУ: три столбца без коробок. <div class="mx"><div class="is-p"><span>Белки</span><i><u style="transform:scaleX(.5)"></u></i><b>65<small> / 130 г</small></b></div>… */
+.mx{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.mx>*{display:flex;flex-direction:column;gap:9px;min-width:0;text-align:left}
+.mx span{font-weight:500;font-size:14px;color:var(--t2)}
+.mx i{display:block;height:6px;border-radius:3px;background:var(--s3);overflow:hidden}
+.mx i u{display:block;height:100%;border-radius:3px;background:var(--mc);transform-origin:0 50%;transition:transform .6s var(--e-out)}
+.mx b{font-weight:640;font-size:17px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx b small{font-weight:480;font-size:13px;letter-spacing:0;color:var(--t3)}
+
+/* тихая пилюля */
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:20px;background:var(--s2);box-shadow:var(--shadow-obj);font-weight:520;font-size:15px;letter-spacing:-.012em;color:var(--t1);white-space:nowrap;transition:transform .2s var(--e-out)}
+.pill.is-down{transform:scale(.96)}
+.pill svg{width:18px;height:18px;color:var(--t2)}
+.pill img,.pill .ph{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 12%;margin-left:-8px}
+/* лица тренеров: фото и имя */
+.faces2{display:flex;gap:14px;overflow-x:auto;margin:0 calc(var(--pad) * -1);padding:0 var(--pad);scroll-snap-type:x proximity;scroll-padding-inline:var(--pad)}
+.faces2>button{flex:none;width:116px;display:flex;flex-direction:column;gap:2px;text-align:left;scroll-snap-align:start}
+.faces2 .f-ph{width:116px;height:144px;border-radius:20px;overflow:hidden;margin-bottom:8px;background:var(--s3)}
+.faces2 b{font-weight:600;font-size:15.5px;letter-spacing:-.015em}
+.faces2 span:last-child{font-weight:480;font-size:13px;line-height:1.25;color:var(--t3);text-wrap:balance}
+@media (prefers-reduced-transparency:reduce){.dock-tabs{background:#fff}}
+
+/* ───── жидкое стекло: слой управления над содержимым ───── */
+:root{--glass-bg:rgba(255,255,255,.52);--glass-blur:blur(18px) saturate(1.8);
+  --glass-rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(255,255,255,.7),inset 0 -8px 14px -10px rgba(255,255,255,.75),inset 0 -1px 1px rgba(20,19,16,.05);
+  --glass-drop:0 0 0 .5px rgba(20,19,16,.07),0 10px 30px -6px rgba(40,36,20,.18),0 2px 6px rgba(40,36,20,.06)}
+.glass,.ibtn.glass{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-drop)}
+.glass.on-photo,.ibtn.on-photo{--glass-bg:rgba(30,28,24,.28);--glass-rim:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 .5px rgba(255,255,255,.22),inset 0 -6px 12px -8px rgba(255,255,255,.28);color:#fff;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),0 6px 18px -6px rgba(0,0,0,.3)}
+.dock-tabs{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-drop)}
+html[data-side] .dock-thumb{background:rgba(20,19,16,.075);box-shadow:inset 0 .5px 0 rgba(255,255,255,.6)}
+.dock-tab{color:var(--t2)}
+.dock-pass{background:radial-gradient(120% 120% at 30% 18%,#FFF3A6 0,var(--y) 46%,#F6CF22 100%);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -6px 12px -4px rgba(190,140,0,.28),0 10px 26px -6px rgba(190,150,0,.5),0 2px 6px rgba(40,36,20,.08)}
+/* под стеклом содержимое видно: «туман» под доком становится легче */
+#root::after{background:linear-gradient(to top,color-mix(in srgb,var(--bg) 82%,transparent) 6%,transparent);height:calc(var(--dock-h) + max(var(--sab),10px) + 16px)}
+/* круглые кнопки шапки корневых экранов */
+.screen.is-root .ibtn:not(.on-photo){background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-drop);margin-left:8px}
+.ibtn svg{width:22px;height:22px}
+/* полоса экрана из стопки: содержимое проходит под стеклом */
+.is-scrolled>.bar{background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.pill{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-drop)}
+.sheet,html[data-side] .sheet{background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.sheet{border-radius:34px 34px 0 0}
+.toast{background:rgba(24,23,20,.8);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-radius:24px}
+/* атмосфера корневых экранов: тёплый свет сверху, уходит вместе с прокруткой */
+.glow{position:relative;isolation:isolate}
+.glow::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:560px;pointer-events:none;
+  background:radial-gradient(70% 46% at 84% 4%,rgba(253,223,64,.5),transparent 72%),radial-gradient(80% 50% at 8% 0,rgba(255,196,120,.3),transparent 70%),radial-gradient(90% 60% at 50% 40%,rgba(255,250,226,.9),transparent 70%);
+  -webkit-mask:linear-gradient(#000 30%,transparent);mask:linear-gradient(#000 30%,transparent)}
+@media (prefers-reduced-transparency:reduce){:root{--glass-bg:#fff}}

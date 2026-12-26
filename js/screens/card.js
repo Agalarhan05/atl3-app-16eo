@@ -21,7 +21,7 @@ export function openCard() {
       const c = clubCards(), pick = has('cards');
       ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Моя карта</h2><button class="sheet-x" data-act="close" aria-label="Закрыть">${icon('x')}</button></div>
         <div class="sheet-body"><div class="mc-big" data-big></div><p class="t-foot c-2 mc-hint">Коснитесь, чтобы увидеть оборот</p>
-          ${pick ? '<div class="mc-pick" data-pick></div><p class="t-foot c-2 mc-hint">Кому какую карту вручить, решает клуб</p>' : ''}</div>`;
+          ${pick ? '<div class="mc-pick" data-pick></div>' : ''}</div>`;
       live = mountCard($('[data-big]', ctx.el), { design: c.on, ...names() });
       if (pick) cardPicker($('[data-pick]', ctx.el), {
         items: ['core', 'ramadan', 'uraza', 'kurban'].map(key => ({ key, owned: c.have.includes(key), how: 'К празднику' })), value: c.on, ...names(),

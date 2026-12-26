@@ -1,21 +1,22 @@
-// Профиль: человек, абонемент, деньги, уведомления, вибрация, навигатор, поддержка, документы, сторона зала, выход.
+// Профиль: человек, абонемент, счёт, клуб, связь, настройки, выход. Строка = название и значение, пояснений нет.
+// «Моя карта» — в «Абонементе», способы оплаты и платежи — в «Счёте», обращения — внутри «Связаться».
 // Способы оплаты: СБП и карты, основная выбирается касанием, карта добавляется и удаляется сразу, без звонков и ресепшена.
 import { screen, nav } from '../core/nav.js';
 import { route, go } from './routes.js';
 import { page, icon, row, group, segmented } from '../core/ui.js';
-import { $, $$, esc, fmt, typo, acts, count, rub, iso } from '../core/dom.js';
+import { $, $$, esc, fmt, typo, acts, rub } from '../core/dom.js';
 import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { hold } from '../core/gesture.js';
 import { haptic, routeLinks, setHaptics } from '../core/platform.js';
-import { store, me, side, membership, myClub, hallLabel, payments, sideWord } from '../data/model.js';
+import { store, me, side, membership, myClub, sideWord } from '../data/model.js';
 import * as backend from '../data/backend.mock.js';
-import { balance, device } from '../data/model.js';
+import { balance } from '../data/model.js';
 import { RULES } from '../data/rules.js';
 import { CATS } from '../data/notify.js';
 import { has, isFirst, setFirst } from '../data/features.js';
 import { needNet, busy } from './membership.js';
-import { cardTitle } from './card.js';
-import { pushAsk } from './status.js';
+import { openTalk } from './club.js';
+import { pushAsk, enablePush } from './status.js';
 
 const VERSION = '2.0.0';
 const S = () => store.get();
@@ -50,39 +51,33 @@ screen('profile', ctx => {
     ctx.el.innerHTML = page({
       title: 'Профиль', large: false,
       body: `<div class="pf">
-        <div class="pf-me">
+        <${anon ? 'div class="pf-me"' : 'button class="pf-me tap" data-act="name" aria-label="Изменить имя"'}>
           <span class="pf-ava">${esc((u.name || 'A').trim()[0] || 'A')}</span>
-          <div class="pf-who"><h1 class="t-title2">${esc(anon ? 'Вы смотрите без входа' : u.name)}</h1>${anon ? '' : `<p class="t-call c-2">${esc(u.phone || '')}</p>`}<p class="t-foot c-3">${esc(`${c.short}, ${hallLabel(c.id).toLowerCase()}`)}</p></div>
-        </div>
-        ${anon ? `<div class="sec pf-in"><p class="t-call c-2">${esc(typo('Войдите по номеру телефона: абонемент, записи и гости будут храниться за вами.'))}</p><button class="btn btn-y" data-act="signin">Войти по номеру</button></div>` : ''}
+          <span class="pf-who"><b class="t-title2">${esc(anon ? 'Вы без входа' : u.name)}</b>${anon ? '' : `<span class="t-call c-2">${esc(u.phone || '')}</span>`}</span>
+          ${anon ? '' : icon('pencil', 'pf-pen')}
+        </${anon ? 'div' : 'button'}>
+        ${anon ? `<div class="sec pf-in"><p class="t-call c-2">${esc(typo('Абонемент, записи и гости будут храниться за вашим номером.'))}</p><button class="btn btn-y" data-act="signin">Войти по номеру</button></div>` : ''}
         <section class="sec">${group([
-          row({ ic: 'idcard', title: 'Абонемент', sub: m && m.state !== 'expired' ? [m.freezeLeft ? `${count(m.freezeLeft, 'день', 'дня', 'дней')} паузы` : '', m.guestLeft ? count(m.guestLeft, 'гостевой визит', 'гостевых визита', 'гостевых визитов') : ''].filter(Boolean).join(', ') : '', value: memValue(m), act: 'mem', chev: true }),
-          m && m.state !== 'expired' ? row({ ic: 'card', title: 'Моя карта', value: cardTitle(), act: 'card', chev: true }) : '',
+          row({ ic: 'idcard', title: 'Абонемент', value: memValue(m), act: 'mem', chev: true }),
           row({ ic: 'wallet', title: 'Счёт', value: rub(balance()), act: 'account', chev: true }),
-          row({ ic: 'card', title: 'Способы оплаты', value: methodName(S().payMethod), act: 'cards', chev: true }),
-          row({ ic: 'receipt', title: 'Платежи', sub: payments().length ? `Последний ${fmt.day(iso(payments()[0].t))}, ${rub(payments()[0].amount)}` : '', value: payments().length ? String(payments().length) : '', act: 'payments', chev: true }),
-        ].filter(Boolean))}</section>
+        ])}</section>
         ${has('food') || has('form') ? `<section class="sec">${group([
-          has('food') ? row({ ic: 'food', title: 'Питание', sub: 'План, норма и подписка', act: 'foodplan', chev: true }) : '',
-          has('form') ? row({ ic: 'pulse', title: 'Тело', sub: 'Вес и замеры', act: 'body', chev: true }) : '',
-          has('form') ? row({ ic: 'medal', title: 'Достижения', sub: 'Вызов месяца и значки', act: 'achieve', chev: true }) : '',
+          has('food') ? row({ ic: 'food', title: 'Норма питания', act: 'foodplan', chev: true }) : '',
+          has('form') ? row({ ic: 'pulse', title: 'Вес и замеры', act: 'body', chev: true }) : '',
+          has('form') ? row({ ic: 'medal', title: 'Достижения', act: 'achieve', chev: true }) : '',
         ].filter(Boolean))}</section>` : ''}
         <section class="sec">${group([
-          anon ? '' : row({ ic: 'lock', title: 'Вход и телефон', value: device().name, act: 'entry', chev: true }),
-          row({ ic: 'bell', title: 'Уведомления', value: st.push && !pushAsk() ? 'включены' : 'выключены', act: 'settings', chev: true }),
-          row({ ic: 'tap', title: 'Вибрация', sub: 'Отклик на нажатия и оплату', right: sw(st.haptics, 'haptics', 'Вибрация') }),
-          row({ ic: 'nav', title: 'Маршруты', value: routeTitle(S().routeApp) || 'спрашивать', act: 'routes', chev: true }),
-        ].filter(Boolean))}</section>
-        <section class="sec">${group([
-          row({ ic: 'club', title: 'Клуб', sub: 'Клубы и карта, абонемент, новости', act: 'hub', chev: true }),
-          row({ ic: 'headset', title: 'Поддержка', sub: 'Вопрос администратору клуба', act: 'support', chev: true }),
-          has('feedback') ? row({ ic: 'flag', title: 'Замечание или предложение', sub: 'Управляющий клуба увидит сразу', act: 'fbk', chev: true }) : '',
-          has('feedback') ? row({ ic: 'list', title: 'Мои обращения', act: 'fbks', chev: true }) : '',
+          row({ ic: 'club', title: 'Клуб', value: c.short, act: 'hub', chev: true }),
+          row({ ic: 'chat', title: 'Связаться', act: 'talk', chev: true }),
           row({ ic: 'doc', title: 'Документы', act: 'docs', chev: true }),
-        ].filter(Boolean))}</section>
+        ])}</section>
         <section class="sec">${group([
-          anon ? '' : row({ ic: 'pencil', title: 'Изменить имя', value: u.name, act: 'name', chev: true }),
+          row({ ic: 'bell', title: 'Уведомления', value: st.push && !pushAsk() ? 'включены' : 'выключены', act: 'settings', chev: true }),
+          anon ? '' : row({ ic: 'lock', title: 'Вход и телефон', act: 'entry', chev: true }),
           row({ ic: 'swap', title: 'Зал', value: sd === 'women' ? 'женский' : 'мужской', act: 'side', chev: true }),
+          row({ ic: 'nav', title: 'Маршруты', value: routeTitle(S().routeApp) || 'спрашивать', act: 'routes', chev: true }),
+          has('food') ? row({ ic: 'group', title: 'Кабинет тренера', act: 'coach', chev: true }) : '',      // на сервере строку увидит только тренер: право выдаёт клуб
+          row({ ic: 'tap', title: 'Вибрация', right: sw(st.haptics, 'haptics', 'Вибрация') }),
         ].filter(Boolean))}</section>
         ${anon ? '' : `<section class="sec">${group([row({ ic: 'signout', title: 'Выйти', act: 'out', danger: true })])}</section>
         <button class="pf-del" type="button" data-act="del">Удалить аккаунт</button>`}
@@ -97,13 +92,12 @@ screen('profile', ctx => {
   paint();
   const off = store.sub(() => paint());
   ctx.acts({
-    mem: () => nav.push('membership'), card: () => go('card'), cards: () => nav.push('cards'), payments: () => go('payments'), account: () => go('account'), entry: () => go('entry'), settings: () => nav.push('settings'),
-    support: () => go('support'), docs: () => go('docs'), fbk: () => go('feedback'), fbks: () => go('feedbacks'),
-    hub: () => go('club'), foodplan: () => go('food-plan'), body: () => go('body'), achieve: () => go('achieve'),
+    mem: () => nav.push('membership'), account: () => go('account'), entry: () => go('entry'), settings: () => nav.push('settings'),
+    talk: () => openTalk(), docs: () => go('docs'), hub: () => go('club'), foodplan: () => go('food-plan'), coach: () => go('coach'), body: () => go('body'), achieve: () => go('achieve'),
     haptics: b => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); setHaptics(on); if (on) haptic('select'); backend.setSetting('haptics', on); },
     routes: async () => {
       const list = routeLinks([0, 0], ''), cur = S().routeApp;
-      const id = await actionSheet({ title: 'Каким навигатором строить маршрут', note: 'Маршрут до клуба откроется сразу в нём.', items: [...list.map(x => ({ id: x.id, title: x.title, icon: cur === x.id ? icon('check', 'as-ck') : '<i class="as-sp"></i>' })), { id: 'ask', title: 'Спрашивать каждый раз', icon: !cur ? icon('check', 'as-ck') : '<i class="as-sp"></i>' }] });
+      const id = await actionSheet({ title: 'Чем строить маршрут до клуба', items: [...list.map(x => ({ id: x.id, title: x.title, icon: cur === x.id ? icon('check', 'as-ck') : '<i class="as-sp"></i>' })), { id: 'ask', title: 'Спрашивать каждый раз', icon: !cur ? icon('check', 'as-ck') : '<i class="as-sp"></i>' }] });
       if (!id) return;
       await backend.setRouteApp(id === 'ask' ? null : id); toast(id === 'ask' ? 'Будем спрашивать каждый раз' : `Маршруты откроются в приложении «${routeTitle(id)}»`);
     },
@@ -130,14 +124,13 @@ screen('settings', ctx => {
     ctx.el.innerHTML = page({
       title: 'Уведомления',
       body: `<div class="st">
-        <section class="sec st-first">${group([row({ ic: 'bell', title: 'Присылать уведомления', sub: st.push ? '' : 'Сейчас приложение молчит', right: sw(st.push, 'push', 'Присылать уведомления') })])}</section>
-        <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">О чём</h2></div>
-          ${group(KINDS.map(x => row({ ic: x.ic, title: x.title, sub: x.sub, right: sw(st.push && st[x.k] !== false, 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${off}`) })))}
-          <p class="hint st-hint">${esc(typo('Про деньги, вход и гостей сообщаем всегда.'))}</p>
+        <section class="sec st-first">${group([row({ title: 'Присылать уведомления', right: sw(st.push && !pushAsk(), 'push', 'Присылать уведомления') })])}</section>
+        <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">О чём</h2><button class="more" data-act="why">Подробнее</button></div>
+          ${group(KINDS.map(x => row({ title: x.title, right: sw(st.push && st[x.k] !== false, 'k', x.title).replace('data-act="k"', `data-act="k" data-k="${x.k}" ${off}`) })))}
         </section>
-        <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">Когда и сколько</h2></div>
-          <div class="group">${row({ ic: 'moon', title: 'Не беспокоить ночью', sub: `С ${hh(RULES.quietFrom)} до ${hh(RULES.quietTo)} ждём утра`, right: sw(st.push && st.quiet !== false, 'k', 'Не беспокоить ночью').replace('data-act="k"', `data-act="k" data-k="quiet" ${off}`) })}
-          ${row({ ic: 'filter', title: 'Не больше в неделю', sub: 'Остальное тихо ляжет в ленту' })}
+        <section class="sec ${st.push ? '' : 'is-off'}"><div class="sec-h"><h2 class="t-head">Когда</h2></div>
+          <div class="group">${row({ title: 'Не беспокоить ночью', sub: `С ${hh(RULES.quietFrom)} до ${hh(RULES.quietTo)}`, right: sw(st.push && st.quiet !== false, 'k', 'Не беспокоить ночью').replace('data-act="k"', `data-act="k" data-k="quiet" ${off}`) })}
+          ${row({ title: 'Не больше в неделю' })}
           <div class="st-seg"><div data-week></div></div></div>
         </section>
       </div>`,
@@ -153,7 +146,15 @@ screen('settings', ctx => {
     b.setAttribute('aria-checked', String(on)); haptic('select');
     await backend.setSetting(key, on);
   };
-  ctx.acts({ push: b => flip(b, 'push'), k: b => flip(b, b.dataset.k) });
+  ctx.acts({
+    push: async b => { if (b.getAttribute('aria-checked') !== 'true' && pushAsk() && !(await enablePush())) return paint(); return flip(b, 'push'); },
+    k: b => flip(b, b.dataset.k),
+    why: () => openSheet({ detents: ['auto'], className: 'sh-why', render(c) {
+      c.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Что мы присылаем</h2></div><div class="sheet-body">${group(KINDS.map(x => row({ ic: x.ic, title: x.title, sub: x.sub })))}<p class="hint">${esc(typo('Про деньги, вход и гостей сообщаем всегда. Что не вошло в недельный предел, остаётся в ленте.'))}</p></div>
+        <div class="sheet-foot"><button class="btn btn-quiet" data-act="x">Закрыть</button></div>`;
+      acts(c.el, { x: () => c.close() });
+    } }),
+  });
   // выключенные строки объясняют, почему не нажимаются
   ctx.el.addEventListener('click', e => { if (e.target.closest('.is-off .sw')) toast('Сначала включите уведомления'); });
   return { destroy() { off(); } };
@@ -167,15 +168,13 @@ screen('cards', ctx => {
     const radio = on => `<span class="rd ${on ? 'is-on' : ''}" aria-hidden="true">${on ? icon('check') : ''}</span>`;
     ctx.el.innerHTML = page({
       title: 'Способы оплаты',
-      sub: 'Основной способ подставится при оплате. Поменять его можно и перед покупкой.',
       body: `<div class="cd">
         <section class="sec cd-first">${group([
-          `<div class="row has-ic cd-r ${sel === 'sbp' ? 'is-sel' : ''}"><button class="cd-pick" data-act="pick" data-id="sbp" aria-label="Сделать основным: СБП"></button><span class="row-ic cd-ic is-sbp">${icon('bank')}</span><span class="row-main"><span class="row-t">СБП</span><span class="row-s">Оплата в приложении банка</span></span>${radio(sel === 'sbp')}</div>`,
-          ...s.cards.map(c => `<div class="row has-ic cd-r ${sel === c.id ? 'is-sel' : ''}"><button class="cd-pick" data-act="pick" data-id="${c.id}" aria-label="Сделать основной: ${esc(cardName(c))}"></button><span class="row-ic cd-ic">${icon('card')}</span><span class="row-main"><span class="row-t">${esc(cardName(c))}</span><span class="row-s">${sel === c.id ? 'Основная' : 'Банковская карта'}</span></span>
+          `<div class="row has-ic cd-r ${sel === 'sbp' ? 'is-sel' : ''}"><button class="cd-pick" data-act="pick" data-id="sbp" aria-label="Сделать основным: СБП"></button><span class="row-ic cd-ic is-sbp">${icon('bank')}</span><span class="row-main"><span class="row-t">СБП</span></span>${radio(sel === 'sbp')}</div>`,
+          ...s.cards.map(c => `<div class="row has-ic cd-r ${sel === c.id ? 'is-sel' : ''}"><button class="cd-pick" data-act="pick" data-id="${c.id}" aria-label="Сделать основной: ${esc(cardName(c))}"></button><span class="row-ic cd-ic">${icon('card')}</span><span class="row-main"><span class="row-t">${esc(cardName(c))}</span></span>
             <button class="cd-del ${armed === c.id ? 'is-armed' : ''}" data-act="del" data-id="${c.id}" aria-label="Удалить карту">${armed === c.id ? '<span>Удалить</span>' : icon('trash')}</button>${radio(sel === c.id)}</div>`),
           `<button class="row has-ic cd-add" type="button" data-act="add"><span class="row-ic">${icon('plus')}</span><span class="row-main"><span class="row-t">Добавить карту</span></span></button>`,
         ])}</section>
-        <p class="hint cd-hint">${esc(typo(s.cards.length ? 'Чтобы удалить карту, нажмите на корзину и подтвердите вторым касанием.' : 'Карты пока нет: оплатить можно через СБП.'))}</p>
       </div>`,
     });
   };
@@ -273,7 +272,7 @@ function openName() {
     detents: ['auto'], className: 'sh-name',
     render(ctx) {
       const u = me() || { name: '' };
-      ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Как вас зовут</h2><p class="t-call c-2 sh-sub">${esc(typo('Имя видно на клубной карте и в приглашениях гостям.'))}</p></div>
+      ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Как вас зовут</h2><p class="t-call c-2 sh-sub">${esc(typo('Имя будет на клубной карте и в приглашениях.'))}</p></div>
         <div class="sheet-body"><label class="field"><input data-name type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" maxlength="30" value="${esc(u.name)}"></label><p class="hint" data-hint></p></div>
         <div class="sheet-foot"><button class="btn btn-y" data-act="go">Сохранить</button></div>`;
       const inp = $('[data-name]', ctx.el);

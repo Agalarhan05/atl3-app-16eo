@@ -129,7 +129,8 @@ export function onSystemBack(back) {
   // Браузер: держим одну запись в истории про запас, чтобы «назад» попадал к нам, а не закрывал страницу.
   const arm = () => { try { history.pushState({ atl: 1 }, ''); } catch {} };
   arm();
-  window.addEventListener('popstate', () => { if (back()) arm(); else history.back(); });
+  window.addEventListener('popstate', () => { if (/^#f[cn]:/.test(location.hash)) return;      // открыли ссылку с дневником или нормой, а не нажали «Назад»: разберёт app.js
+    if (back()) arm(); else history.back(); });
 }
 
 export const geo = () => new Promise(res => {

@@ -30,7 +30,7 @@
   radial-gradient(95% 120% at var(--gx) var(--gy),rgba(255,255,255,.36),rgba(255,255,255,.1) 36%,rgba(255,255,255,0) 60%),
   linear-gradient(112deg,rgba(255,255,255,0) 18%,rgba(255,247,196,.42) 42%,rgba(255,176,24,.2) 58%,rgba(255,255,255,0) 82%);
   background-size:100% 100%,240% 100%;background-position:0 0,calc(100% - var(--gx)) 0;background-repeat:no-repeat}
-.home-card .ccard-black:not(.is-expired)::before{animation:cardGlint 9s cubic-bezier(.3,.6,.3,1) var(--gl,0s) infinite}
+.home-card .ccard-black:not(.is-expired)::before{animation:cardGlint 9s cubic-bezier(.3,.6,.3,1) var(--gl,0s) 1}
 @keyframes cardGlint{0%{transform:translateX(-140%) skewX(-18deg)}19%,100%{transform:translateX(340%) skewX(-18deg)}}
 @media (prefers-reduced-motion:reduce){.home-card .ccard-black::before{animation:none}.home-card{transition:none}}
 .ccard-note{font-weight:540;font-size:13px;color:var(--card-2);padding-top:2px}

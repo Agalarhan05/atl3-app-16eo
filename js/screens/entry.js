@@ -8,6 +8,7 @@ import { openSheet, actionSheet, toast } from '../core/sheet.js';
 import { haptic, openExternal } from '../core/platform.js';
 import { store, myClub, club, visits, device, offlinePass, membership } from '../data/model.js';
 import { RULES } from '../data/rules.js';
+import { fold } from './train-ui.js';
 import * as backend from '../data/backend.mock.js';
 import { needNet } from './membership.js';
 
@@ -21,18 +22,17 @@ screen('entry', ctx => {
     ctx.el.innerHTML = page({
       title: 'Вход и телефон', sub: '',
       body: `<div class="en">
-        <section class="sec en-first"><ul class="en-why">
-          <li>${icon('refresh')}<span><b>${T(`Код меняется каждые ${secs}`)}</b>${T('Снимок экрана дверь не откроет, поэтому пересылать его нет смысла')}</span></li>
-          <li>${icon('lock')}<span><b>${T('Аккаунт открыт на одном телефоне')}</b>${T('По вашему абонементу никто другой не пройдёт, даже если узнает номер')}</span></li>
-          <li>${icon('offline')}<span><b>${T('Интернет у двери не нужен')}</b>${T(`Код работает без сети ${count(Math.round(RULES.offlineHours / 24), 'день', 'дня', 'дней')} подряд, потом телефону нужна минута интернета`)}</span></li>
-        </ul></section>
-        <section class="sec"><div class="sec-h"><h2 class="t-head">Ваш телефон</h2></div>${group([
-          row({ ic: 'phone', title: d.name, sub: `с ${fmt.dayY(d.since)}`, value: off.ok ? 'открыт' : 'нужна сеть' }),
-          row({ ic: 'swap', title: 'Сменить телефон', sub: d.canChange ? 'Войдите по номеру на новом телефоне' : `Самому — с ${fmt.day(d.next)}. Раньше — через менеджера`, act: 'swap', chev: true }),
-          row({ ic: 'lock', title: 'Телефон потерян или украден', act: 'lost', chev: true }),
+        <section class="sec en-first">${group([
+          row({ title: d.name, value: off.ok ? 'открыт' : 'нужна сеть' }),
+          row({ title: 'Сменить телефон', value: d.canChange ? '' : `с ${fmt.day(d.next)}`, act: 'swap', chev: true }),
+          row({ title: 'Телефон потерян или украден', act: 'lost', chev: true }),
         ])}</section>
-        ${membership() ? `<section class="sec"><div class="sec-h"><h2 class="t-head">Последние входы</h2></div>${vs.length ? group(vs.map(v => row({ ic: 'door', title: `${fmt.day(v.t)}, ${fmt.time(v.t)}`, sub: `${club(v.clubId).short}${v.disputed ? ', проверяем' : ''}`, right: v.disputed ? '' : `<button class="btn btn-s btn-line en-no" data-act="notme" data-t="${esc(v.t)}">Не я</button>` })))
-          : `<p class="t-call c-2">${T('После первого входа здесь появятся день, время и клуб')}</p>`}</section>` : ''}
+        ${membership() && vs.length ? `<section class="sec"><div class="sec-h"><h2 class="t-head">Последние входы</h2></div>${group(vs.map(v => row({ title: `${fmt.day(v.t)}, ${fmt.time(v.t)}`, value: v.disputed ? 'проверяем' : club(v.clubId).short, act: v.disputed ? '' : 'notme', chev: !v.disputed, data: `data-t="${esc(v.t)}"` })))}</section>` : ''}
+        <section class="sec">${group([
+          fold('Почему код меняется', '', `<p>${T(`Код меняется каждые ${secs}. Снимок экрана дверь не откроет, поэтому пересылать его нет смысла.`)}</p>`),
+          fold('Почему один телефон', '', `<p>${T('Аккаунт открыт на одном телефоне, чтобы по вашему абонементу никто другой не прошёл, даже если узнает номер.')}</p>`),
+          fold('Если нет интернета', '', `<p>${T(`Код работает без сети ${count(Math.round(RULES.offlineHours / 24), 'день', 'дня', 'дней')} подряд, потом телефону нужна минута интернета.`)}</p>`),
+        ])}</section>
       </div>`,
     });
   };
@@ -41,7 +41,7 @@ screen('entry', ctx => {
   ctx.acts({
     swap: () => openSwap(), lost: () => openLost(),
     notme: async b => {
-      const y = await actionSheet({ title: 'Это были не вы?', note: esc(typo('Администратор проверит, кто вошёл, и ответит в уведомлениях.')), items: [{ id: 'y', title: 'Да, проверьте', danger: true }], cancel: 'Нет, это я' });
+      const y = await actionSheet({ title: esc(`${fmt.day(b.dataset.t)}, ${fmt.time(b.dataset.t)}`), note: esc(typo('Если входили не вы, администратор проверит и ответит в уведомлениях.')), items: [{ id: 'y', title: 'Это был не я', danger: true }], cancel: 'Закрыть' });
       if (y !== 'y' || !needNet()) return; await backend.dispute({ visit: b.dataset.t }); haptic('success'); toast('Передали администратору', { icon: icon('check') });
     },
   });

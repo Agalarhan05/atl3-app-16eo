@@ -1,5 +1,5 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "7758d8cc0090";
+const VERSION = "6ffc6adf6b28";
 const CACHE = 'atl3-app-' + VERSION;
 const CLIPS = 'atl3-ex', CLIP_VERSION = "392472b3c36e";
 const FILES = [
@@ -14,9 +14,11 @@ const FILES = [
   "css/body.css",
   "css/book.css",
   "css/buy.css",
+  "css/calm.css",
   "css/card-live.css",
   "css/club.css",
   "css/clubs.css",
+  "css/coach.css",
   "css/day.css",
   "css/feedback.css",
   "css/food-add.css",
@@ -446,6 +448,7 @@ const FILES = [
   "js/core/ui.js",
   "js/data/backend.mock.js",
   "js/data/classes.js",
+  "js/data/coach.js",
   "js/data/exercises.js",
   "js/data/extext.js",
   "js/data/features.js",
@@ -469,14 +472,18 @@ const FILES = [
   "js/screens/card.js",
   "js/screens/club.js",
   "js/screens/clubs.js",
+  "js/screens/coach.js",
   "js/screens/entry.js",
   "js/screens/feedback.js",
   "js/screens/food-add.js",
+  "js/screens/food-coach.js",
+  "js/screens/food-kit.js",
   "js/screens/food-quiz.js",
   "js/screens/food.js",
   "js/screens/form.js",
   "js/screens/index.js",
   "js/screens/membership.js",
+  "js/screens/orb.js",
   "js/screens/pass.js",
   "js/screens/profile.js",
   "js/screens/review.js",
