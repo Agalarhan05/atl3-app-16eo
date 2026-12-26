@@ -174,3 +174,12 @@ html[data-side] .fm-empty .group{background:var(--s2)}
 @keyframes fmPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
 .fm-anim .fm-bead,.fm-anim .fm-yd{transform-box:fill-box;transform-origin:center;animation:fmPop .5s var(--e-out) both;animation-delay:calc(var(--i) * 22ms + .15s)}
 .fm-anim .fm-yd{animation-delay:calc(var(--i) * 45ms + .1s)}
+/* свёрнутые блоки «Прогресса» */
+.fm-folds{overflow:hidden}
+.fm-fold>summary{list-style:none;cursor:pointer;width:100%}
+.fm-fold>summary::-webkit-details-marker{display:none}
+.fm-fold>summary .row-ch{transition:transform .2s}
+.fm-fold[open]>summary .row-ch{transform:rotate(90deg)}
+.fm-fold+.fm-fold{border-top:1px solid rgba(0,0,0,.06)}
+.fm-fold>.sec{margin:0;padding:6px 16px 18px}
+.fm-fold>.sec>.fm-h{display:none}

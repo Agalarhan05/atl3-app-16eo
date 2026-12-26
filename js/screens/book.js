@@ -185,7 +185,7 @@ async function tapClass(c) {
     const id = await actionSheet({ title: `На это время уже есть запись`, note: esc(typo(`${other.title}, ${other.time}, ${club(other.clubId).short}.${away ? ' ' + away : ''}`)), items: [{ id: 'swap', title: esc(`Заменить на «${c.title}»`), icon: 'refresh' }], cancel: 'Оставить как есть' });
     if (id !== 'swap') return; await backend.cancelBooking(other.id);
   } else if (away) {
-    const id = await actionSheet({ title: esc(`${c.title}, ${c.time}`), note: esc(typo(away)), items: [{ id: 'yes', title: 'Записаться', icon: 'check' }, { id: 'buy', title: 'Купить разовое посещение', icon: 'ticket' }] });
+    const id = await actionSheet({ title: esc(`${c.title}, ${c.time}`), note: esc(typo(away)), items: [{ id: 'yes', title: 'Записаться, разовое оплачу в клубе', icon: 'check' }, { id: 'buy', title: 'Купить разовое посещение сейчас', icon: 'ticket' }] });
     if (id === 'buy') return go('single:' + c.clubId); if (id !== 'yes') return;
   }
   await doBook(c);
@@ -227,7 +227,7 @@ export function openClass(c0, { onTrainer = null } = {}) {
         const cta = c.past ? `<button class="btn btn-line" data-act="ok">Понятно</button>`
           : mineSt ? `<button class="btn btn-line" data-act="cancel">${st.s === 'waiting' ? 'Выйти из листа ожидания' : 'Отменить запись'}</button>`
           : st.s === 'queued' ? `<button class="btn btn-line" data-act="book">${icon('offline')}Ждёт сети</button>`
-          : `<button class="btn btn-y" data-act="book">${st.s === 'full' ? 'Встать в лист ожидания' : 'Записаться'}</button>`;
+          : `<button class="btn btn-y" data-act="book">${st.s === 'full' ? 'Встать в лист ожидания' : foreign(c) ? 'Записаться, разовое оплачу в клубе' : 'Записаться'}</button>`;
         const keep = $('.sheet-body', ctx.el)?.scrollTop || 0;
         const arc = (i, on) => { const a0 = (180 + i * 36 + 3) * Math.PI / 180, a1 = (180 + (i + 1) * 36 - 3) * Math.PI / 180, P = a => `${(40 + 30 * Math.cos(a)).toFixed(1)} ${(42 + 30 * Math.sin(a)).toFixed(1)}`; return `<path class="${on ? 'is-on' : ''}" style="animation-delay:${.18 + i * .07}s" d="M${P(a0)} A30 30 0 0 1 ${P(a1)}"/>`; };
         const capN = Math.max(0, c.cap || 0), meIdx = st.s === 'booked' ? Math.min(taken, capN - 1) : -1, freeN = Math.max(0, c.left - (st.s === 'booked' && c.left > 0 ? 1 : 0));
@@ -332,7 +332,7 @@ function centerDay(strip, instant, mref) {
 /* ───────── тренеры: портрет в скруглённом окне, имя, роль, стаж, звание ───────── */
 /** Чем тренер отличается от соседей: два первых направления, иначе его дисциплина */
 const specShort = t => { const xs = t.specializations || []; if (!xs.length) return ''; const two = xs[1] ? `${xs[0]}, ${xs[1].charAt(0).toLowerCase() + xs[1].slice(1)}` : xs[0]; return two.length <= 44 ? two : xs[0]; };
-const craft = t => { if (t.badge) return t.badge; const r = roleShort(t); if (!/^Персональный тренер( по фитнесу)?$/.test(r)) return r; const ti = String(t.titles || '').split(/[;.]/)[0].trim(); return ti && ti.length <= 26 ? ti : 'Персональный тренер'; };
+export const craft = t => { if (t.badge) return t.badge; const r = roleShort(t); if (!/^Персональный тренер( по фитнесу)?$/.test(r)) return r; const ti = String(t.titles || '').split(/[;.]/)[0].trim(); return ti && ti.length <= 26 ? ti : 'Персональный тренер'; };
 function trainerGrid(list) {
   return `<div class="bk-tg">${list.map(t => `<div class="bk-tc">
     <button class="bk-tc-m" data-act="trainer" data-id="${esc(t.id)}">
@@ -353,7 +353,11 @@ const openBookings = from => (from ? nav.push('bookings', {}, { from }) : go('bo
 /** Полоса экрана из стопки узнаёт, прокручен ли экран, только после вставки в документ */
 const chrome = ctx => requestAnimationFrame(() => ctx.scroller()?.dispatchEvent(new Event('scroll')));
 
-/* ───────── вкладка «Запись» ───────── */
+/* ───────── вкладка «Запись»: тренеры и групповые занятия. go('book:trainers') и go('book:classes') открывают нужный раздел ───────── */
+route('book', arg => {
+  if (arg === 'trainers' || arg === 'classes') { UI.seg = arg; if (arg === 'classes') UI.day = today(); saveUI(); }
+  try { nav.popToRoot(); nav.tab('book'); } catch (e) { console.warn(e); }
+});
 screen('book', ctx => {
   let shown = true, dirty = false, segCtl = null, lastSide = side(), byKey = new Map();
   const mref = {};
@@ -435,7 +439,8 @@ screen('book', ctx => {
     lastSide = side();
     const n = upcoming().length;
     ctx.el.innerHTML = `<div class="scroll bk" style="padding-top:var(--sat)">
-      <header class="bk-top"><h1 class="t-title2">Запись</h1><span class="bar-sp"></span>
+      <header class="bk-top ${ctx.root ? '' : 'is-over'}">${ctx.root ? '' : `<button class="ibtn bk-back" data-nav="back" aria-label="Назад">${icon('left')}</button>`}<h1 class="t-title2">Запись</h1><span class="bar-sp"></span>
+        <button class="bk-mine bk-hub" data-act="hub" aria-label="Клуб: клубы, карта, абонемент">${icon('pin')}<span>Клубы</span></button>
         <button class="bk-mine" data-act="bookings">${icon('calendar-check')}<span>Мои записи</span><i ${n ? '' : 'hidden'}>${n || ''}</i></button></header>
       <div class="bk-hero" data-hero>${hero()}</div>
       ${women() && hasClasses() ? `<div class="sec bk-segw"><div data-seg></div></div>` : ''}
@@ -474,6 +479,7 @@ screen('book', ctx => {
   const tick = setInterval(() => { if (shown && document.visibilityState === 'visible') paintHero(); }, 60000);
   ctx.acts({
     bookings: b => openBookings(b),
+    hub: () => go('club'),
     buy: () => go('buy'),
     day: b => { if (b.classList.contains('is-on')) return; selectDay(b.dataset.d); },
     jump: b => { if (UI.seg !== 'classes' && segCtl) { UI.seg = 'classes'; segCtl.set('classes'); paintPanel(); } $$('.bk-day', ctx.el).length && selectDay(b.dataset.d, { scrollTo: b.dataset.key }); },
@@ -643,7 +649,8 @@ screen('bookings', ctx => {
     const byDay = new Map(); bs.forEach(b => { if (!byDay.has(b.date)) byDay.set(b.date, []); byDay.get(b.date).push(b); });
     return [...byDay].map(([d, xs]) => `<div class="sec bk-bd"><div class="sec-h"><h2 class="t-head">${esc(dayTitle(d))}</h2>${d === today() ? `<span class="t-foot c-acc">${esc(`ближайшая ${untilText(d, xs[0].time)}`)}</span>` : ''}</div>
       <div class="bk-bl">${xs.map(b => {
-        const stTxt = b.kind === 'pt' ? 'ждёт подтверждения' : b.wait ? waitLong(b.wait) : 'вы записаны';
+        const sg = store.get().single, need = b.kind !== 'pt' && foreign(b) && !(sg && sg.clubId === b.clubId && sg.date === b.date);
+        const stTxt = (b.kind === 'pt' ? 'ждёт подтверждения' : b.wait ? waitLong(b.wait) : 'вы записаны') + (need ? ', нужно разовое посещение' : '');
         return `<div class="bk-sw" data-id="${esc(b.id)}"><button class="bk-sw-x" data-act="cancel" data-id="${esc(b.id)}" tabindex="-1">${icon('x-circle')}<span>Отменить</span></button>
           <div class="bk-b" data-act="menu" data-id="${esc(b.id)}">
             <span class="bk-cl-time"><b>${esc(b.time)}</b><span>${b.durationMin || 60} мин</span></span>

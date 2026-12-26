@@ -316,3 +316,59 @@
 .wk-mon::first-letter{text-transform:uppercase}
 
 @media (prefers-reduced-motion:reduce){.wk-ok{animation:none}.tv-v,.tv-tap i,.tr-bar i,.wk-seg i{transition:none}}
+
+/* ───── вкладка «Тренировки»: шапка и четыре раздела (План · Упражнения · Программы · Прогресс) ───── */
+.is-root>.scroll.tr{padding-bottom:calc(var(--sab) + var(--dock-h) + 36px)}
+.tr-hd{flex:none;position:relative;z-index:3;padding-top:var(--sat);background:var(--bg)}
+.tr-hd-r{display:flex;align-items:center;height:52px;padding:0 8px 0 var(--pad)}
+.tr-hd-r>.ibtn[data-nav]{margin-left:-12px}
+.tr-hd-t{font-weight:680;font-size:28px;line-height:1;letter-spacing:-.035em}
+.tr-tabs{position:relative;display:flex;justify-content:space-between;gap:14px;padding:0 var(--pad);overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 -1px 0 var(--line)}
+.tr-tabs::-webkit-scrollbar{display:none}
+.tr-tabs button{flex:none;height:44px;font-weight:580;font-size:15px;letter-spacing:-.012em;color:var(--t3);transition:color .18s}
+.tr-tabs button.is-on{color:var(--t1)}
+.tr-tabs-th{position:absolute;left:0;bottom:0;height:2.5px;border-radius:2px;background:var(--t1);transition:transform .28s var(--e-out),width .28s var(--e-out)}
+@keyframes tr-in-r{from{opacity:0;transform:translate3d(18px,0,0)}}
+@keyframes tr-in-l{from{opacity:0;transform:translate3d(-18px,0,0)}}
+.tr-in-r{animation:tr-in-r .26s var(--e-out)}
+.tr-in-l{animation:tr-in-l .26s var(--e-out)}
+@media (prefers-reduced-motion:reduce){.tr-in-r,.tr-in-l{animation:none}.tr-tabs-th{transition:none}}
+/* План: неделя и «было» стоят плотно под карточкой тренировки */
+.tr-dyn>.fm-week{margin-top:14px}
+.tr-dyn>.sec:has(.tr-recent){margin-top:14px}
+.tr-recent .row-v{font-size:14.5px}
+.tr-fold .row-ch{transition:transform .2s var(--e-out)}
+.tr-fold.is-open .row-ch{transform:rotate(90deg)}
+.tr-fold-b{display:flex;flex-direction:column;gap:10px;padding:2px 16px 14px}
+.tr-fold-b[hidden]{display:none}
+.tr-rec{font-size:15px;white-space:nowrap}
+/* Программы: подбор — главное действие раздела */
+.tr-pick{display:flex;align-items:center;gap:12px;width:100%;padding:16px 14px 16px 18px;border-radius:var(--r-l);background:var(--act);color:var(--on-act);text-align:left}
+.tr-pick.is-down{background:var(--act-press)}
+.tr-pick-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tr-pick-t b{font-weight:620;font-size:18px;letter-spacing:-.02em}
+.tr-pick-t span{font-size:14px;line-height:1.3;opacity:.72}
+.tr-pick i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14)}
+.tr-pick i svg{width:18px;height:18px}
+.tr-sec2{margin-top:18px}
+/* Прогресс: блоки бывшей «Формы» внутри раздела */
+.tr .fm{padding-top:0}
+.tr .fm-say{padding-top:18px}
+/* в «Плане» неделя компактная: правка цели — в «Прогрессе», здесь только «сколько из скольких» и дни */
+.tr-dyn>.fm-week{padding-bottom:14px}
+.tr-dyn>.fm-week .fm-goal{display:none}
+.tr-dyn>.fm-week .fm-ring{width:84px;height:84px}
+.tr-dyn>.fm-week .fm-ring svg{width:84px;height:84px}
+.tr-dyn>.fm-week .fm-ring-c b{font-size:30px}
+.tr-dyn>.fm-week .fm-ring-c em{font-size:11.5px}
+/* входы «Прогресса» стоят одной стопкой */
+.tr .fm-body>.sec:has(.bd-entry),.tr .fm-body>.sec:has(.ach-entry){margin-top:10px}
+.tr .fm-body>.sec:first-child{margin-top:20px}
+/* режим тренировки: пустая заметка — тихая строка, не спорит с весом и повторами */
+.wk-note:not(.is-on){min-height:36px;margin-bottom:-6px;font-size:13.5px}
+/* План: «С тренером» — лица тренеров клуба между тренировкой и неделей */
+.tr-coach{margin-top:22px}
+.tr-coach .sec-h{margin-bottom:2px}
+.tr-coach-s{margin-bottom:12px;font-size:14.5px}
+.tr-coach-g{margin-top:12px}
+.tr-coach+.fm-week{margin-top:22px}

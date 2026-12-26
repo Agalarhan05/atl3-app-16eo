@@ -62,6 +62,11 @@ screen('profile', ctx => {
           row({ ic: 'card', title: 'Способы оплаты', value: methodName(S().payMethod), act: 'cards', chev: true }),
           row({ ic: 'receipt', title: 'Платежи', sub: payments().length ? `Последний ${fmt.day(iso(payments()[0].t))}, ${rub(payments()[0].amount)}` : '', value: payments().length ? String(payments().length) : '', act: 'payments', chev: true }),
         ].filter(Boolean))}</section>
+        ${has('food') || has('form') ? `<section class="sec">${group([
+          has('food') ? row({ ic: 'food', title: 'Питание', sub: 'План, норма и подписка', act: 'foodplan', chev: true }) : '',
+          has('form') ? row({ ic: 'pulse', title: 'Тело', sub: 'Вес и замеры', act: 'body', chev: true }) : '',
+          has('form') ? row({ ic: 'medal', title: 'Достижения', sub: 'Вызов месяца и значки', act: 'achieve', chev: true }) : '',
+        ].filter(Boolean))}</section>` : ''}
         <section class="sec">${group([
           anon ? '' : row({ ic: 'lock', title: 'Вход и телефон', value: device().name, act: 'entry', chev: true }),
           row({ ic: 'bell', title: 'Уведомления', value: st.push && !pushAsk() ? 'включены' : 'выключены', act: 'settings', chev: true }),
@@ -69,6 +74,7 @@ screen('profile', ctx => {
           row({ ic: 'nav', title: 'Маршруты', value: routeTitle(S().routeApp) || 'спрашивать', act: 'routes', chev: true }),
         ].filter(Boolean))}</section>
         <section class="sec">${group([
+          row({ ic: 'club', title: 'Клуб', sub: 'Клубы и карта, абонемент, новости', act: 'hub', chev: true }),
           row({ ic: 'headset', title: 'Поддержка', sub: 'Вопрос администратору клуба', act: 'support', chev: true }),
           has('feedback') ? row({ ic: 'flag', title: 'Замечание или предложение', sub: 'Управляющий клуба увидит сразу', act: 'fbk', chev: true }) : '',
           has('feedback') ? row({ ic: 'list', title: 'Мои обращения', act: 'fbks', chev: true }) : '',
@@ -93,6 +99,7 @@ screen('profile', ctx => {
   ctx.acts({
     mem: () => nav.push('membership'), card: () => go('card'), cards: () => nav.push('cards'), payments: () => go('payments'), account: () => go('account'), entry: () => go('entry'), settings: () => nav.push('settings'),
     support: () => go('support'), docs: () => go('docs'), fbk: () => go('feedback'), fbks: () => go('feedbacks'),
+    hub: () => go('club'), foodplan: () => go('food-plan'), body: () => go('body'), achieve: () => go('achieve'),
     haptics: b => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); setHaptics(on); if (on) haptic('select'); backend.setSetting('haptics', on); },
     routes: async () => {
       const list = routeLinks([0, 0], ''), cur = S().routeApp;

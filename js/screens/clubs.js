@@ -2,10 +2,11 @@
 // Карта целиком лежит в приложении (плитки, шрифты, стиль), работает без сети. Библиотеки подгружаются при первом показе вкладки.
 // Маркер клуба — капсула с названием и загруженностью; «вы здесь» — жёлтая точка. «Когда пойду» перематывает день: маркеры,
 // фраза сверху и лист пересчитываются на выбранный час.
-// Объявляет: screen('clubs') — корень вкладки; route('club', id) — открыть вкладку, выбрать клуб и поднять лист.
+// Объявляет: screen('clubs') — карта, открывается поверх; route('club', id) — открыть карту, выбрать клуб и поднять лист; route('club') — экран «Клуб».
 import { screen, nav } from '../core/nav.js';
-import { route, go } from './routes.js';
+import { route, go, isTab } from './routes.js';
 import { outageLine } from './status.js';
+import { craft } from './book.js';
 import { $, $$, esc, el as make, iso, addDays, toDate, typo, rub, plural, cap } from '../core/dom.js';
 import { icon, photo } from '../core/ui.js';
 import { dayArea, interp } from '../core/charts.js';
@@ -154,10 +155,11 @@ function order() {
 let inst = null;
 screen('clubs', ctx => {
   ctx.el.classList.add('cl');
+  if (!ctx.root) ctx.el.classList.add('is-over');      // экран открыт поверх вкладки «Клуб»: своя кнопка «назад», дока под ним нет
   ctx.el.innerHTML = `
     <div class="cl-map" aria-label="Карта клубов"></div>
     <div class="cl-dim"></div>
-    <header class="cl-top"><h1 class="t-title2 cl-say"></h1></header>
+    <header class="cl-top">${ctx.root ? '' : `<button class="ibtn cl-back" data-nav="back" aria-label="Назад">${icon('left')}</button>`}<h1 class="t-title2 cl-say"></h1></header>
     <div class="cl-layer">
       <div class="cl-ctrls">
         <span class="cl-osm">© OpenStreetMap</span>
@@ -425,8 +427,9 @@ screen('clubs', ctx => {
   }
   function setDet(i) { if (sheet) { sheet.setDetent(i); } }
   function back() {
-    if (cameFrom && view.sel) { const t = cameFrom; cameFrom = null; deselect(); nav.tab(t); return true; }
+    if (cameFrom && view.sel) { cameFrom = null; view.sel = null; view.det = 0; scrubAt = null; saveView(); return false; }   // клуб открыли по ссылке: «назад» одним шагом возвращает туда, откуда пришли
     if (view.sel) { const d = sheet ? sheet.detent : 0; if (d > 0) setDet(d - 1); else deselect(); return true; }
+    if (!ctx.root) return false;
     nav.tab('today'); return true;
   }
 
@@ -555,7 +558,7 @@ screen('clubs', ctx => {
       if (mapState === 'none') buildMap();
       else if (map) { map.resize(); paintMarkers(); }
     },
-    hide() { shown = false; cameFrom = null; if (map) map.stop(); dropSheet(); },
+    hide() { shown = false; if (ctx.root) cameFrom = null; if (map) map.stop(); dropSheet(); },
     again() { if (view.sel) deselect(); else fitAll(); },
     back,
     destroy() {
@@ -655,7 +658,7 @@ screen('clubs', ctx => {
   function trainersHTML(c) {
     const ts = trainersFor(c.id).filter(t => t.photo); if (!ts.length) return '';
     return `<section class="cl-sec"><h3 class="t-head">Тренеры клуба</h3>
-      <div class="faces" data-scroll>${ts.map(t => `<button class="face tap" data-act="trainer" data-id="${t.id}"><span class="face-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${esc((t.experience || '').replace(/^Стаж\s*/i, 'стаж '))}</span></button>`).join('')}</div></section>`;
+      <div class="faces" data-scroll>${ts.map(t => `<button class="face tap" data-act="trainer" data-id="${t.id}"><span class="face-ph">${photo(t.photo, t.name)}</span><b>${esc(t.name)}</b><span>${esc(typo(craft(t)))}</span><span class="face-x">${esc((t.experience || '').replace(/^Стаж\s*/i, 'стаж '))}</span></button>`).join('')}</div></section>`;
   }
   function buyHTML(c, m) {
     const pf = priceFrom(c.id), sg = singleFor(c.id), mine = m && m.clubId === c.id;
@@ -713,9 +716,14 @@ async function copyText(t) {
 let cameFrom = null;   // клуб открыли с другой вкладки: «назад» возвращает туда одним шагом
 route('club', id => {
   const target = clubs().some(c => c.id === id) ? id : myClub().id;
-  nav.popToRoot({ instant: true });
-  const from = nav.current();
-  if (from !== 'clubs') nav.tab('clubs');
-  cameFrom = from && from !== 'clubs' ? from : null;
+  if (id === undefined) {                 // go('club') без клуба — экран «Клуб»: вкладкой, где он в доке, иначе поверх
+    try { if (isTab('club')) { nav.popToRoot(); nav.tab('club'); } else if (nav.top()?.name !== 'club') nav.push('club'); } catch (e) { console.warn(e); }
+    return;
+  }
+  if (nav.top()?.name === 'clubs' && inst) { inst.select(target, { det: 1 }); return; }
+  view.sel = null; view.det = 0;
+  nav.push('clubs');
+  cameFrom = nav.current() || 'today';
   requestAnimationFrame(() => inst?.select(target, { det: 1 }));
 });
+route('clubs', () => { if (nav.top()?.name === 'clubs') return; view.sel = null; view.det = 0; nav.push('clubs'); });

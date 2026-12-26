@@ -436,3 +436,6 @@ html[data-side] .cx-bar i{background:var(--bg)}
 .bk-tc-ph .ph-none::before,.tr-ph .ph-none::before{content:"";width:46%;aspect-ratio:303/224;background:#141310;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
 :root{--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 302.98 223.82'%3E%3Cpath fill-rule='evenodd' d='M272.58 102.49L240.12 126.08L302.98 201.76L277.76 102.13L250.30 0.00L0.00 223.82L272.58 102.49Z'/%3E%3C/svg%3E")}
 .tr-ph .ph-none::before{width:auto;height:46%}
+
+/* 491: «Запись» открыта поверх вкладки «Клуб» */
+.bk-top.is-over{padding-left:4px;gap:2px}

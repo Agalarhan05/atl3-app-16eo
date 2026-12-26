@@ -59,3 +59,11 @@ html[data-side] .nextb-d{background:var(--s3)}
 @keyframes homeIn{from{opacity:0;transform:translateY(16px)}}
 .home.is-first .home-card{animation-name:homeCard;animation-duration:.75s}
 @keyframes homeCard{from{opacity:0;transform:translateY(22px) scale(.965)}}
+/* плашка клуба в шапке «Сегодня»: вход в «Клуб» без прокрутки */
+.club-pill{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:5px;height:36px;margin-left:10px;padding:0 8px 0 10px;border-radius:999px;background:var(--s2);font-size:14px;color:inherit}
+.club-pill b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:560}
+.club-pill svg{flex:none;width:16px;height:16px}
+.club-pill svg:last-child{width:14px;height:14px;opacity:.45}
+.home-top .bar-sp{flex:1 0 6px}
+.face .face-x{font-size:12px;opacity:.75}
+.face>span:not(.face-ph):not(.face-x){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

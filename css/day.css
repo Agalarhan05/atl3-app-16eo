@@ -52,3 +52,36 @@ html[data-side] .ai-me{background:var(--s3);color:var(--t1)}
 .field.is-bad{box-shadow:inset 0 0 0 1.5px var(--alert)}
 .wl-cell{box-shadow:inset 0 0 0 1.5px var(--line)}
 .wl-cell.is-cur{box-shadow:inset 0 0 0 1.5px var(--acc)}
+
+/* 491: док из четырёх разделов — ширина вкладки идёт за подписью, а не поровну */
+.dock-tab{flex:1 1 auto;padding:0 9px;min-width:0}
+.dock-tab span:last-child{white-space:nowrap}
+@media (max-width:384px){.dock-tab{font-size:10.5px;padding:0 5px;letter-spacing:-.01em}}
+
+/* 491: «Мой день» на главной — питание и тренировка, две равные плитки */
+.day-sec{margin-top:18px}
+.quick.is-one{grid-template-columns:1fr}
+.day-b{min-height:148px;gap:12px;cursor:pointer}
+.day-top{display:flex;align-items:center;justify-content:space-between;width:100%}
+.day-go{flex:none;width:44px;height:44px;border-radius:50%;background:var(--act);color:var(--on-act);display:grid;place-items:center;transition:transform .2s var(--e-out),background .15s}
+.day-go.is-down{transform:scale(.9);background:var(--act-press)}
+.day-go svg{width:22px;height:22px}
+.day-t i{font-style:normal;font-weight:520;font-size:12.5px;line-height:1.25;color:var(--t3)}
+.day-t b{font-size:21px;font-weight:680;line-height:1.12;letter-spacing:-.028em;margin:1px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-variant-numeric:tabular-nums}
+.day-t b small{font-size:13.5px;font-weight:560;letter-spacing:-.005em;color:var(--t2);margin-left:5px}
+.day-b.is-new .day-t b,.day-b .day-t b:not(:has(small)){font-size:17px;letter-spacing:-.02em;line-height:1.18}
+.day-b .qring.is-over .qring-p{stroke:var(--ink)}
+.quick.is-one .day-b{min-height:0;flex-direction:row;align-items:center}
+.quick.is-one .day-top{width:auto;gap:12px;order:2;margin-left:auto}
+.quick.is-one .day-top .qring{display:none}
+
+/* 491: вход в «Клуб» с главной — у блока зала */
+.hall-more{display:inline-flex;align-items:center;gap:2px}
+.hall-more svg{width:15px;height:15px;margin-right:-3px}
+/* 491: в шапке «Записи» вход в «Клуб» */
+.bk-hub{padding:0 10px;color:var(--t2)}
+.day-t b{word-spacing:-.14em}
+.day-t em{min-height:2.5em}
+.quick.is-one .day-t em{min-height:0}
+.bk-mine span{white-space:nowrap}
+@media (max-width:384px){.bk-hub span{display:none}.bk-hub{padding:0 8px}}

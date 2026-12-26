@@ -35,11 +35,12 @@ store.sub(s => {
 /* ───────── док ───────── */
 const ALL_TABS = [
   { id: 'today', label: 'Сегодня', ic: 'home' },
-  { id: 'clubs', label: 'Клубы', ic: 'pin' },
-  { id: 'book', label: 'Запись', ic: 'calendar', need: 'booking' },
-  { id: 'form', label: 'Форма', ic: 'form', need: 'form' },
+  { id: 'train', label: 'Тренировки', ic: 'barbell', need: 'train' },
+  { id: 'food', label: 'Питание', ic: 'food', need: 'food' },
+  { id: 'book', label: 'Запись', ic: 'calendar', need: 'booking' },      // тренеры и групповые занятия: продажи клуба всегда под рукой
+  { id: 'club', label: 'Клуб', ic: 'club', unless: 'booking' },            // пока запись закрыта (первая версия), её место занимает «Клуб»
 ];
-const TABS = ALL_TABS.filter(t => !t.need || has(t.need));
+const TABS = ALL_TABS.filter(t => (!t.need || has(t.need)) && (!t.unless || !has(t.unless)));
 const dock = $('#dock');
 let thumbX, thumbEl;
 function renderDock() {
@@ -49,7 +50,7 @@ function renderDock() {
   thumbX = motion(0, v => { thumbEl.style.transform = `translate3d(${v}px,0,0)`; });
   dock.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]');
-    if (t) { haptic('select'); nav.popToRoot?.(); nav.tab(t.dataset.tab); return; }
+    if (t) { haptic('select'); nav.popToRoot?.(); try { nav.tab(t.dataset.tab); } catch (err) { console.warn('Раздел не загрузился:', t.dataset.tab, err); } return; }
     if (e.target.closest('[data-pass]')) { haptic('medium'); openPass({ from: $('.dock-pass', dock) }); }
   });
   // пропуск можно вытянуть вверх пальцем прямо с кнопки

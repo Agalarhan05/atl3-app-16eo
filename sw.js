@@ -1,5 +1,5 @@
 // Сгенерировано gen-sw.mjs — не править руками.
-const VERSION = "fb57aba0709c";
+const VERSION = "7758d8cc0090";
 const CACHE = 'atl3-app-' + VERSION;
 const CLIPS = 'atl3-ex', CLIP_VERSION = "392472b3c36e";
 const FILES = [
@@ -15,9 +15,12 @@ const FILES = [
   "css/book.css",
   "css/buy.css",
   "css/card-live.css",
+  "css/club.css",
   "css/clubs.css",
   "css/day.css",
   "css/feedback.css",
+  "css/food-add.css",
+  "css/food.css",
   "css/form.css",
   "css/kit.css",
   "css/pass.css",
@@ -446,6 +449,8 @@ const FILES = [
   "js/data/exercises.js",
   "js/data/extext.js",
   "js/data/features.js",
+  "js/data/food.js",
+  "js/data/foods.js",
   "js/data/model.js",
   "js/data/notify.js",
   "js/data/outage.js",
@@ -462,9 +467,13 @@ const FILES = [
   "js/screens/book.js",
   "js/screens/buy.js",
   "js/screens/card.js",
+  "js/screens/club.js",
   "js/screens/clubs.js",
   "js/screens/entry.js",
   "js/screens/feedback.js",
+  "js/screens/food-add.js",
+  "js/screens/food-quiz.js",
+  "js/screens/food.js",
   "js/screens/form.js",
   "js/screens/index.js",
   "js/screens/membership.js",

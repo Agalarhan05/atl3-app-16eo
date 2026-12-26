@@ -13,6 +13,7 @@ export const FIRST = {
   ask: false,            // разговор с клубом внутри приложения (есть WhatsApp и звонок)
   feedback: false,       // замечания с фото
   review: false,         // оценка тренера
+  food: false,           // питание: счётчик калорий по фото, пробные дни и подписка
   cards: false,          // выбор вида карты: кому какая положена, клуб ещё не решил
 };
 const KEY = 'atletica3.first';
@@ -24,5 +25,5 @@ export const setFirst = v => { first = !!v; try { localStorage.setItem(KEY, v ? 
 export const has = name => !first || FIRST[name] !== false;
 
 // имя перехода → раздел; закрытый раздел не открывается ни по ссылке, ни из уведомления
-const OF = { buy: 'buy', renew: 'buy', single: 'buy', book: 'booking', bookings: 'booking', trainers: 'booking', trainer: 'booking', cocktail: 'cocktail', form: 'form', body: 'form', achieve: 'form', goal: 'form', train: 'train', ask: 'ask', feedback: 'feedback', feedbacks: 'feedback', review: 'review' };
+const OF = { buy: 'buy', renew: 'buy', single: 'buy', book: 'booking', bookings: 'booking', trainers: 'booking', trainer: 'booking', cocktail: 'cocktail', form: 'form', body: 'form', achieve: 'form', goal: 'form', train: 'train', ask: 'ask', feedback: 'feedback', feedbacks: 'feedback', review: 'review', food: 'food', 'food-add': 'food', 'food-quiz': 'food', meal: 'food', scan: 'food', 'food-plan': 'food', 'food-stats': 'food', paywall: 'food' };
 export const openFor = name => has(OF[name] || name);

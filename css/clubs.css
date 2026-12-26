@@ -205,3 +205,9 @@ html[data-side] .cl-steps b{background:var(--s3)}
 .cl-view-x svg{width:22px;height:22px}
 .cl-view-cap{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--sab) + 28px);color:rgba(246,243,236,.78);font-weight:500;font-size:14px;line-height:1.4;opacity:0;transition:opacity .25s}
 .cl-view.is-on .cl-view-cap{opacity:1}
+
+/* 491: карта открыта поверх вкладки «Клуб» — дока под ней нет, слева кнопка «назад» */
+.cl.is-over .cl-layer{bottom:max(var(--sab),10px)}
+.cl.is-over .cl-fb{padding-bottom:calc(var(--sab) + 28px)}
+.cl.is-over .cl-top{padding-left:60px}
+.cl-back{position:absolute;left:8px;top:calc(var(--sat) + 6px);pointer-events:auto;background:var(--s2);box-shadow:var(--shadow-obj)}

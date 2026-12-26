@@ -10,7 +10,7 @@ import { icon, logo, countUp, drawIn, smooth, polar, segmented } from '../core/u
 import { haptic, share } from '../core/platform.js';
 import { openSheet, toast } from '../core/sheet.js';
 import * as backend from '../data/backend.mock.js';
-import { trainEntry } from '../data/exercises.js';
+import { trainState } from '../data/exercises.js';
 import { bodyEntry } from './body.js';
 import { achieveEntry } from './achieve.js';
 import { store, me, side, membership, visits, habits, monthVs, yearDays, costPerVisit, now, today, mondayOf, wdOf, club } from '../data/model.js';
@@ -25,8 +25,9 @@ const MON_G = ['января', 'февраля', 'марта', 'апреля', '
 const MON_P = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
 const MON_N = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 const NB = ' ';
-const tr = n => count(n, 'тренировка', 'тренировки', 'тренировок');
-const trW = n => plural(n, 'тренировка', 'тренировки', 'тренировок');
+const tr = n => count(n, 'посещение', 'посещения', 'посещений');      // входы в клуб; тренировки журнала считает trJ
+const trJ = n => count(n, 'тренировка', 'тренировки', 'тренировок');
+const trW = n => plural(n, 'посещение', 'посещения', 'посещений');
 const wk = n => count(n, 'неделя', 'недели', 'недель');
 const hrs = n => count(n, 'час', 'часа', 'часов');
 const hh = h => `${String(h % 24).padStart(2, '0')}:00`;
@@ -71,7 +72,7 @@ const portrait = (h, top) => (top ? `${h.persona}. Чаще всего ${WD_N[to
 
 /** Одна фраза о человеке по шаблону из его данных */
 function headline(F) {
-  if (!F.total) return F.m ? ['Здесь будет ваша история в зале', 'Она начнётся с первой тренировки'] : ['Здесь будет ваша история в зале', 'Она начнётся с первой тренировки'];
+  if (!F.total) return F.m ? ['Здесь будет ваша история в зале', 'Она начнётся с первого посещения'] : ['Здесь будет ваша история в зале', 'Она начнётся с первого посещения'];
   const m = F.m, wd = wdOf(F.d);
   if (m?.state === 'frozen') return [`Абонемент на паузе по ${dayM(m.frozenLast)}`, 'Пауза серию не прерывает'];
   if (F.streak >= 4 && F.streak === F.best) return [`${wk(F.streak)} подряд`, 'Это ваш рекорд'];
@@ -107,15 +108,15 @@ function weekBlock(F) {
   const g = F.goal, c = F.wcount, S = 104, sw = 9, r = (S - sw) / 2, C = S / 2, gap = g > 1 ? 16 : 0, span = (360 - g * gap) / g;
   const segs = Array.from({ length: g }, (_, i) => { const a0 = i * (span + gap) + gap / 2; return `${g === 1 ? `<circle cx="${C}" cy="${C}" r="${r}" class="fm-seg ${c ? 'is-on' : ''}"/>` : `<path d="${arcP(C, r, a0, a0 + span)}" class="fm-seg ${i < c ? 'is-on draw' : ''}"/>`}`; }).join('');
   const left = Math.max(0, g - c), daysLeft = 8 - wdOf(F.d);
-  const say = F.m?.state === 'frozen' && c === 0 ? 'Неделя на паузе' : c >= g ? 'Цель недели взята' : c === 0 ? `Цель недели: ${tr(g)}` : `Ещё ${left === 1 ? 'одна тренировка' : tr(left)} до цели`;
-  const sub = F.m?.state === 'frozen' ? `пауза по ${dayM(F.m.frozenLast)}` : c >= g ? (c > g ? `${tr(c)} при цели ${g}. Неделя засчитана` : 'Неделя засчитана, дальше по желанию') : `до конца недели ${count(daysLeft, 'день', 'дня', 'дней')}`;
+  const say = F.m?.state === 'frozen' && c === 0 ? 'Неделя на паузе' : c >= g ? 'Цель недели взята' : `${c} из ${g} на этой неделе`;
+  const sub = F.m?.state === 'frozen' ? `пауза по ${dayM(F.m.frozenLast)}` : '';      // о неделе одна строка: остальное говорят кольцо и дни
   return `<section class="sec fm-week">
     <div class="fm-week-top">
       <div class="fm-ring">${svgEl(S, S, segs)}<span class="fm-ring-c"><b data-count="${c}">${c}</b><em>${c > g ? 'за неделю' : `из ${g}`}</em></span></div>
       <div class="fm-week-t"><b class="t-head">${T(say)}</b><span class="t-foot c-2" data-read="week">${T(sub)}</span></div>
     </div>
     <div class="fm-days" data-chart="days">${F.week.map((x, i) => `<span class="fm-day ${x.on ? 'is-on' : ''} ${x.future ? 'is-future' : ''} ${x.today ? 'is-today' : ''}"><i>${toDate(x.date).getDate()}</i><em>${WD_S[i]}</em></span>`).join('')}</div>
-    <button class="fm-goal tap" data-act="goal"><span>Цель: ${tr(g)} в неделю</span>${icon('right', 'row-ch')}</button>
+    <button class="fm-goal tap" data-act="goal"><span>Цель: ${g} ${plural(g, 'раз', 'раза', 'раз')} в неделю</span>${icon('right', 'row-ch')}</button>
   </section>`;
 }
 function wireWeek(root, F) {
@@ -130,12 +131,12 @@ function wireWeek(root, F) {
 /* ───────── 2. недели подряд: 26 недель одной лентой ───────── */
 function weeksBlock(F, said) {
   const rec = F.streak && F.streak === F.best;
-  const since = F.streakFrom && F.streak > 1 ? `Без пропущенных недель с ${dayM(F.streakFrom)}` : 'Неделя засчитывается с одной тренировки';
-  const sub = F.streak ? (rec ? `${since}. Это рекорд` : `${since}. Рекорд ${wk(F.best)}`) : `Ваш рекорд, ${wk(F.best)}, остаётся с вами. Новая серия начнётся с одной тренировки`;
+  const since = F.streakFrom && F.streak > 1 ? `Без пропущенных недель с ${dayM(F.streakFrom)}` : 'Неделя засчитывается с одного посещения';
+  const sub = F.streak ? (rec ? `${since}. Это рекорд` : `${since}. Рекорд ${wk(F.best)}`) : `Ваш рекорд, ${wk(F.best)}, остаётся с вами. Новая серия начнётся с одного посещения`;
   return `<section class="sec fm-weeks">
     <h2 class="t-head fm-h">${said ? 'Полгода по неделям' : 'Недели подряд'}</h2>
     ${said ? `<p class="t-title2">${T(F.streakFrom && F.streak > 1 ? `Ни одной пропущенной недели с ${dayM(F.streakFrom)}` : since)}</p>
-    <p class="fm-read t-call c-2" data-read="weeks">${T('Точка — тренировка, линия снизу — недели подряд')}</p>`
+    <p class="fm-read t-call c-2" data-read="weeks">${T('Точка — посещение, линия снизу — недели подряд')}</p>`
     : `<p class="fm-big"><b data-count="${F.streak}">${F.streak}</b><span>${plural(F.streak, 'неделя', 'недели', 'недель')} подряд</span></p>
     <p class="fm-read t-call c-2" data-read="weeks">${T(sub)}</p>`}
     <div class="fm-chart" data-chart="weeks"></div>
@@ -172,7 +173,7 @@ function drawWeeks(root, F) {
   touch(host, {
     pick: x => Math.max(0, Math.min(n - 1, Math.round((x - P) / step))),
     show: i => { const w = band[i]; col.setAttribute('x', f1(X(i) - step / 2)); col.style.opacity = 1;
-      ro.set(`${w.current ? 'Эта неделя, ' : ''}${weekRange(w)}: ${w.paused ? 'пауза' : w.pre ? 'до первой тренировки' : tr(w.n)}${w.n >= F.goal && !w.pre ? ', цель взята' : ''}`); },
+      ro.set(`${w.current ? 'Эта неделя, ' : ''}${weekRange(w)}: ${w.paused ? 'пауза' : w.pre ? 'до первого посещения' : tr(w.n)}${w.n >= F.goal && !w.pre ? ', цель взята' : ''}`); },
     done: () => { col.style.opacity = 0; ro.reset(); },
   });
 }
@@ -229,7 +230,7 @@ function drawHours(root, F) {
 /* ───────── 4. месяц против прошлого ───────── */
 function monthBlock(F) {
   const mv = monthVs(F.d), pm = (F.d.getMonth() + 11) % 12, diff = mv.diff;
-  const trA = n => count(n, 'тренировку', 'тренировки', 'тренировок');
+  const trA = n => count(n, 'посещение', 'посещения', 'посещений');
   const say = diff > 0 ? `На ${trA(diff)} больше, чем к этому дню в ${MON_P[pm]}` : diff < 0 ? `На ${trA(-diff)} меньше, чем к этому дню в ${MON_P[pm]}` : `Столько же, сколько к этому дню в ${MON_P[pm]}`;
   const left = mv.dim - mv.day;
   const sub = diff < 0 && left > 0 ? `До конца месяца ещё ${count(left, 'день', 'дня', 'дней')}` : `${tr(mv.cur)} с 1${NB}${MON_G[F.d.getMonth()]}, за весь ${MON_N[pm]} ${mv.prevTotal}`;
@@ -279,7 +280,7 @@ function yearBlock(F) {
   return `<section class="sec fm-year">
     <h2 class="t-head fm-h">${y} год</h2>
     <p class="fm-big"><b data-count="${n}">${n}</b><span>${plural(n, 'день', 'дня', 'дней')} в зале</span></p>
-    <p class="fm-read t-call c-2" data-read="year">${T(`${hrs(Math.round(mins / 60))} тренировок за год. Чем крупнее точка, тем дольше тренировка`)}</p>
+    <p class="fm-read t-call c-2" data-read="year">${T(`${hrs(Math.round(mins / 60))} в клубе за год. Чем крупнее точка, тем дольше вы были в зале`)}</p>
     <div class="fm-chart" data-chart="year"></div>
   </section>`;
 }
@@ -317,7 +318,7 @@ function drawYear(root, F) {
 function durBlock(F) {
   const h = F.h, lg = h.longest;
   return `<section class="sec fm-dur">
-    <h2 class="t-head fm-h">Обычная тренировка</h2>
+    <h2 class="t-head fm-h">Обычное посещение</h2>
     <p class="t-title2">${T(`Обычно вы занимаетесь ${dur(h.median)}`)}</p>
     <p class="fm-read t-call c-2" data-read="dur">${T(lg ? `Самая длинная ${dur(lg.min)}, ${dayM(lg.t)}` : '')}</p>
     <div class="fm-chart" data-chart="dur"></div>
@@ -352,7 +353,7 @@ function marks(F) {
   const n = F.total, hours = F.h.hours, out = [];
   const nth = k => [...F.days.keys()][k - 1] || null;
   let cum = 0; const hourDate = {}; for (const v of F.vs) { const before = cum; cum += v.min || 0; for (const k of [50, 100, 250]) if (before < k * 60 && cum >= k * 60) hourDate[k] = iso(v.t); }
-  for (const k of [10, 25, 50, 100, 150, 200, 300]) out.push({ kind: 'v', k, title: `${k}-я тренировка`, done: n >= k, date: n >= k ? nth(k) : null, have: n, left: k - n, unit: x => `ещё ${tr(x)}` });
+  for (const k of [10, 25, 50, 100, 150, 200, 300]) out.push({ kind: 'v', k, title: `${k}-е посещение`, done: n >= k, date: n >= k ? nth(k) : null, have: n, left: k - n, unit: x => `ещё ${tr(x)}` });
   for (const k of [4, 12, 26, 52]) out.push({ kind: 'w', k, title: `${wk(k)} подряд`, done: F.best >= k, date: F.weekHit[k] || null, have: F.streak, left: k - F.streak, unit: x => `ещё ${wk(x)}` });
   for (const k of [50, 100, 250]) out.push({ kind: 'h', k, title: `${hrs(k)} в зале`, done: hours >= k, date: hourDate[k] || null, have: hours, left: k - hours, unit: x => `ещё ${hrs(x)}` });
   const next = ['v', 'w', 'h'].map(kd => out.find(x => x.kind === kd && !x.done)).filter(Boolean).sort((a, b) => a.left / a.k - b.left / b.k);
@@ -382,8 +383,8 @@ function openMarks(F) {
 function costBlock(F) {
   const c = costPerVisit(); if (!c || !F.m) return '';
   return `<section class="sec fm-cost">
-    <h2 class="t-head fm-h">Цена тренировки</h2>
-    <p class="t-title2">${T(`Тренировка обходится в ${rub(c.each)}`)}<span class="c-3"> ${T('и с каждым визитом дешевле')}</span></p>
+    <h2 class="t-head fm-h">Цена посещения</h2>
+    <p class="t-title2">${T(`Посещение обходится в ${rub(c.each)}`)}<span class="c-3"> ${T('и с каждым визитом дешевле')}</span></p>
     <p class="fm-read t-call c-2" data-read="cost">${T(`Абонемент за ${rub(F.m.price)}, поделённый на ${tr(c.n)} с ${dayM(F.m.start)}`)}</p>
     ${c.n >= 3 ? `<div class="fm-chart" data-chart="cost"></div>` : ''}
   </section>`;
@@ -397,13 +398,13 @@ function drawCost(root, F) {
     <path d="${smooth(pts, .12)}" class="fm-line draw"/>
     <text x="${f1(X(n0) + 8)}" y="${f1(Y(top) + 4)}" class="fm-ax" text-anchor="start">${rub(Math.round(top))} на ${n0}-й</text>
     <text x="${f1(X(N) - 10)}" y="${f1(Y(price / N) - 10)}" class="fm-ax is-strong" text-anchor="end">${rub(c.each)} сейчас</text>
-    <text x="${P}" y="${H - 2}" class="fm-ax" text-anchor="start">${n0}-я</text><text x="${W - P}" y="${H - 2}" class="fm-ax" text-anchor="end">${N}-я тренировка</text>
+    <text x="${P}" y="${H - 2}" class="fm-ax" text-anchor="start">${n0}-я</text><text x="${W - P}" y="${H - 2}" class="fm-ax" text-anchor="end">${N}-е посещение</text>
     <circle class="fm-cdot" r="4.5" style="opacity:0"/>
     <circle class="fm-now" r="5.5" cx="${f1(X(N))}" cy="${f1(Y(price / N))}"/>`);
   const cd = $('.fm-cdot', host), ro = readout($('[data-read="cost"]', root));
   touch(host, {
     pick: x => Math.max(n0, Math.min(N, Math.round((x - P) / (W - 2 * P - 6) * (N - n0)) + n0)),
-    show: n => { cd.setAttribute('cx', X(n)); cd.setAttribute('cy', Y(price / n)); cd.style.opacity = 1; ro.set(`На ${n}-й тренировке: ${rub(Math.round(price / n))} за каждую`); },
+    show: n => { cd.setAttribute('cx', X(n)); cd.setAttribute('cy', Y(price / n)); cd.style.opacity = 1; ro.set(`На ${n}-м посещении: ${rub(Math.round(price / n))} за каждую`); },
     done: () => { cd.style.opacity = 0; ro.reset(); },
   });
 }
@@ -435,7 +436,7 @@ async function drawCard(cv, M, showClub) {
   const L = 96;
   x.textBaseline = 'alphabetic'; x.fillStyle = t2; x.font = '540 50px Onest'; x.letterSpacing = '0px';
   x.fillText(`${MON_N[M.mo][0].toUpperCase()}${MON_N[M.mo].slice(1)} ${M.y}`, L, 300);
-  const rows = [[M.n, plural(M.n, 'тренировка', 'тренировки', 'тренировок')], [M.hours, plural(M.hours, 'час в зале', 'часа в зале', 'часов в зале')], [M.streak, `${plural(M.streak, 'неделя', 'недели', 'недель')} подряд`]];
+  const rows = [[M.n, plural(M.n, 'посещение', 'посещения', 'посещений')], [M.hours, plural(M.hours, 'час в зале', 'часа в зале', 'часов в зале')], [M.streak, `${plural(M.streak, 'неделя', 'недели', 'недель')} подряд`]];
   rows.forEach(([v, lab], i) => {
     const yb = 570 + i * 295;
     x.fillStyle = t1; x.font = '600 250px Onest'; x.letterSpacing = '-12px'; x.fillText(String(v), L - 10, yb);
@@ -462,7 +463,7 @@ export async function monthCardPNG(key, showClub = false) { const F = facts(), l
 
 function openMonth(arg) {
   const F = facts(), list = monthChoices(F);
-  if (!list.length) { toast('Итог месяца появится после первой тренировки'); return; }
+  if (!list.length) { toast('Итог месяца появится после первого посещения'); return; }
   let M = list.find(x => x.key === arg) || (F.d.getDate() >= 25 ? list[list.length - 1] : list[0]);
   let showClub = !!store.get().flags.formShowClub;
   openSheet({
@@ -498,14 +499,14 @@ function openGoal() {
   const last8 = F.weeks.slice(-9, -1).filter(w => !w.pre);
   const why = n => {
     const hit = last8.filter(w => w.n >= n).length;
-    const a = n === 1 ? 'Одна тренировка в неделю. Неделя будет засчитана, даже если выдалась загруженной' : `${n} ${trW(n)} в неделю. Кольцо недели закроется на ${n}-й тренировке`;
+    const a = n === 1 ? 'Один раз в неделю. Неделя будет засчитана, даже если выдалась загруженной' : `${n} ${plural(n, 'раз', 'раза', 'раз')} в неделю. Кольцо недели закроется на ${n}-м посещении`;
     const b = last8.length >= 4 ? (hit === 0 ? `За последние ${count(last8.length, 'неделю', 'недели', 'недель')} такой недели у вас не было` : `Так часто вы приходили в ${hit} из ${count(last8.length, 'последней недели', 'последних недель', 'последних недель')}`) : 'Цель можно поменять в любой момент';
     return [a, b];
   };
   openSheet({
     detents: ['auto'],
     render(ctx) {
-      ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Цель недели</h2><p class="t-call c-2" style="margin-top:4px">${T('Сколько тренировок в неделю вы хотите. Серия недель от цели не зависит: неделя засчитывается с одной тренировки')}</p></div>
+      ctx.el.innerHTML = `<div class="sheet-head"><h2 class="t-title2">Цель недели</h2><p class="t-call c-2" style="margin-top:4px">${T('Сколько раз в неделю вы хотите приходить. Серия недель от цели не зависит: неделя засчитывается с одного посещения')}</p></div>
         <div class="sheet-body"><div class="fm-gpick" role="radiogroup">${[1, 2, 3, 4, 5, 6].map(n => `<button class="fm-gn ${n === g ? 'is-on' : ''}" role="radio" aria-checked="${n === g}" data-n="${n}">${n}</button>`).join('')}</div>
           <p class="t-head fm-gwhy" data-a></p><p class="t-call c-2 fm-gwhy2" data-b></p></div>
         <div class="sheet-foot"><button class="btn btn-y" data-act="save">Сохранить</button></div>`;
@@ -524,7 +525,7 @@ route('month', arg => openMonth(arg));
 
 /* ───────── мало данных: честный экран ───────── */
 function emptyBlock(F) {
-  const rows = [['calendar', 'Недели подряд', 'Неделя засчитывается с одной тренировки. Пропуск недели не стирает рекорд'], ['clock', 'Ваши часы', 'В какие дни и часы вы приходите чаще'], ['flag', 'Рубежи', '10-я тренировка, 4 недели подряд, 50 часов в зале'], ['share', 'Итог месяца', 'Картинка с вашими цифрами, которой можно поделиться']];
+  const rows = [['calendar', 'Недели подряд', 'Неделя засчитывается с одного посещения. Пропуск недели не стирает рекорд'], ['clock', 'Ваши часы', 'В какие дни и часы вы приходите чаще'], ['flag', 'Рубежи', '10-е посещение, 4 недели подряд, 50 часов в зале'], ['share', 'Итог месяца', 'Картинка с вашими цифрами, которой можно поделиться']];
   return `<section class="sec fm-empty"><h2 class="t-head fm-h">Что здесь появится</h2><div class="group">${rows.map(([ic, t, s]) => `<div class="row has-ic"><span class="row-ic">${icon(ic)}</span><span class="row-main"><span class="row-t">${esc(t)}</span><span class="row-s">${T(s)}</span></span></div>`).join('')}</div>
     </section>`;
 }
@@ -537,36 +538,69 @@ function monthEntry(F) {
     <span class="fm-mentry-t"><b>Итог: ${MON_N[M.mo]}</b><span>${T(`${tr(M.n)}, ${hrs(M.hours)}, ${wk(M.streak)} подряд`)}</span></span>${icon('share', 'fm-mentry-ic')}</button></section>`;
 }
 
-/* ───────── экран ───────── */
+/* ───────── экран ─────────
+   «Форма» больше не вкладка: её блоки живут в «Тренировках», раздел «Прогресс» (train.js зовёт mountProgress).
+   Неделя с целью вынесена в раздел «План» (weekCard), здесь она не повторяется. Экран form остался для старых ссылок. */
 let played = false;
+const FOLD = new Set();      // какие свёрнутые блоки человек раскрыл: держим, пока открыто приложение
+/** «Ваши часы», «Рубежи» и «Цена посещения» свёрнуты в строки: раздел короче, блоки на месте */
+function foldsBlock(F, rich) {
+  const c = F.m ? costPerVisit() : null;
+  const one = (key, ic, title, sub, html) => (html ? `<details class="fm-fold" data-fold="${key}" ${FOLD.has(key) ? 'open' : ''}><summary class="row has-ic"><span class="row-ic">${icon(ic)}</span><span class="row-main"><span class="row-t">${title}</span>${sub ? `<span class="row-s">${T(sub)}</span>` : ''}</span>${icon('right', 'row-ch')}</summary>${html}</details>` : '');
+  const rows = [rich ? one('hours', 'clock', 'Ваши часы', F.h.persona, hoursBlock(F)) : '', one('marks', 'flag', 'Рубежи', 'Что уже взято и что впереди', marksBlock(F)), one('cost', 'receipt', 'Цена посещения', c ? `Сейчас ${rub(c.each)}` : '', costBlock(F))].filter(Boolean);
+  return rows.length ? `<section class="sec"><div class="group fm-folds">${rows.join('')}</div></section>` : '';
+}
+function progressParts(F, week) {
+  const [title] = headline(F), rich = F.total >= 6, parts = [];
+  const goalRow = `<section class="sec"><div class="group"><button class="row has-ic" data-act="history"><span class="row-ic">${icon('clock')}</span><span class="row-main"><span class="row-t">История тренировок</span><span class="row-s">${(n => (n ? `${trJ(n)}, подходы и веса по дням` : 'Подходы и веса по дням'))((trainState().log || []).length)}</span></span>${icon('right', 'row-ch')}</button>${week ? '' : `<button class="row has-ic" data-act="goal"><span class="row-ic">${icon('flag')}</span><span class="row-main"><span class="row-t">Цель: ${F.goal} ${plural(F.goal, 'раз', 'раза', 'раз')} в неделю</span></span>${icon('right', 'row-ch')}</button>`}</div></section>`;
+  if (!F.total) { parts.push(emptyAct(F)); if (week && F.m) parts.push(weekBlock(F)); parts.push(goalRow, bodyEntry(), achieveEntry(), emptyBlock(F)); return parts; }
+  if (week) parts.push(weekBlock(F));
+  parts.push(goalRow, bodyEntry(), achieveEntry());
+  if (F.weeks.filter(w => !w.pre).length >= 3) parts.push(weeksBlock(F, /подряд/.test(title)));
+  if (rich) parts.push(monthBlock(F), yearBlock(F), durBlock(F));
+  else parts.push(`<section class="sec"><p class="t-call c-2 fm-soon">${T(`Ваши часы, год и обычная длительность посещения появятся после шестого посещения. Сейчас ${tr(F.total)}`)}</p></section>`);
+  parts.push(foldsBlock(F, rich), monthEntry(F));
+  return parts;
+}
+function drawCharts(root, F, anim, keep) {
+  const rich = F.total >= 6;
+  const charts = () => {
+    if (!root.isConnected) return;
+    if (F.total) { drawWeeks(root, F); if (rich) { if (FOLD.has('hours')) drawHours(root, F); drawMonth(root, F); drawYear(root, F); drawDur(root, F); } if (FOLD.has('cost')) drawCost(root, F); }
+    $$('details.fm-fold', root).forEach(d => d.addEventListener('toggle', () => { const k = d.dataset.fold; if (!d.open) { FOLD.delete(k); return; } FOLD.add(k); if (k === 'hours' && rich) drawHours(root, F); if (k === 'cost') drawCost(root, F); }));
+    if (keep != null) { const sc = root.closest('.scroll') || $('.scroll', root); if (sc) sc.scrollTop = keep; }
+    if (anim) { root.classList.add('fm-anim'); setTimeout(() => root.classList.remove('fm-anim'), 1800); drawIn(root, { ms: 1100, stagger: 70 }); $$('[data-count]', root).forEach(n => { const v = +n.dataset.count; if (v > 1) countUp(n, v, { from: 0, ms: 900 }); }); }
+  };
+  if (root.isConnected && root.clientWidth) charts(); else requestAnimationFrame(charts);
+}
+/** Карточка недели для раздела «План»: кольцо «N из цели», дни, правка цели. Пусто, если нет ни абонемента, ни посещений */
+export function weekCard() { const F = facts(); return F.m || F.total ? weekBlock(F) : ''; }
+export function wireWeekCard(root) { if ($('[data-chart="days"]', root)) wireWeek(root, facts()); }
+/** Раздел «Прогресс» внутри «Тренировок»: фраза о главном, входы (история, тело, вызов месяца), графики посещений, рубежи, итог месяца.
+ *  extra — блоки раздела тренировок (рекорды), встают после входов. */
+export function mountProgress(host, { extra = '' } = {}) {
+  const F = facts(), [title, sub] = headline(F), parts = progressParts(F, false), anim = !played;
+  if (extra) parts.splice(F.total ? 3 : 4, 0, extra);
+  host.innerHTML = `<div class="fm fm-in"><div class="say fm-say"><h1 class="t-title">${T(title)}<span> ${T(sub)}</span></h1></div><div class="fm-body ${anim ? 'rise' : ''}">${parts.join('')}</div></div>`;
+  if (anim) played = true;
+  drawCharts(host, F, anim, null);
+}
+/** Действия блоков «Прогресса» для экрана, который их показывает */
+export const progressActs = { achieve: () => go('achieve'), body: () => go('body'), goal: () => go('goal'), month: b => go(b.dataset.key ? 'month:' + b.dataset.key : 'month'), pass: () => go('pass'), buy: () => go('buy'), marks: () => openMarks(facts()), history: () => go('trainlog') };
+
 function render(ctx) {
-  const F = facts(), [title, sub] = headline(F), rich = F.total >= 6, sc = $('.scroll', ctx.el), keep = sc ? sc.scrollTop : 0;
-  const parts = [];
-  if (!F.total) { parts.push(emptyAct(F)); if (F.m) parts.push(weekBlock(F)); parts.push(emptyBlock(F)); }
-  else {
-    parts.push(weekBlock(F));
-    if (F.weeks.filter(w => !w.pre).length >= 3) parts.push(weeksBlock(F, /подряд/.test(title)));
-    if (rich) parts.push(hoursBlock(F), monthBlock(F), yearBlock(F), durBlock(F));
-    else parts.push(`<section class="sec"><p class="t-call c-2 fm-soon">${T(`Ваши часы, год и обычная длительность тренировки появятся после шестой тренировки. Сейчас ${tr(F.total)}`)}</p></section>`);
-    parts.push(marksBlock(F), costBlock(F), monthEntry(F));
-  }
-  parts.splice(1, 0, trainEntry(side()), bodyEntry(), achieveEntry());   // вход в «Тренировки»: упражнения и программы
-  const anim = !played;
+  const F = facts(), [title, sub] = headline(F), sc = $('.scroll', ctx.el), keep = sc ? sc.scrollTop : 0;
+  const parts = progressParts(F, true), anim = !played;
   ctx.el.innerHTML = `<div class="scroll fm">
-    <header class="fm-top"><span class="t-head">Форма</span><span class="bar-sp"></span>${F.total ? `<button class="ibtn" data-act="month" aria-label="Итог месяца">${icon('share')}</button>` : ''}</header>
+    <header class="fm-top ${ctx.root ? '' : 'has-back'}">${ctx.root ? '' : `<button class="ibtn" data-nav="back" aria-label="Назад">${icon('left')}</button>`}<span class="t-head">Прогресс</span><span class="bar-sp"></span>${F.total ? `<button class="ibtn" data-act="month" aria-label="Итог месяца">${icon('share')}</button>` : ''}</header>
     <div class="say fm-say"><h1 class="t-title">${T(title)}<span> ${T(sub)}</span></h1></div>
     <div class="fm-body ${anim ? 'rise' : ''}">${parts.join('')}</div>
   </div>`;
   const root = ctx.el;
   if ($('[data-chart="days"]', root)) wireWeek(root, F);
   if (anim) played = true;
-  // графики меряют ширину: экран вкладки строится до того, как попал в документ, поэтому рисуем, когда он на месте
-  const charts = () => {
-    if (F.total) { drawWeeks(root, F); if (rich) { drawHours(root, F); drawMonth(root, F); drawYear(root, F); drawDur(root, F); } drawCost(root, F); }
-    $('.scroll', root).scrollTop = keep;
-    if (anim) { root.classList.add('fm-anim'); setTimeout(() => root.classList.remove('fm-anim'), 1800); drawIn(root, { ms: 1100, stagger: 70 }); $$('[data-count]', root).forEach(n => { const v = +n.dataset.count; if (v > 1) countUp(n, v, { from: 0, ms: 900 }); }); }
-  };
-  if (root.isConnected && root.clientWidth) charts(); else requestAnimationFrame(charts);
+  // графики меряют ширину: экран строится до того, как попал в документ, поэтому рисуем, когда он на месте
+  drawCharts(root, F, anim, keep);
 }
 
 screen('form', ctx => {
@@ -576,6 +610,6 @@ screen('form', ctx => {
   const off = store.sub(() => { if (shown && !$('.is-scrub', ctx.el)) paint(); else dirty = true; });
   const onR = () => { clearTimeout(rt); rt = setTimeout(() => { if (shown) paint(); else dirty = true; }, 120); };
   addEventListener('resize', onR);
-  ctx.acts({ train: () => go('train'), achieve: () => go('achieve'), body: () => go('body'), goal: () => go('goal'), month: b => go(b.dataset.key ? 'month:' + b.dataset.key : 'month'), pass: () => go('pass'), buy: () => go('buy'), marks: () => openMarks(facts()) });
+  ctx.acts({ ...progressActs });
   return { show() { shown = true; if (dirty) { dirty = false; paint(); } }, hide() { shown = false; }, destroy() { off(); removeEventListener('resize', onR); } };
 });
